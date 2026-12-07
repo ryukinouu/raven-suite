@@ -1,0 +1,98 @@
+//! The commands the window can call. Each returns user-facing error text on failure.
+
+use tauri::{AppHandle, Manager, State};
+use tauri_plugin_dialog::DialogExt;
+
+use crate::desktop::{self, Desktop, SettingsView, UiRequest};
+use crate::hub::{Hub, LaunchOutcome, Snapshot};
+use crate::settings::Settings;
+
+#[tauri::command]
+pub fn get_snapshot(hub: State<'_, Hub>) -> Snapshot {
+    hub.snapshot()
+}
+
+#[tauri::command]
+pub async fn check_updates(app: AppHandle, hub: State<'_, Hub>) -> Result<(), String> {
+    hub.refresh_catalog(&app).await;
+    hub.check_releases(&app).await;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn install_app(app: AppHandle, hub: State<'_, Hub>, id: String) -> Result<(), String> {
+    let result = hub.install(&app, &id).await;
+    hub.emit(&app);
+    result
+}
+
+/// Asks the user for a copy of the app they already have. False if they cancelled.
+#[tauri::command]
+pub async fn locate_app(app: AppHandle, hub: State<'_, Hub>, id: String) -> Result<bool, String> {
+    let entry = hub.app(&id)?;
+    let mut dialog = app
+        .dialog()
+        .file()
+        .set_title(format!("Where is {}?", entry.product))
+        .add_filter("Programs", &["exe"]);
+    if let Some(window) = app.get_webview_window("main") {
+        dialog = dialog.set_parent(&window);
+    }
+    let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_file())
+        .await
+        .map_err(|e| e.to_string())?;
+    let Some(file) = picked else { return Ok(false) };
+    let path = file.into_path().map_err(|e| e.to_string())?;
+    let result = hub.locate(&id, path).await;
+    hub.emit(&app);
+    result.map(|_| true)
+}
+
+#[tauri::command]
+pub fn remove_app(app: AppHandle, hub: State<'_, Hub>, id: String) -> Result<(), String> {
+    let result = hub.remove(&id);
+    hub.emit(&app);
+    result
+}
+
+#[tauri::command]
+pub fn launch_app(
+    app: AppHandle,
+    hub: State<'_, Hub>,
+    id: String,
+    action: Option<String>,
+    force: bool,
+) -> Result<LaunchOutcome, String> {
+    hub.launch(&app, &id, action.as_deref(), force)
+}
+
+#[tauri::command]
+pub fn close_app(app: AppHandle, hub: State<'_, Hub>, id: String) -> Result<(), String> {
+    hub.close(&app, &id)
+}
+
+#[tauri::command]
+pub fn reveal_app(app: AppHandle, hub: State<'_, Hub>, id: String) -> Result<(), String> {
+    hub.reveal(&app, &id)
+}
+
+#[tauri::command]
+pub fn open_releases(app: AppHandle, hub: State<'_, Hub>, id: String) -> Result<(), String> {
+    hub.open_releases(&app, &id)
+}
+
+#[tauri::command]
+pub fn get_settings(desktop: State<'_, Desktop>) -> SettingsView {
+    desktop.view()
+}
+
+#[tauri::command]
+pub fn set_settings(app: AppHandle, settings: Settings) -> Result<SettingsView, String> {
+    desktop::update_settings(&app, settings)
+}
+
+/// What was asked of the window from outside it since the last call.
+#[tauri::command]
+pub fn take_ui_requests(desktop: State<'_, Desktop>) -> Vec<UiRequest> {
+    desktop.take_requests()
+}

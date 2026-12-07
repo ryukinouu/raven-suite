@@ -1,0 +1,92 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { formatSize, hitVerb, metaLine, primaryFor, statusFor, versionLabel } from './format.ts'
+import { appView, connect, project, read } from './fixtures.ts'
+
+const installed = (over = {}) =>
+  appView({
+    ...project,
+    installState: 'installed',
+    installed: {
+      source: 'downloaded',
+      path: 'C:\\x\\PSP-Projector.exe',
+      tag: 'project-v0.2.0',
+      version: 'v0.2.0',
+      publishedAt: '2026-12-07T06:57:01Z',
+      installedAt: 0,
+    },
+    ...over,
+  })
+
+test('version labels', () => {
+  assert.equal(versionLabel('v0.2.0', null), 'v0.2.0')
+  assert.equal(versionLabel('1.4', null), 'v1.4')
+  assert.equal(versionLabel('latest', '2026-12-03T19:24:06Z', 'en-US'), 'Build of Dec 3, 2026')
+  assert.equal(versionLabel('nightly', null), 'nightly')
+  assert.equal(versionLabel(null, null), 'Unknown version')
+})
+
+test('sizes', () => {
+  assert.equal(formatSize(487936), '477 KB')
+  assert.equal(formatSize(16023803), '15.3 MB')
+  assert.equal(formatSize(10), '1 KB')
+})
+
+test('the main button follows the state', () => {
+  assert.equal(primaryFor(project).label, 'Install')
+  assert.equal(primaryFor(project).disabled, false)
+  assert.deepEqual(primaryFor(connect), { kind: 'none', label: 'Coming soon', disabled: true })
+  assert.equal(primaryFor(installed()).kind, 'launch')
+  assert.equal(primaryFor(installed({ running: true })).kind, 'show')
+  assert.equal(primaryFor(installed({ installState: 'missing' })).kind, 'reinstall')
+  assert.equal(primaryFor(appView({ ...project, busy: true })).label, 'Installing…')
+  const noAsset = appView({
+    ...project,
+    latest: { tag: 'project-v9', version: 'v9', publishedAt: null, htmlUrl: '', size: null, hasAsset: false },
+  })
+  assert.equal(primaryFor(noAsset).disabled, true)
+  const offline = appView({ ...project, releaseError: 'Could not reach GitHub.' })
+  assert.equal(primaryFor(offline).hint, 'Could not reach GitHub.')
+  assert.equal(primaryFor(appView({ ...project, needsHub: '0.3.0' })).label, 'Update Raven Suite')
+})
+
+test('status pills', () => {
+  assert.equal(statusFor(project).label, 'Not installed')
+  assert.equal(statusFor(installed()).label, 'Installed')
+  assert.equal(statusFor(installed({ updateAvailable: true })).tone, 'update')
+  assert.equal(statusFor(installed({ running: true, updateAvailable: true })).label, 'Running')
+  assert.equal(statusFor(connect).tone, 'soon')
+})
+
+test('meta line', () => {
+  assert.equal(metaLine(installed()), 'v0.2.0 · installed by Raven Suite')
+  const behind = installed({
+    updateAvailable: true,
+    latest: { tag: 'project-v0.3.0', version: 'v0.3.0', publishedAt: null, htmlUrl: '', size: 1, hasAsset: true },
+  })
+  assert.equal(metaLine(behind), 'v0.2.0 · installed by Raven Suite · v0.3.0 available')
+  const fresh = appView({
+    ...read,
+    latest: {
+      tag: 'read-latest',
+      version: 'latest',
+      publishedAt: '2026-12-03T19:24:06Z',
+      htmlUrl: '',
+      size: 16023803,
+      hasAsset: true,
+    },
+  })
+  assert.equal(metaLine(fresh, 'en-US'), 'Build of Dec 3, 2026 · 15.3 MB')
+  assert.equal(metaLine(connect), 'In development')
+  assert.equal(metaLine(project), 'Checking GitHub…')
+})
+
+test('search result verbs', () => {
+  const demo = project.actions[0]
+  const folder = project.actions[2]
+  assert.deepEqual(hitVerb({ app: project, action: demo, score: 1 }), { label: 'Not installed', disabled: true })
+  assert.deepEqual(hitVerb({ app: installed(), action: demo, score: 1 }), { label: 'Start', disabled: false })
+  assert.equal(hitVerb({ app: installed({ running: true }), action: demo, score: 1 }).disabled, true)
+  assert.deepEqual(hitVerb({ app: project, action: folder, score: 1 }), { label: 'Open', disabled: false })
+  assert.equal(hitVerb({ app: installed({ running: true }), score: 1 }).label, 'Show')
+})

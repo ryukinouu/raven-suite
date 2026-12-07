@@ -1,0 +1,648 @@
+//! The hub's state (catalog, installed apps, latest releases, running apps) and the
+//! operations the window asks for. The window gets the whole picture as a `Snapshot`,
+//! on request and as an `apps-changed` event whenever it changes.
+
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+use std::sync::{Mutex, RwLock};
+use std::time::Duration;
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_opener::OpenerExt;
+
+use crate::catalog::{self, Action, ActionKind, AppEntry, Catalog, CatalogSource, Status};
+use crate::installer::{self, InstallRecord, Source};
+use crate::paths;
+use crate::processes;
+use crate::releases::{self, Github, Release};
+
+pub const HUB_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const EVENT_APPS_CHANGED: &str = "apps-changed";
+pub const EVENT_INSTALL_PROGRESS: &str = "install-progress";
+const RUNNING_POLL: Duration = Duration::from_millis(1500);
+const RELEASE_POLL: Duration = Duration::from_secs(6 * 60 * 60);
+
+#[derive(Clone, Default)]
+struct ReleaseState {
+    release: Option<Release>,
+    error: Option<String>,
+    stale: bool,
+}
+
+pub struct Hub {
+    catalog: RwLock<(Catalog, CatalogSource)>,
+    records: Mutex<HashMap<String, InstallRecord>>,
+    releases: Mutex<HashMap<String, ReleaseState>>,
+    running: Mutex<HashMap<String, Vec<u32>>>,
+    busy: Mutex<HashSet<String>>,
+    http: reqwest::Client,
+    github: Github,
+}
+
+// ---- what the window sees -------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Snapshot {
+    pub hub_version: String,
+    pub catalog: CatalogInfo,
+    pub apps: Vec<AppView>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogInfo {
+    pub source: CatalogSource,
+    pub revision: u64,
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum InstallState {
+    NotInstalled,
+    Installed,
+    /// Recorded, but the program file is gone.
+    Missing,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppView {
+    pub id: String,
+    pub name: String,
+    pub product: String,
+    pub tagline: String,
+    pub keywords: Vec<String>,
+    pub status: Status,
+    pub accent: Option<String>,
+    pub repo_url: String,
+    pub actions: Vec<ActionView>,
+    pub pro: Vec<catalog::ProFeature>,
+    pub uses: Vec<String>,
+    pub install_state: InstallState,
+    pub installed: Option<InstalledView>,
+    pub latest: Option<LatestView>,
+    pub release_error: Option<String>,
+    pub release_stale: bool,
+    pub update_available: bool,
+    pub running: bool,
+    pub busy: bool,
+    /// The hub version this app needs, if newer than this one.
+    pub needs_hub: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActionView {
+    pub id: String,
+    pub label: String,
+    pub kind: &'static str,
+    pub needs_not_running: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstalledView {
+    pub source: Source,
+    pub path: String,
+    pub tag: Option<String>,
+    /// The tag without the app's prefix, for display.
+    pub version: Option<String>,
+    pub published_at: Option<String>,
+    pub installed_at: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LatestView {
+    pub tag: String,
+    pub version: String,
+    pub published_at: Option<String>,
+    pub html_url: String,
+    pub size: Option<u64>,
+    pub has_asset: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum LaunchOutcome {
+    Started,
+    Focused,
+    Opened,
+    /// Another running app holds an exclusive resource this one uses. Ask, then call again
+    /// with `force`.
+    Conflict { resource: String, with: Vec<String> },
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Progress {
+    id: String,
+    received: u64,
+    total: u64,
+}
+
+// ---- state ------------------------------------------------------------------------------------
+
+impl Hub {
+    pub fn new() -> Result<Self, String> {
+        let http = reqwest::Client::builder()
+            .user_agent(concat!(
+                "RavenSuite/",
+                env!("CARGO_PKG_VERSION"),
+                " (+https://github.com/ryukinouu/raven-suite)"
+            ))
+            .connect_timeout(Duration::from_secs(10))
+            .build()
+            .map_err(|e| e.to_string())?;
+        let github = Github::new(http.clone(), paths::cache_dir());
+        let catalog = catalog::load_initial();
+        let records = catalog
+            .0
+            .apps
+            .iter()
+            .filter_map(|a| installer::load(&a.id).map(|r| (a.id.clone(), r)))
+            .collect();
+        Ok(Self {
+            catalog: RwLock::new(catalog),
+            records: Mutex::new(records),
+            releases: Mutex::new(HashMap::new()),
+            running: Mutex::new(HashMap::new()),
+            busy: Mutex::new(HashSet::new()),
+            http,
+            github,
+        })
+    }
+
+    pub fn app(&self, id: &str) -> Result<AppEntry, String> {
+        self.catalog
+            .read()
+            .unwrap()
+            .0
+            .app(id)
+            .cloned()
+            .ok_or_else(|| format!("Raven Suite does not know an app called \"{id}\"."))
+    }
+
+    fn record(&self, id: &str) -> Option<InstallRecord> {
+        self.records.lock().unwrap().get(id).cloned()
+    }
+
+    fn pids(&self, id: &str) -> Vec<u32> {
+        self.running.lock().unwrap().get(id).cloned().unwrap_or_default()
+    }
+
+    pub fn snapshot(&self) -> Snapshot {
+        let (catalog, source) = self.catalog.read().unwrap().clone();
+        let records = self.records.lock().unwrap().clone();
+        let releases = self.releases.lock().unwrap().clone();
+        let running = self.running.lock().unwrap().clone();
+        let busy = self.busy.lock().unwrap().clone();
+
+        let apps = catalog
+            .apps
+            .iter()
+            .map(|app| {
+                let record = records.get(&app.id);
+                let rel = releases.get(&app.id).cloned().unwrap_or_default();
+                let install_state = match record {
+                    Some(r) if r.path.is_file() => InstallState::Installed,
+                    Some(_) => InstallState::Missing,
+                    None => InstallState::NotInstalled,
+                };
+                AppView {
+                    id: app.id.clone(),
+                    name: app.name.clone(),
+                    product: app.product.clone(),
+                    tagline: app.tagline.clone(),
+                    keywords: app.keywords.clone(),
+                    status: app.status,
+                    accent: app.accent.clone(),
+                    repo_url: app.repo_url(),
+                    actions: app
+                        .actions
+                        .iter()
+                        .map(|a| ActionView {
+                            id: a.id.clone(),
+                            label: a.label.clone(),
+                            kind: match a.kind() {
+                                Some(ActionKind::Open) => "open",
+                                _ => "start",
+                            },
+                            needs_not_running: a.needs_not_running(),
+                        })
+                        .collect(),
+                    pro: app.pro.clone(),
+                    uses: app.uses.clone(),
+                    install_state,
+                    installed: record.map(|r| InstalledView {
+                        source: r.source,
+                        path: r.path.to_string_lossy().into_owned(),
+                        tag: r.tag.clone(),
+                        version: r.tag.as_deref().map(|t| app.version_of(t)),
+                        published_at: r.published_at.clone(),
+                        installed_at: r.installed_at,
+                    }),
+                    latest: rel.release.as_ref().map(|r| LatestView {
+                        tag: r.tag.clone(),
+                        version: app.version_of(&r.tag),
+                        published_at: r.published_at.clone(),
+                        html_url: r.html_url.clone(),
+                        size: r.asset.as_ref().map(|a| a.size),
+                        has_asset: r.asset.is_some(),
+                    }),
+                    release_error: rel.error.clone(),
+                    release_stale: rel.stale,
+                    update_available: match (record, &rel.release) {
+                        (Some(r), Some(release)) => installer::update_available(r, release),
+                        _ => false,
+                    },
+                    running: running.get(&app.id).is_some_and(|p| !p.is_empty()),
+                    busy: busy.contains(&app.id),
+                    needs_hub: app.needs_newer_hub(HUB_VERSION).map(String::from),
+                }
+            })
+            .collect();
+        Snapshot {
+            hub_version: HUB_VERSION.to_string(),
+            catalog: CatalogInfo { source, revision: catalog.revision },
+            apps,
+        }
+    }
+
+    /// Tells the window, the tray and the Start menu about the current state.
+    pub fn emit(&self, handle: &AppHandle) {
+        let snapshot = self.snapshot();
+        crate::desktop::on_snapshot(handle, &snapshot);
+        let _ = handle.emit(EVENT_APPS_CHANGED, snapshot);
+    }
+
+    // ---- background work ------------------------------------------------------------------
+
+    /// Looks at the process list again. Returns true if anything changed.
+    fn scan_running(&self) -> bool {
+        let targets: Vec<(String, PathBuf)> = self
+            .records
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(id, r)| (id.clone(), r.path.clone()))
+            .collect();
+        let now = processes::running(&targets);
+        let mut current = self.running.lock().unwrap();
+        if *current != now {
+            *current = now;
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn refresh_running(&self, handle: &AppHandle) {
+        if self.scan_running() {
+            self.emit(handle);
+        }
+    }
+
+    /// Adopts the repository's catalog if it is at least as new as the one in use.
+    pub async fn refresh_catalog(&self, handle: &AppHandle) {
+        let Ok(Some(remote)) = catalog::fetch_remote(&self.http).await else { return };
+        {
+            let mut current = self.catalog.write().unwrap();
+            if remote.revision < current.0.revision {
+                return;
+            }
+            *current = (remote, CatalogSource::Online);
+        }
+        // Pick up records of apps that are new in this catalog.
+        let ids: Vec<String> =
+            self.catalog.read().unwrap().0.apps.iter().map(|a| a.id.clone()).collect();
+        {
+            let mut records = self.records.lock().unwrap();
+            for id in ids {
+                if !records.contains_key(&id) {
+                    if let Some(r) = installer::load(&id) {
+                        records.insert(id, r);
+                    }
+                }
+            }
+        }
+        self.emit(handle);
+    }
+
+    async fn check_release(&self, app: &AppEntry) {
+        let state = match self.github.release(app).await {
+            Ok(got) => ReleaseState { release: Some(got.value), error: None, stale: got.stale },
+            Err(e) => ReleaseState { release: None, error: Some(e.to_string()), stale: false },
+        };
+        self.releases.lock().unwrap().insert(app.id.clone(), state);
+    }
+
+    /// Asks GitHub for the latest release of every available app.
+    pub async fn check_releases(&self, handle: &AppHandle) {
+        let apps: Vec<AppEntry> = self
+            .catalog
+            .read()
+            .unwrap()
+            .0
+            .apps
+            .iter()
+            .filter(|a| a.status == Status::Available)
+            .cloned()
+            .collect();
+        for app in apps {
+            self.check_release(&app).await;
+            self.emit(handle);
+        }
+    }
+
+    // ---- operations -----------------------------------------------------------------------
+
+    fn ensure_closed(&self, app: &AppEntry) -> Result<(), String> {
+        self.scan_running();
+        if self.pids(&app.id).is_empty() {
+            Ok(())
+        } else {
+            Err(format!("Close {} first.", app.name))
+        }
+    }
+
+    /// Downloads and installs (or updates) an app from its release.
+    pub async fn install(&self, handle: &AppHandle, id: &str) -> Result<(), String> {
+        let app = self.app(id)?;
+        if app.status != Status::Available {
+            return Err(format!("{} cannot be installed yet.", app.name));
+        }
+        if let Some(min) = app.needs_newer_hub(HUB_VERSION) {
+            return Err(format!("{} needs Raven Suite {min} or newer.", app.name));
+        }
+        self.ensure_closed(&app)?;
+        if !self.busy.lock().unwrap().insert(app.id.clone()) {
+            return Err(format!("{} is already being installed.", app.name));
+        }
+        self.emit(handle);
+        let result = self.install_inner(handle, &app).await;
+        self.busy.lock().unwrap().remove(&app.id);
+        result
+    }
+
+    async fn install_inner(&self, handle: &AppHandle, app: &AppEntry) -> Result<(), String> {
+        // Always ask again: the release may have changed since the last check.
+        self.check_release(app).await;
+        let state = self.releases.lock().unwrap().get(&app.id).cloned().unwrap_or_default();
+        let release = match (state.release, state.error) {
+            (Some(r), _) => r,
+            (None, Some(e)) => return Err(e),
+            (None, None) => return Err("No release found.".into()),
+        };
+        let asset = release.asset.clone().ok_or_else(|| {
+            format!("The release {} has no {} to download.", release.tag, app.release.asset)
+        })?;
+
+        let progress_handle = handle.clone();
+        let progress_id = app.id.clone();
+        let record = installer::download(
+            &self.http,
+            &installer::app_dir(&app.id),
+            &release,
+            &asset,
+            move |received, total| {
+                let _ = progress_handle.emit(
+                    EVENT_INSTALL_PROGRESS,
+                    Progress { id: progress_id.clone(), received, total },
+                );
+            },
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+        installer::save(&app.id, &record).map_err(|e| format!("Could not save the record: {e}"))?;
+        self.records.lock().unwrap().insert(app.id.clone(), record);
+        Ok(())
+    }
+
+    /// Records a copy of the app the user already has, identifying its version by checksum.
+    pub async fn locate(&self, id: &str, path: PathBuf) -> Result<(), String> {
+        let app = self.app(id)?;
+        self.ensure_closed(&app)?;
+        let hash_path = path.clone();
+        let sha256 = tauri::async_runtime::spawn_blocking(move || installer::hash_file(&hash_path))
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|e| format!("Could not read {}: {e}", path.display()))?;
+        let known = self.github.all_releases(&app).await.ok();
+        let release = known.as_deref().and_then(|list| releases::identify(list, &sha256));
+        let record = InstallRecord {
+            source: Source::Located,
+            path,
+            tag: release.map(|r| r.tag_name.clone()),
+            published_at: release.and_then(|r| r.published_at.clone()),
+            sha256,
+            installed_at: crate::fsutil::now_unix(),
+        };
+        installer::save(&app.id, &record).map_err(|e| format!("Could not save the record: {e}"))?;
+        self.records.lock().unwrap().insert(app.id.clone(), record);
+        self.scan_running();
+        Ok(())
+    }
+
+    /// Forgets an app; deletes the program only if the hub downloaded it.
+    pub fn remove(&self, id: &str) -> Result<(), String> {
+        let app = self.app(id)?;
+        self.ensure_closed(&app)?;
+        let Some(record) = self.record(id) else { return Ok(()) };
+        installer::remove(id, &record).map_err(|e| format!("Could not remove {}: {e}", app.name))?;
+        self.records.lock().unwrap().remove(id);
+        Ok(())
+    }
+
+    /// Starts the app (or, with `action`, runs one of its catalog actions). A single-instance
+    /// app that is already running is brought to the front instead.
+    pub fn launch(
+        &self,
+        handle: &AppHandle,
+        id: &str,
+        action: Option<&str>,
+        force: bool,
+    ) -> Result<LaunchOutcome, String> {
+        let app = self.app(id)?;
+        let action: Option<Action> = match action {
+            Some(aid) => Some(
+                app.actions
+                    .iter()
+                    .find(|a| a.id == aid)
+                    .cloned()
+                    .ok_or_else(|| format!("{} has no action \"{aid}\".", app.name))?,
+            ),
+            None => None,
+        };
+
+        if let Some(action) = action.as_ref().filter(|a| a.kind() == Some(ActionKind::Open)) {
+            let folder = open_target(action)?;
+            if !folder.exists() {
+                return Err(format!("{} doesn't exist yet.", folder.display()));
+            }
+            handle
+                .opener()
+                .open_path(folder.to_string_lossy(), None::<&str>)
+                .map_err(|e| e.to_string())?;
+            return Ok(LaunchOutcome::Opened);
+        }
+
+        let record = self.record(id).ok_or_else(|| format!("{} is not installed.", app.name))?;
+        if !record.path.is_file() {
+            return Err(format!(
+                "{}'s program is missing ({}). Install it again.",
+                app.name,
+                record.path.display()
+            ));
+        }
+        let args = action.as_ref().map(|a| a.args.clone()).unwrap_or_default();
+
+        self.scan_running();
+        let pids = self.pids(id);
+        if !pids.is_empty() && app.instances.single() {
+            if action.is_some() {
+                return Err(format!(
+                    "Close {} first: the copy that is running would ignore this.",
+                    app.name
+                ));
+            }
+            processes::focus(&pids, &app.window);
+            return Ok(LaunchOutcome::Focused);
+        }
+
+        if !force {
+            if let Some((resource, with)) = self.conflict(&app) {
+                return Ok(LaunchOutcome::Conflict { resource, with });
+            }
+        }
+
+        processes::launch(&record.path, &args)
+            .map_err(|e| format!("Could not start {}: {e}", app.name))?;
+        self.refresh_running(handle);
+        Ok(LaunchOutcome::Started)
+    }
+
+    /// The first exclusive resource `app` uses that a running app holds, with those apps' names.
+    fn conflict(&self, app: &AppEntry) -> Option<(String, Vec<String>)> {
+        let running = self.running.lock().unwrap().clone();
+        let guard = self.catalog.read().unwrap();
+        let catalog = &guard.0;
+        app.uses.iter().find_map(|resource| {
+            let with: Vec<String> = catalog
+                .apps
+                .iter()
+                .filter(|other| other.id != app.id && other.uses.contains(resource))
+                .filter(|other| running.get(&other.id).is_some_and(|p| !p.is_empty()))
+                .map(|other| other.name.clone())
+                .collect();
+            (!with.is_empty()).then(|| (catalog.resource_label(resource), with))
+        })
+    }
+
+    pub fn close(&self, handle: &AppHandle, id: &str) -> Result<(), String> {
+        let app = self.app(id)?;
+        self.scan_running();
+        let pids = self.pids(id);
+        if pids.is_empty() {
+            return Ok(());
+        }
+        if !processes::close(&pids, &app.window) {
+            return Err(format!("{} has no window to close.", app.name));
+        }
+        self.refresh_running(handle);
+        Ok(())
+    }
+
+    pub fn reveal(&self, handle: &AppHandle, id: &str) -> Result<(), String> {
+        let record = self.record(id).ok_or("Not installed.")?;
+        handle.opener().reveal_item_in_dir(&record.path).map_err(|e| e.to_string())
+    }
+
+    /// Opens the release notes of the app's newest release, or the repository's release list.
+    pub fn open_releases(&self, handle: &AppHandle, id: &str) -> Result<(), String> {
+        let app = self.app(id)?;
+        let url = self
+            .releases
+            .lock()
+            .unwrap()
+            .get(id)
+            .and_then(|s| s.release.as_ref().map(|r| r.html_url.clone()))
+            .unwrap_or_else(|| format!("{}/releases", app.repo_url()));
+        handle.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+    }
+}
+
+/// The folder an `open` action names, preferring the app's own setting when it has one.
+fn open_target(action: &Action) -> Result<PathBuf, String> {
+    if let Some(pref) = &action.prefer_setting {
+        let from_setting = paths::expand(&pref.file)
+            .ok()
+            .and_then(|file| std::fs::read_to_string(file).ok())
+            .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+            .and_then(|json| json.get(&pref.key)?.as_str().map(PathBuf::from))
+            .filter(|p| p.is_absolute() && p.is_dir());
+        if let Some(path) = from_setting {
+            return Ok(path);
+        }
+    }
+    paths::expand(action.open.as_deref().unwrap_or_default())
+}
+
+#[cfg(test)]
+pub mod testing {
+    //! Small views of apps for tests of what is built from a snapshot.
+    use super::*;
+
+    pub fn app_view(id: &str, name: &str) -> AppView {
+        AppView {
+            id: id.into(),
+            name: name.into(),
+            product: name.into(),
+            tagline: String::new(),
+            keywords: vec![],
+            status: Status::Available,
+            accent: None,
+            repo_url: String::new(),
+            actions: vec![],
+            pro: vec![],
+            uses: vec![],
+            install_state: InstallState::NotInstalled,
+            installed: None,
+            latest: None,
+            release_error: None,
+            release_stale: false,
+            update_available: false,
+            running: false,
+            busy: false,
+            needs_hub: None,
+        }
+    }
+
+    pub fn snapshot(apps: Vec<AppView>) -> Snapshot {
+        Snapshot {
+            hub_version: HUB_VERSION.into(),
+            catalog: CatalogInfo { source: CatalogSource::Bundled, revision: 1 },
+            apps,
+        }
+    }
+}
+
+/// Starts the hub's background work: catalog and release checks now and every few hours, and
+/// a look at the process list every 1.5 s.
+pub fn start_background(handle: AppHandle) {
+    let checks = handle.clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            let hub = checks.state::<Hub>();
+            hub.refresh_catalog(&checks).await;
+            hub.check_releases(&checks).await;
+            tokio::time::sleep(RELEASE_POLL).await;
+        }
+    });
+    std::thread::spawn(move || loop {
+        handle.state::<Hub>().refresh_running(&handle);
+        std::thread::sleep(RUNNING_POLL);
+    });
+}

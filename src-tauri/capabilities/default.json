@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The main window: the hub's own commands and events only. Files, dialogs and links are handled in Rust, so no plugin is exposed to the page.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "revision": 2,
+  "resources": {
+    "psp-usb-link": "the PSP's USB connection"
+  },
+  "apps": [
+    {
+      "id": "project",
+      "name": "Project",
+      "product": "PSP-Projector",
+      "tagline": "Your PSP's screen and sound in a window on your PC, over the USB cable.",
+      "keywords": ["projector", "stream", "screen", "capture", "record", "discord", "share", "usb", "video", "audio"],
+      "status": "available",
+      "accent": "#38bdf8",
+      "release": {
+        "repo": "ryukinouu/raven-suite-releases",
+        "pick": { "prefix": "project-" },
+        "asset": "PSP-Projector.exe"
+      },
+      "instances": "app",
+      "window": { "class": "PSP-Projector.Window", "title": "PSP-Projector" },
+      "uses": ["psp-usb-link"],
+      "actions": [
+        { "id": "demo", "label": "Start with a test picture (demo mode)", "args": ["--demo"], "needs": "not-running" },
+        { "id": "log", "label": "Start with a log file", "args": ["--log"], "needs": "not-running" },
+        { "id": "screenshots", "label": "Open screenshots folder", "open": "{Pictures}\\PSP-Projector" },
+        { "id": "data", "label": "Open settings and log folder", "open": "{AppData}\\PSP-Projector" }
+      ],
+      "pro": [
+        {
+          "id": "project.upscaling",
+          "label": "Upscaling",
+          "description": "A sharper, cleaner picture when the window is bigger than the PSP's 480×272 screen, such as in full screen."
+        },
+        {
+          "id": "project.frame-generation",
+          "label": "Frame generation",
+          "description": "Smoother motion: in-between frames are generated on the PC, so a 30 fps stream can play at 60 fps."
+        }
+      ]
+    },
+    {
+      "id": "read",
+      "name": "Read",
+      "product": "AO3-PSP",
+      "tagline": "Download stories from Archive of Our Own and read them offline on your PSP.",
+      "keywords": ["ao3", "archive of our own", "fanfic", "fanfiction", "stories", "reader", "books", "download", "catalog", "ebook"],
+      "status": "available",
+      "accent": "#f0716a",
+      "release": {
+        "repo": "ryukinouu/raven-suite-releases",
+        "pick": { "tag": "read-latest" },
+        "asset": "AO3-PSP.exe"
+      },
+      "instances": "hub",
+      "window": { "title": "AO3-PSP" },
+      "uses": [],
+      "actions": [
+        {
+          "id": "stories",
+          "label": "Open stories folder",
+          "open": "{Documents}\\AO3 Stories",
+          "prefer_setting": { "file": "{AppData}\\AO3PSP\\settings.json", "key": "output_dir" }
+        },
+        { "id": "data", "label": "Open settings folder", "open": "{AppData}\\AO3PSP" }
+      ],
+      "pro": [
+        {
+          "id": "read.catalogs",
+          "label": "Catalogs",
+          "description": "Turn an AO3 tag, search or bookmarks link into a list of story summaries to browse and pick from on the PSP."
+        }
+      ]
+    },
+    {
+      "id": "connect",
+      "name": "Connect",
+      "product": "PSP-Connect",
+      "tagline": "Play your PSP's multiplayer games with friends over the internet, through the USB cable.",
+      "keywords": ["multiplayer", "online", "adhoc", "ad-hoc", "friends", "lobby", "play together", "netplay", "usb"],
+      "status": "coming-soon",
+      "accent": "#a78bfa",
+      "release": {
+        "repo": "ryukinouu/raven-suite-releases",
+        "pick": { "prefix": "connect-" },
+        "asset": "PSP-Connect.exe"
+      },
+      "instances": "app",
+      "uses": ["psp-usb-link"],
+      "actions": [],
+      "pro": []
+    }
+  ]
+}

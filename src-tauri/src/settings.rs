@@ -1,0 +1,129 @@
+//! The hub's own settings, in `%APPDATA%\Raven Suite\settings.json`. Fields missing from the file
+//! (an older hub wrote it) take their defaults; an unreadable file means all defaults.
+
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use crate::paths;
+
+pub const DEFAULT_SEARCH_SHORTCUT: &str = "Ctrl+Alt+R";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    /// Closing the window leaves the hub running in the notification area.
+    pub keep_in_tray: bool,
+    /// Start in the notification area when the user signs in to Windows.
+    pub start_with_windows: bool,
+    /// The key combination that opens search from anywhere; `None` for none.
+    pub search_shortcut: Option<String>,
+    /// Shortcuts to the installed apps in the Start menu.
+    pub start_menu: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            keep_in_tray: true,
+            start_with_windows: false,
+            search_shortcut: Some(DEFAULT_SEARCH_SHORTCUT.to_string()),
+            start_menu: true,
+        }
+    }
+}
+
+pub fn file() -> PathBuf {
+    paths::roaming_dir().join("settings.json")
+}
+
+pub fn load_from(path: &Path) -> Settings {
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
+}
+
+pub fn save_to(path: &Path, settings: &Settings) -> std::io::Result<()> {
+    let json = serde_json::to_vec_pretty(settings).map_err(std::io::Error::other)?;
+    crate::fsutil::write_atomic(path, &json)
+}
+
+pub fn load() -> Settings {
+    load_from(&file())
+}
+
+pub fn save(settings: &Settings) -> std::io::Result<()> {
+    save_to(&file(), settings)
+}
+
+/// Checks a key combination the window recorded (e.g. `Ctrl+Alt+Space`): it must parse, and it
+/// must hold Ctrl, Alt or Windows, so that typing never triggers it.
+pub fn check_shortcut(text: &str) -> Result<(), String> {
+    use tauri_plugin_global_shortcut::{Modifiers, Shortcut};
+    let shortcut: Shortcut =
+        text.parse().map_err(|_| format!("{text} is not a key combination Windows knows."))?;
+    if !shortcut.mods.intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::SUPER) {
+        return Err("Use Ctrl, Alt or the Windows key in the combination.".into());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("raven-settings-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir.join("settings.json")
+    }
+
+    #[test]
+    fn missing_or_damaged_file_means_defaults() {
+        let path = scratch("missing");
+        assert_eq!(load_from(&path), Settings::default());
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "{ not json").unwrap();
+        assert_eq!(load_from(&path), Settings::default());
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn saves_and_loads() {
+        let path = scratch("roundtrip");
+        let settings = Settings {
+            keep_in_tray: false,
+            start_with_windows: true,
+            search_shortcut: None,
+            start_menu: false,
+        };
+        save_to(&path, &settings).unwrap();
+        assert_eq!(load_from(&path), settings);
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains("\"searchShortcut\": null"), "{text}");
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn missing_fields_take_defaults_and_unknown_ones_are_ignored() {
+        let path = scratch("partial");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, r#"{ "keepInTray": false, "fromTheFuture": 1 }"#).unwrap();
+        let s = load_from(&path);
+        assert!(!s.keep_in_tray);
+        assert_eq!(s.search_shortcut.as_deref(), Some(DEFAULT_SEARCH_SHORTCUT));
+        assert!(s.start_menu && !s.start_with_windows);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn shortcuts_need_a_real_modifier() {
+        assert!(check_shortcut(DEFAULT_SEARCH_SHORTCUT).is_ok());
+        assert!(check_shortcut("Ctrl+Shift+K").is_ok());
+        assert!(check_shortcut("Super+Alt+R").is_ok());
+        assert!(check_shortcut("Shift+K").is_err());
+        assert!(check_shortcut("K").is_err());
+        assert!(check_shortcut("Ctrl+Nonsense").is_err());
+    }
+}

@@ -1,0 +1,100 @@
+// The shapes the Rust core sends (src-tauri/src/hub.rs). Keep the two in step.
+
+export type Status = 'available' | 'coming-soon' | 'unknown'
+export type InstallState = 'not-installed' | 'installed' | 'missing'
+
+export interface ActionView {
+  id: string
+  label: string
+  /** `start`: start the app with arguments. `open`: open a folder. */
+  kind: 'start' | 'open'
+  needsNotRunning: boolean
+}
+
+export interface ProFeature {
+  id: string
+  label: string
+  description: string
+}
+
+export interface InstalledView {
+  source: 'downloaded' | 'located'
+  path: string
+  tag: string | null
+  /** The tag without the app's prefix (`project-v0.2.0` → `v0.2.0`). */
+  version: string | null
+  publishedAt: string | null
+  installedAt: number
+}
+
+export interface LatestView {
+  tag: string
+  version: string
+  publishedAt: string | null
+  htmlUrl: string
+  size: number | null
+  hasAsset: boolean
+}
+
+export interface AppView {
+  id: string
+  name: string
+  product: string
+  tagline: string
+  keywords: string[]
+  status: Status
+  accent: string | null
+  repoUrl: string
+  actions: ActionView[]
+  pro: ProFeature[]
+  uses: string[]
+  installState: InstallState
+  installed: InstalledView | null
+  latest: LatestView | null
+  releaseError: string | null
+  releaseStale: boolean
+  updateAvailable: boolean
+  running: boolean
+  busy: boolean
+  needsHub: string | null
+}
+
+export interface Snapshot {
+  hubVersion: string
+  catalog: { source: 'bundled' | 'cached' | 'online'; revision: number }
+  apps: AppView[]
+}
+
+export type LaunchOutcome =
+  | { kind: 'started' }
+  | { kind: 'focused' }
+  | { kind: 'opened' }
+  | { kind: 'conflict'; resource: string; with: string[] }
+
+/** The hub's own settings (src-tauri/src/settings.rs). */
+export interface Settings {
+  keepInTray: boolean
+  startWithWindows: boolean
+  /** e.g. `Ctrl+Alt+Space`; the Windows key is `Super`. Null: no shortcut. */
+  searchShortcut: string | null
+  startMenu: boolean
+}
+
+export interface SettingsView extends Settings {
+  /** Why the search shortcut is not working, if it is not. */
+  shortcutError: string | null
+  /** False in a development build, which leaves the Start menu and the start-up list alone. */
+  systemIntegration: boolean
+}
+
+/** Something asked of the window from outside it (src-tauri/src/desktop.rs). */
+export type UiRequest =
+  | { kind: 'focus-search' }
+  | { kind: 'confirm'; id: string; resource: string; with: string[] }
+  | { kind: 'notice'; text: string }
+
+export interface Progress {
+  id: string
+  received: number
+  total: number
+}

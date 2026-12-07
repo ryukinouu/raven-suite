@@ -1,0 +1,111 @@
+// What a card or a search result says about an app, worked out from its state.
+
+import type { AppView } from './types.ts'
+import type { Hit } from './search.ts'
+
+export function formatDate(iso: string, locale?: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+/** `v0.2.0` stays as it is; a rolling tag such as `latest` becomes "Build of Dec 3, 2026". */
+export function versionLabel(tag: string | null, publishedAt: string | null, locale?: string): string {
+  if (!tag) return 'Unknown version'
+  if (/^v?\d+(\.\d+)*/.test(tag)) return tag.startsWith('v') ? tag : `v${tag}`
+  if (publishedAt) return `Build of ${formatDate(publishedAt, locale)}`
+  return tag
+}
+
+export function formatSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+export type PrimaryKind = 'install' | 'reinstall' | 'launch' | 'show' | 'none'
+
+export interface Primary {
+  kind: PrimaryKind
+  label: string
+  disabled: boolean
+  /** Why it is disabled, or what it will do. */
+  hint?: string
+}
+
+/** The card's main button. */
+export function primaryFor(app: AppView): Primary {
+  if (app.status !== 'available') return { kind: 'none', label: 'Coming soon', disabled: true }
+  if (app.needsHub)
+    return {
+      kind: 'none',
+      label: 'Update Raven Suite',
+      disabled: true,
+      hint: `${app.name} needs Raven Suite ${app.needsHub} or newer.`,
+    }
+  if (app.busy) return { kind: 'none', label: 'Installing…', disabled: true }
+  switch (app.installState) {
+    case 'installed':
+      return app.running
+        ? { kind: 'show', label: 'Show', disabled: false, hint: `Bring ${app.name}'s window to the front` }
+        : { kind: 'launch', label: 'Launch', disabled: false }
+    case 'missing':
+      return { kind: 'reinstall', label: 'Reinstall', disabled: false, hint: 'The program file is gone.' }
+    default:
+      if (app.latest && !app.latest.hasAsset)
+        return {
+          kind: 'install',
+          label: 'Install',
+          disabled: true,
+          hint: `The release ${app.latest.version} has no program to download.`,
+        }
+      if (!app.latest && app.releaseError)
+        return { kind: 'install', label: 'Install', disabled: true, hint: app.releaseError }
+      return { kind: 'install', label: 'Install', disabled: false }
+  }
+}
+
+export type Tone = 'running' | 'update' | 'installed' | 'idle' | 'soon' | 'warn'
+
+export function statusFor(app: AppView): { label: string; tone: Tone } {
+  if (app.status !== 'available') return { label: 'Coming soon', tone: 'soon' }
+  if (app.busy) return { label: 'Installing', tone: 'idle' }
+  if (app.running) return { label: 'Running', tone: 'running' }
+  if (app.installState === 'missing') return { label: 'Missing', tone: 'warn' }
+  if (app.installState === 'installed')
+    return app.updateAvailable
+      ? { label: 'Update available', tone: 'update' }
+      : { label: 'Installed', tone: 'installed' }
+  return { label: 'Not installed', tone: 'idle' }
+}
+
+/** The small line under the tagline: version, where it came from, what is newer. */
+export function metaLine(app: AppView, locale?: string): string {
+  if (app.status !== 'available') return 'In development'
+  const parts: string[] = []
+  if (app.installed) {
+    parts.push(versionLabel(app.installed.version, app.installed.publishedAt, locale))
+    parts.push(app.installed.source === 'located' ? 'your copy' : 'installed by Raven Suite')
+    if (app.updateAvailable && app.latest)
+      parts.push(`${versionLabel(app.latest.version, app.latest.publishedAt, locale)} available`)
+  } else if (app.latest) {
+    parts.push(versionLabel(app.latest.version, app.latest.publishedAt, locale))
+    if (app.latest.size) parts.push(formatSize(app.latest.size))
+  } else {
+    parts.push(app.releaseError ?? 'Checking GitHub…')
+  }
+  if (app.releaseStale) parts.push('offline')
+  return parts.join(' · ')
+}
+
+/** What pressing Enter on a search result does, and whether it can. */
+export function hitVerb(hit: Hit): { label: string; disabled: boolean } {
+  const { app, action } = hit
+  if (!action) {
+    const p = primaryFor(app)
+    return { label: p.label, disabled: p.disabled }
+  }
+  if (action.kind === 'open') return { label: 'Open', disabled: false }
+  if (app.installState !== 'installed') return { label: 'Not installed', disabled: true }
+  if (action.needsNotRunning && app.running) return { label: `Close ${app.name} first`, disabled: true }
+  return { label: 'Start', disabled: false }
+}

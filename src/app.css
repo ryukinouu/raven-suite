@@ -1,0 +1,120 @@
+:root {
+  --bg: #0b0c10;
+  --card: #13151c;
+  --menu: #171a22;
+  --line: #222631;
+  --line-2: #2e3341;
+  --text: #eceef4;
+  --text-2: #a7adbc;
+  --text-3: #6f7587;
+  --raven: #8b7cf6;
+  --raven-light: #a99cfa;
+  --teal: #2bb8c9;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87171;
+
+  --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+
+  color-scheme: dark;
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(900px 500px at 0% -10%, rgb(139 124 246 / 0.1), transparent 60%),
+    radial-gradient(700px 400px at 100% 110%, rgb(43 184 201 / 0.06), transparent 60%),
+    var(--bg);
+  overflow: hidden;
+  user-select: none;
+}
+
+input {
+  user-select: text;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    filter 0.15s;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--raven-light);
+  outline-offset: 2px;
+}
+
+button.ghost {
+  background: transparent;
+  border-color: var(--line-2);
+  color: var(--text);
+}
+
+button.ghost:not(:disabled):hover {
+  background: var(--line);
+}
+
+button.primary:disabled,
+button.confirm:disabled {
+  background: var(--line);
+  color: var(--text-3);
+}
+
+.icon-button {
+  width: 34px;
+  padding: 0;
+  background: transparent;
+  color: var(--text-2);
+}
+
+.icon-button:not(:disabled):hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--line-2);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  font-family: var(--font);
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--line-2) padding-box;
+}
