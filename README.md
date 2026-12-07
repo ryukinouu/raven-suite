@@ -11,6 +11,15 @@ side.
 
 The apps stay programs of their own: each works without the hub and keeps its own settings.
 
+## Download
+
+[**RavenSuite-Setup.exe**](https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe)
+for Windows 10 and 11 (64-bit). It installs for your account only and needs no administrator
+rights. The installer is not code-signed yet, so Windows SmartScreen may say it does not know it:
+choose *More info*, then *Run anyway*.
+
+Raven Suite updates itself: when a new version is out, the bottom of its window offers it.
+
 ## What it does today
 
 - Installs an app from its release, after checking the download against the SHA-256 GitHub
@@ -26,6 +35,8 @@ The apps stay programs of their own: each works without the hub and keeps its ow
   or shows each installed app.
 - Puts each installed app in the Start menu (under Raven Suite, with the app's own name and icon),
   and can start with Windows. All of this can be changed in Settings.
+- Keeps itself up to date: updates are signed, and the hub installs only those signed with this
+  project's key.
 
 ## Command line
 
@@ -86,6 +97,30 @@ Start-menu shortcuts then go to `<home>\start-menu` and the start-with-Windows e
 `HKCU\Software\Raven Suite (test)\Run`. Without it, development builds save the settings but leave
 the real Start menu and start-up list alone.
 
+### Trying a hub update
+
+Release builds only accept updates over HTTPS from this repository. Debug builds also take a
+local `latest.json` (`RAVEN_SUITE_UPDATE_URL=http://127.0.0.1:…/latest.json`), so an update can
+be tried end to end with two debug installers (`npx tauri build --debug --bundles nsis`) and
+`tools/latest-json.mjs`. The signature is checked either way.
+
+## Releasing the hub
+
+1. Raise the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`
+   (`cargo test` checks they agree) and commit.
+2. Tag it with what changed, and push the tag:
+   ```sh
+   git tag -a v0.2.0 -m "What changed, in a sentence or a list"
+   git push origin v0.2.0
+   ```
+3. GitHub Actions tests it, builds the installer, signs the update and publishes the release with
+   `RavenSuite-Setup.exe` and `latest.json`. Installed hubs see the update within six hours, or
+   at their next start.
+
+The update signing key is the repository secret `TAURI_SIGNING_PRIVATE_KEY` (and
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if it has one). Its public half is in `tauri.conf.json`.
+Keep a copy of the key somewhere safe: without it, installed hubs cannot be updated.
+
 ## Adding an app
 
 Add an entry to [`catalog/apps.json`](catalog/apps.json) and raise its `revision`. Hubs that are
@@ -108,5 +143,6 @@ src/                interface (Svelte 5, TypeScript)
 src-tauri/src/      core (Rust): catalog, releases, installer, processes, hub state, tray,
                     search keys, Start menu, start-up, settings, Win32 calls
 src-tauri/tests/    end-to-end tests with the real apps
-tools/              fake-releases.mjs for trying installs locally
+tools/              fake-releases.mjs for trying installs locally; latest-json.mjs for releases
+.github/workflows/  tests on every push; a v* tag builds and publishes a release
 ```

@@ -61,6 +61,8 @@ export interface AppView {
 
 export interface Snapshot {
   hubVersion: string
+  /** A newer Raven Suite, ready to install. */
+  hubUpdate: { version: string; notes: string | null } | null
   catalog: { source: 'bundled' | 'cached' | 'online'; revision: number }
   apps: AppView[]
 }

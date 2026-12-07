@@ -20,6 +20,7 @@
   let selected = $state(0)
   let checking = $state(false)
   let settingsOpen = $state(false)
+  let updatingHub = $state(false)
   let searchInput: HTMLInputElement | undefined = $state()
 
   const searching = $derived(query.trim().length > 0)
@@ -166,7 +167,23 @@
 
   <footer class="bar">
     {#if snapshot}
-      <span>Raven Suite {snapshot.hubVersion}</span>
+      <span class="version">
+        Raven Suite {snapshot.hubVersion}
+        {#if snapshot.hubUpdate}
+          <button
+            class="update"
+            disabled={updatingHub}
+            title={snapshot.hubUpdate.notes ?? undefined}
+            onclick={async () => {
+              updatingHub = true
+              if (!(await run.updateHub(snapshot!.hubUpdate!.version))) updatingHub = false
+            }}
+          >
+            <Icon name="arrow-up" size={13} />
+            {updatingHub ? 'Updating…' : `Update to ${snapshot.hubUpdate.version}`}
+          </button>
+        {/if}
+      </span>
       <span title="Revision {snapshot.catalog.revision}">App list: {catalogLabel}</span>
     {/if}
   </footer>
@@ -262,8 +279,27 @@
     gap: 16px;
   }
 
+  .version {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .update {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+    margin-block: -3px; /* the bar keeps its height */
+    padding: 0 9px;
+    border-radius: 999px;
+    background: var(--raven);
+    color: #0b0c10;
+    font-size: 12px;
+    font-weight: 600;
+  }
   .bar {
     display: flex;
+    align-items: center;
     justify-content: space-between;
     padding: 8px 28px;
     border-top: 1px solid var(--line);

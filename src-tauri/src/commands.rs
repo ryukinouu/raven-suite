@@ -16,6 +16,7 @@ pub fn get_snapshot(hub: State<'_, Hub>) -> Snapshot {
 pub async fn check_updates(app: AppHandle, hub: State<'_, Hub>) -> Result<(), String> {
     hub.refresh_catalog(&app).await;
     hub.check_releases(&app).await;
+    hub.check_hub_update(&app).await;
     Ok(())
 }
 
@@ -95,4 +96,11 @@ pub fn set_settings(app: AppHandle, settings: Settings) -> Result<SettingsView, 
 #[tauri::command]
 pub fn take_ui_requests(desktop: State<'_, Desktop>) -> Vec<UiRequest> {
     desktop.take_requests()
+}
+
+/// Installs the newer Raven Suite found by the last check. On success the hub exits and the
+/// installer starts the new version, so this only ever returns an error.
+#[tauri::command]
+pub async fn install_hub_update(app: AppHandle) -> Result<(), String> {
+    crate::update::install(&app).await
 }

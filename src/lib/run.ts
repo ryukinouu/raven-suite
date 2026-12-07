@@ -101,6 +101,22 @@ export async function releases(app: AppView) {
   }
 }
 
+/** Updates Raven Suite itself: it closes, its installer runs, and the new version opens. */
+export async function updateHub(version: string) {
+  const ok = await confirm({
+    title: `Update Raven Suite to ${version}?`,
+    body: 'Raven Suite closes, updates itself and opens again in a few seconds. Apps you started keep running.',
+    confirm: 'Update now',
+  })
+  if (!ok) return false
+  try {
+    await api.installHubUpdate()
+  } catch (e) {
+    toast(errorText(e), 'error')
+  }
+  return true
+}
+
 /** The card's main button. */
 export function primary(app: AppView) {
   const p = primaryFor(app)

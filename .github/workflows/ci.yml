@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Interface type check
+        run: npm run check
+      - name: Interface tests
+        run: npm test
+      - name: Core (cargo test)
+        working-directory: src-tauri
+        run: cargo test
+
+  # A tag such as v0.2.0 publishes that version: the installer, and latest.json, which installed
+  # hubs read to update themselves. The tag must match the version in tauri.conf.json.
+  release:
+    name: Release
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+
+      - name: Check the version
+        shell: bash
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but tauri.conf.json says $version."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      # Updates are signed with the key whose public half is in tauri.conf.json; installed hubs
+      # refuse anything else.
+      - name: Build the installer
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::The TAURI_SIGNING_PRIVATE_KEY secret is not set, so the update cannot be signed."
+            exit 1
+          fi
+          npx tauri build --bundles nsis
+          mkdir out
+          cp "src-tauri/target/release/bundle/nsis/Raven Suite_${VERSION}_x64-setup.exe" out/RavenSuite-Setup.exe
+          cp "src-tauri/target/release/bundle/nsis/Raven Suite_${VERSION}_x64-setup.exe.sig" out/RavenSuite-Setup.exe.sig
+
+      # The notes are the tag's message: git tag -a v0.2.0 -m "What changed".
+      - name: Write the notes and latest.json
+        shell: bash
+        run: |
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          if [ "$(git cat-file -t "$GITHUB_REF_NAME")" = tag ]; then
+            git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | sed '/-----BEGIN/,$d' > notes.md
+          fi
+          [ -s notes.md ] || echo "Raven Suite $VERSION" > notes.md
+          node tools/latest-json.mjs \
+            --version "$VERSION" \
+            --notes notes.md \
+            --signature out/RavenSuite-Setup.exe.sig \
+            --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/RavenSuite-Setup.exe" \
+            > out/latest.json
+          cat out/latest.json
+
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/RavenSuite-Setup.exe out/latest.json \
+            --verify-tag --title "Raven Suite $VERSION" --notes-file notes.md

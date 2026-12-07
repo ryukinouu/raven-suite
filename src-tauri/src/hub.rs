@@ -36,6 +36,7 @@ pub struct Hub {
     releases: Mutex<HashMap<String, ReleaseState>>,
     running: Mutex<HashMap<String, Vec<u32>>>,
     busy: Mutex<HashSet<String>>,
+    hub_update: Mutex<Option<crate::update::HubUpdate>>,
     http: reqwest::Client,
     github: Github,
 }
@@ -46,6 +47,8 @@ pub struct Hub {
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
     pub hub_version: String,
+    /// A newer Raven Suite, ready to install.
+    pub hub_update: Option<crate::update::HubUpdate>,
     pub catalog: CatalogInfo,
     pub apps: Vec<AppView>,
 }
@@ -170,6 +173,7 @@ impl Hub {
             releases: Mutex::new(HashMap::new()),
             running: Mutex::new(HashMap::new()),
             busy: Mutex::new(HashSet::new()),
+            hub_update: Mutex::new(None),
             http,
             github,
         })
@@ -266,6 +270,7 @@ impl Hub {
             .collect();
         Snapshot {
             hub_version: HUB_VERSION.to_string(),
+            hub_update: self.hub_update.lock().unwrap().clone(),
             catalog: CatalogInfo { source, revision: catalog.revision },
             apps,
         }
@@ -337,6 +342,14 @@ impl Hub {
             Err(e) => ReleaseState { release: None, error: Some(e.to_string()), stale: false },
         };
         self.releases.lock().unwrap().insert(app.id.clone(), state);
+    }
+
+/// Asks whether a newer hub is out. A failed check keeps what the last one found.
+    pub async fn check_hub_update(&self, handle: &AppHandle) {
+        if let Ok(found) = crate::update::check(handle).await {
+            *self.hub_update.lock().unwrap() = found;
+            self.emit(handle);
+        }
     }
 
     /// Asks GitHub for the latest release of every available app.
@@ -623,6 +636,7 @@ pub mod testing {
     pub fn snapshot(apps: Vec<AppView>) -> Snapshot {
         Snapshot {
             hub_version: HUB_VERSION.into(),
+            hub_update: None,
             catalog: CatalogInfo { source: CatalogSource::Bundled, revision: 1 },
             apps,
         }
@@ -638,6 +652,7 @@ pub fn start_background(handle: AppHandle) {
             let hub = checks.state::<Hub>();
             hub.refresh_catalog(&checks).await;
             hub.check_releases(&checks).await;
+            hub.check_hub_update(&checks).await;
             tokio::time::sleep(RELEASE_POLL).await;
         }
     });

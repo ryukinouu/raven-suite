@@ -29,6 +29,7 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "Mahir Hassan",
     "targets": [
       "nsis"
     ],
@@ -44,7 +45,20 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "startMenuFolder": "Raven Suite"
+        "startMenuFolder": "Raven Suite",
+        "installerHooks": "windows/hooks.nsh"
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk3MTQzMTU4REVBMUQzNDAKUldSQTA2SGVXREVVbC9VRjduTC9aL1IrQkpIY0lGUXQwUG1ZT2lDcTl3VWh1SzVJZ0hWVzAyc0sK",
+      "endpoints": [
+        "https://github.com/ryukinouu/raven-suite/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

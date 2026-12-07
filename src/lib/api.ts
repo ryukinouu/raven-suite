@@ -15,6 +15,8 @@ export const launchApp = (id: string, action: string | null, force: boolean) =>
 export const closeApp = (id: string) => invoke<void>('close_app', { id })
 export const revealApp = (id: string) => invoke<void>('reveal_app', { id })
 export const openReleases = (id: string) => invoke<void>('open_releases', { id })
+/** Installs the newer hub; on success Raven Suite closes and the installer opens the new one. */
+export const installHubUpdate = () => invoke<void>('install_hub_update')
 export const getSettings = () => invoke<SettingsView>('get_settings')
 export const setSettings = (s: Settings) =>
   invoke<SettingsView>('set_settings', {

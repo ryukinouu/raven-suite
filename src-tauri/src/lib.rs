@@ -15,6 +15,7 @@ pub mod releases;
 pub mod settings;
 pub mod startmenu;
 pub mod tray;
+pub mod update;
 pub mod win;
 
 use tauri::{Manager, WindowEvent};
@@ -29,6 +30,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _shortcut, event| {
@@ -40,8 +42,11 @@ pub fn run() {
         )
         .setup(move |app| {
             app.manage(tray::TrayState::default());
+            app.manage(update::Updates::default());
             app.manage(desktop::Desktop::new(settings::load()));
             app.manage(hub::Hub::new()?);
+            // After an update, the old hub's command line is not acted on again.
+            let args = if update::take_restart_marker() { cli::Args::default() } else { args };
             desktop::startup(app.handle(), &args)?;
             hub::start_background(app.handle().clone());
             Ok(())
@@ -64,6 +69,7 @@ pub fn run() {
             commands::get_settings,
             commands::set_settings,
             commands::take_ui_requests,
+            commands::install_hub_update,
         ])
         .run(tauri::generate_context!())
         .expect("Raven Suite could not start");
