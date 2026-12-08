@@ -7,7 +7,7 @@ side.
 |---|---|---|
 | **Project** | PSP-Projector | Your PSP's screen and sound in a window on your PC, over the USB cable |
 | **Read** | AO3-PSP | Download stories from Archive of Our Own and read them offline on your PSP |
-| **Connect** | PSP-Connect | Multiplayer over the internet, through the USB cable (in development) |
+| **Connect** | PSP-Connect | Your PSP's multiplayer games with friends over the internet, through the USB cable (a first test release) |
 
 The apps stay programs of their own: each works without the hub and keeps its own settings.
 
@@ -30,7 +30,7 @@ Raven Suite updates itself: when a new version is out, the corner of its window 
   PSP's USB connection.
 - Tells you when a newer release is out, and updates the app when it is closed.
 - Gives each app a page: its main button, its extra actions (Project's test picture, its
-  screenshots folder, Read's stories), its version, and what Pro adds to it.
+  screenshots folder, Read's stories), its version, and what supporters get with Pro.
 - Searches apps, their actions and its own settings: `Ctrl K`, then e.g. "demo", "ao3" or
   "settings", and Enter. From any other program, `Ctrl+Alt+R` opens the hub with search ready.
 - Lives in the notification area: closing the window keeps it there, and its icon's menu starts
@@ -42,11 +42,12 @@ Raven Suite updates itself: when a new version is out, the corner of its window 
 
 ## Raven Suite Pro
 
-Raven Suite and its apps are free. Pro is one payment of $10 or more that unlocks extra features
-in the apps: upscaling and frame generation in Project, catalogs in Read (the `pro` lists in
-[`catalog/apps.json`](catalog/apps.json)).
+Raven Suite and its apps are free. Pro is how to support the project: one payment of $10 or
+more that keeps it going and helps bring Raven Suite to other consoles in the future. As thanks,
+it unlocks extra features in the apps: upscaling and frame generation in Project, catalogs in Read
+(the `pro` lists in [`catalog/apps.json`](catalog/apps.json)).
 
-Pro is not on sale yet, and the hub and the website both say so. Two settings turn it on, and
+Pro is not open yet, and the hub and the website both say so. Two settings turn it on, and
 `npm test` fails unless they agree: `available` in [`src/lib/pro.ts`](src/lib/pro.ts) and
 `CHECKOUT_URL`, the address of the checkout page, in [`website/site.js`](website/site.js).
 

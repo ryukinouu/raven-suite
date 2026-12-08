@@ -17,7 +17,7 @@ test('the website and the hub name the same price for Pro', () => {
   assert.ok(page.includes(`data-price>${PRO.price}<`), `the Pro plan's price is ${PRO.price}`)
 })
 
-test('Pro is on sale in both places or in neither', () => {
+test('Pro is open in both places or in neither', () => {
   const checkout = /^const CHECKOUT_URL = '(.*)'$/m.exec(read('../website/site.js'))
   assert.ok(checkout, 'site.js sets CHECKOUT_URL')
   assert.equal(checkout[1] !== '', PRO.available)
@@ -29,5 +29,13 @@ test('the website presents every app and Pro feature of the catalog', () => {
     assert.ok(page.includes(`--accent: ${app.accent}`), `${app.name}'s colour`)
     assert.ok(page.includes(`#i-${app.glyph}`), `${app.name}'s glyph`)
     for (const feature of app.pro) assert.ok(page.includes(`<strong>${feature.label}</strong>`), feature.label)
+  }
+})
+
+test('the website calls an app "coming soon" exactly when the catalog does', () => {
+  for (const app of catalog.apps) {
+    const card = page.lastIndexOf('<article', page.indexOf(`<h3>${app.name}</h3>`))
+    const opening = page.slice(card, page.indexOf('>', card))
+    assert.equal(opening.includes('soon'), app.status === 'coming-soon', app.name)
   }
 })

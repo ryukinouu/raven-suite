@@ -27,6 +27,14 @@ const LATEST: Record<string, AppView['latest']> = {
     size: 487_936,
     hasAsset: true,
   },
+  connect: {
+    tag: 'connect-v0.1.0',
+    version: 'v0.1.0',
+    publishedAt: '2026-12-08T05:52:40Z',
+    htmlUrl: '',
+    size: 7_002_624,
+    hasAsset: true,
+  },
   read: {
     tag: 'read-latest',
     version: 'read-latest',

@@ -336,13 +336,23 @@ img {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.soon-pill {
+.soon-pill,
+.early-pill {
   position: absolute;
   top: 14px;
   right: 14px;
-  border-style: dashed;
   background: rgb(7 8 12 / 0.55);
   color: var(--violet-light);
+}
+.soon-pill {
+  border-style: dashed;
+}
+.early-pill {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--text);
+}
+.app-body .note {
+  margin-top: 16px;
 }
 .app-body {
   flex: 1;
@@ -457,6 +467,10 @@ img {
   box-shadow: 0 40px 100px -60px rgb(125 146 244 / 0.7);
 }
 .plan h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
   color: var(--text-2);
   font-family: var(--font);
   font-size: 15px;
@@ -483,6 +497,24 @@ img {
   padding-top: 26px;
   border-top: 1px solid var(--line);
 }
+/* The line that says the features are a thank-you sits under the rule, in the list's place. */
+.plan .thanks {
+  margin-top: 26px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.plan .thanks + .ticks {
+  margin-top: 16px;
+  padding-top: 0;
+  border-top: 0;
+}
+.plan-pro .pill {
+  border-color: rgb(179 168 251 / 0.4);
+  color: var(--violet-light);
+}
 .plan .btn {
   align-self: flex-start;
 }
@@ -499,6 +531,37 @@ img {
   color: var(--text-3);
   font-size: 13.5px;
   text-align: center;
+}
+
+/* What the payment is for, under the two plans. */
+.goes {
+  margin-top: 18px;
+  padding: 28px 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--ink-2);
+}
+.goes h3 {
+  color: var(--text-2);
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.goes-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 36px;
+  margin-top: 16px;
+}
+.goes-list strong {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+.goes-list p {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 15px;
 }
 
 /* ---- questions ------------------------------------------------------------------------------ */
@@ -646,6 +709,12 @@ details p {
   }
   .plan {
     padding: 24px 22px;
+  }
+  .goes {
+    padding: 24px 22px;
+  }
+  .goes-list {
+    grid-template-columns: 1fr;
   }
   .plan .btn {
     align-self: stretch;
