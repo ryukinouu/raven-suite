@@ -440,7 +440,9 @@ impl Hub {
         .await
         .map_err(|e| e.to_string())?;
         installer::save(&app.id, &record).map_err(|e| format!("Could not save the record: {e}"))?;
-        self.records.lock().unwrap().insert(app.id.clone(), record);
+        if let Some(old) = self.records.lock().unwrap().insert(app.id.clone(), record.clone()) {
+            installer::discard_replaced(&installer::app_dir(&app.id), &old, &record);
+        }
         Ok(())
     }
 

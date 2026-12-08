@@ -77,6 +77,19 @@ pub fn remove(id: &str, record: &InstallRecord) -> io::Result<()> {
     Ok(())
 }
 
+/// After an update: deletes the program `old` recorded if the new one went beside it under
+/// another file name, as happens when an app is renamed. It would otherwise stay in the app's
+/// folder for good. Only a program the hub itself downloaded into `dir` is ever deleted.
+pub fn discard_replaced(dir: &Path, old: &InstallRecord, new: &InstallRecord) {
+    if old.source == Source::Downloaded
+        && new.source == Source::Downloaded
+        && old.path.starts_with(dir)
+        && paths::same_file_key(&old.path) != paths::same_file_key(&new.path)
+    {
+        let _ = std::fs::remove_file(&old.path);
+    }
+}
+
 pub fn hash_file(path: &Path) -> io::Result<String> {
     let mut file = std::fs::File::open(path)?;
     let mut hasher = Sha256::new();
@@ -240,6 +253,36 @@ mod tests {
         assert!(update_available(&installed, &release("v2", None, true)));
         // Nothing to install.
         assert!(!update_available(&installed, &release("v2", Some("bb"), false)));
+    }
+
+    #[test]
+    fn an_update_under_a_new_name_takes_the_old_program_away() {
+        let dir = scratch("renamed");
+        let at = |name: &str, source: Source| {
+            std::fs::write(dir.join(name), b"MZ").unwrap();
+            InstallRecord { source, path: dir.join(name), ..record("aa", None) }
+        };
+        let old = at("Old-Name.exe", Source::Downloaded);
+        let new = at("New-Name.exe", Source::Downloaded);
+        discard_replaced(&dir, &old, &new);
+        assert!(!old.path.exists() && new.path.is_file());
+
+        // The same file, however it is spelled, is the new program: it stays.
+        let respelled = InstallRecord { path: dir.join("NEW-NAME.EXE"), ..new.clone() };
+        discard_replaced(&dir, &respelled, &new);
+        assert!(new.path.is_file());
+
+        // A copy the user pointed the hub at is theirs, wherever it is.
+        let theirs = at("Theirs.exe", Source::Located);
+        discard_replaced(&dir, &theirs, &new);
+        let elsewhere = scratch("renamed-elsewhere");
+        std::fs::write(elsewhere.join("Old-Name.exe"), b"MZ").unwrap();
+        let outside = InstallRecord { path: elsewhere.join("Old-Name.exe"), ..old.clone() };
+        discard_replaced(&dir, &outside, &new);
+        assert!(theirs.path.is_file() && outside.path.is_file());
+
+        std::fs::remove_dir_all(&dir).unwrap();
+        std::fs::remove_dir_all(&elsewhere).unwrap();
     }
 
     #[test]
