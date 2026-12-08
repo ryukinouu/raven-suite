@@ -6,7 +6,7 @@ side.
 | In the hub | Program | |
 |---|---|---|
 | **Project** | PSP-Projector | Your PSP's screen and sound in a window on your PC, over the USB cable |
-| **Read** | AO3-PSP | Download stories from Archive of Our Own and read them offline on your PSP |
+| **Read** | PSP-Journal | Download stories from Archive of Our Own and read them offline on your PSP |
 | **Connect** | PSP-Connect | Your PSP's multiplayer games with friends over the internet, through the USB cable (a first test release) |
 
 The apps stay programs of their own: each works without the hub and keeps its own settings.
@@ -167,7 +167,7 @@ in [docs/catalog.md](docs/catalog.md); `cargo test` checks the catalog.
 
 The hub's code is under the [MIT licence](LICENSE). That covers the code only: the Raven Suite
 name and logo are not licensed for other products, and the apps the hub installs (PSP-Projector,
-AO3-PSP, PSP-Connect) have their own terms.
+PSP-Journal, PSP-Connect) have their own terms.
 
 ## Layout
 

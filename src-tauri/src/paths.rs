@@ -103,8 +103,8 @@ mod tests {
             PathBuf::from(r"C:\Users\me\OneDrive\Pictures\PSP-Projector")
         );
         assert_eq!(
-            expand_with(r"{AppData}\AO3PSP\settings.json", fake).unwrap(),
-            PathBuf::from(r"C:\Users\me\AppData\Roaming\AO3PSP\settings.json")
+            expand_with(r"{AppData}\PSP-Journal\settings.json", fake).unwrap(),
+            PathBuf::from(r"C:\Users\me\AppData\Roaming\PSP-Journal\settings.json")
         );
         assert_eq!(expand_with(r"C:\plain", fake).unwrap(), PathBuf::from(r"C:\plain"));
     }

@@ -1,7 +1,7 @@
 //! Starting apps, telling which are running, and finding their windows.
 //!
 //! An app counts as running when a process runs its program file, whoever started it. That
-//! matters for AO3-PSP: as a PyInstaller one-file program it runs as two processes (a
+//! matters for PSP-Journal: as a PyInstaller one-file program it runs as two processes (a
 //! bootloader and the real app, both from the same file), and the window belongs to the second.
 
 use std::collections::HashMap;
@@ -107,10 +107,10 @@ mod tests {
         let windows = vec![
             w("IME", "Default IME", false),
             w("TkChild", "helper", true),
-            w("TkTopLevel", "AO3-PSP", true),
+            w("TkTopLevel", "PSP-Journal", true),
         ];
-        let m = WindowMatch { class: None, title: Some("AO3-PSP".into()) };
-        assert_eq!(pick_main_window(&windows, &m).unwrap().title, "AO3-PSP");
+        let m = WindowMatch { class: None, title: Some("PSP-Journal".into()) };
+        assert_eq!(pick_main_window(&windows, &m).unwrap().title, "PSP-Journal");
 
         let m = WindowMatch { class: Some("psp-projector.window".into()), title: None };
         let windows = vec![w("Other", "x", true), w("PSP-Projector.Window", "PSP-Projector", true)];
@@ -120,7 +120,7 @@ mod tests {
     #[test]
     fn main_window_falls_back_to_any_titled_visible_window() {
         let windows = vec![w("IME", "Default IME", false), w("Foo", "", true), w("Bar", "Renamed", true)];
-        let m = WindowMatch { class: None, title: Some("AO3-PSP".into()) };
+        let m = WindowMatch { class: None, title: Some("PSP-Journal".into()) };
         assert_eq!(pick_main_window(&windows, &m).unwrap().title, "Renamed");
         assert!(pick_main_window(&[w("IME", "Default IME", false)], &m).is_none());
     }

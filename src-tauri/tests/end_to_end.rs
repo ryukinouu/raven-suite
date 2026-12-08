@@ -83,7 +83,8 @@ fn run_and_close(app: &AppEntry, exe: &PathBuf) -> Vec<u32> {
         && app.window.class.as_ref().is_none_or(|c| window.class.eq_ignore_ascii_case(c));
     if !described {
         // The hub still finds the window (any visible titled one), but the catalog is out of
-        // step with this build: e.g. a build of AO3-PSP from before the rename says "AO3 to PSP".
+        // step with this build: e.g. a build of PSP-Journal from before it had that name says
+        // "AO3-PSP".
         eprintln!(
             "warning: {} window is class {:?}, title {:?}; the catalog expects {:?}",
             app.name, window.class, window.title, app.window
@@ -113,13 +114,13 @@ fn project_runs_and_closes() {
 }
 
 #[test]
-#[ignore = "opens AO3-PSP's window"]
+#[ignore = "opens PSP-Journal's window"]
 fn read_runs_as_two_processes_and_closes() {
     let app = entry("read");
-    let exe = local_build(&app, "RAVEN_E2E_READ_EXE", "AO3PSP/dist/AO3-PSP.exe");
+    let exe = local_build(&app, "RAVEN_E2E_READ_EXE", "PSP-Journal/dist/PSP-Journal.exe");
     let pids = run_and_close(&app, &exe);
-    // PyInstaller one-file: a bootloader and the app, both running AO3-PSP.exe.
-    assert_eq!(pids.len(), 2, "AO3-PSP is two processes: {pids:?}");
+    // PyInstaller one-file: a bootloader and the app, both running PSP-Journal.exe.
+    assert_eq!(pids.len(), 2, "PSP-Journal is two processes: {pids:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 4,
+  "revision": 5,
   "resources": {
     "psp-usb-link": "the PSP's USB connection"
   },
@@ -44,28 +44,28 @@
     {
       "id": "read",
       "name": "Read",
-      "product": "AO3-PSP",
+      "product": "PSP-Journal",
       "tagline": "Download stories from Archive of Our Own and read them offline on your PSP.",
-      "keywords": ["ao3", "archive of our own", "fanfic", "fanfiction", "stories", "reader", "books", "download", "catalog", "ebook"],
+      "keywords": ["journal", "ao3", "archive of our own", "fanfic", "fanfiction", "stories", "reader", "books", "download", "catalog", "ebook"],
       "status": "available",
       "accent": "#f0716a",
       "glyph": "book",
       "release": {
         "repo": "ryukinouu/raven-suite-releases",
         "pick": { "tag": "read-latest" },
-        "asset": "AO3-PSP.exe"
+        "asset": "PSP-Journal.exe"
       },
       "instances": "hub",
-      "window": { "title": "AO3-PSP" },
+      "window": { "title": "PSP-Journal" },
       "uses": [],
       "actions": [
         {
           "id": "stories",
           "label": "Open stories folder",
-          "open": "{Documents}\\AO3 Stories",
-          "prefer_setting": { "file": "{AppData}\\AO3PSP\\settings.json", "key": "output_dir" }
+          "open": "{Documents}\\PSP-Journal",
+          "prefer_setting": { "file": "{AppData}\\PSP-Journal\\settings.json", "key": "output_dir" }
         },
-        { "id": "data", "label": "Open settings folder", "open": "{AppData}\\AO3PSP" }
+        { "id": "data", "label": "Open settings folder", "open": "{AppData}\\PSP-Journal" }
       ],
       "pro": [
         {

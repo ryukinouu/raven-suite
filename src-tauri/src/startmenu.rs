@@ -187,14 +187,14 @@ mod tests {
         let _com = Com::init(); // for reading the shortcuts back here
         let folder = scratch("sync");
         let hub = std::env::current_exe().unwrap();
-        sync(&folder, &hub, &[wanted("project", "PSP-Projector"), wanted("read", "AO3-PSP")]).unwrap();
+        sync(&folder, &hub, &[wanted("project", "PSP-Projector"), wanted("read", "PSP-Journal")]).unwrap();
 
         let link = read_link(&folder.join("PSP-Projector.lnk")).unwrap();
         assert_eq!(link.target, hub);
         assert_eq!(link.arguments, "--launch project");
         assert_eq!(link.icon, std::env::current_exe().unwrap());
         assert_eq!(link.description, "PSP-Projector through Raven Suite");
-        assert!(folder.join("AO3-PSP.lnk").is_file());
+        assert!(folder.join("PSP-Journal.lnk").is_file());
 
         // A shortcut that is not the hub's (no --launch) stays, ours for removed apps go.
         let foreign = folder.join("Raven Suite.lnk");
@@ -203,14 +203,14 @@ mod tests {
             &Link { target: hub.clone(), arguments: String::new(), icon: hub.clone(), description: String::new() },
         )
         .unwrap();
-        sync(&folder, &hub, &[wanted("read", "AO3-PSP")]).unwrap();
+        sync(&folder, &hub, &[wanted("read", "PSP-Journal")]).unwrap();
         assert!(!folder.join("PSP-Projector.lnk").exists());
-        assert!(folder.join("AO3-PSP.lnk").is_file());
+        assert!(folder.join("PSP-Journal.lnk").is_file());
         assert!(foreign.is_file());
 
         // Nothing wanted: ours go, the folder stays for the foreign one.
         sync(&folder, &hub, &[]).unwrap();
-        assert!(!folder.join("AO3-PSP.lnk").exists());
+        assert!(!folder.join("PSP-Journal.lnk").exists());
         assert!(foreign.is_file());
         std::fs::remove_file(&foreign).unwrap();
         sync(&folder, &hub, &[]).unwrap();

@@ -2,7 +2,7 @@
 // serves local builds, so the hub's install, update and launch flow can be tried before
 // anything is published.
 //
-//   node tools/fake-releases.mjs [--project path\to\PSP-Projector.exe] [--read path\to\AO3-PSP.exe]
+//   node tools/fake-releases.mjs [--project path\to\PSP-Projector.exe] [--read path\to\PSP-Journal.exe]
 //
 // then start a debug build of the hub with RAVEN_SUITE_GITHUB_API=http://127.0.0.1:4710
 // (and RAVEN_SUITE_HOME=some\scratch\folder to keep it away from a real installation).
@@ -34,8 +34,8 @@ const builds = [
   },
   {
     tag: 'read-latest',
-    asset: 'AO3-PSP.exe',
-    file: arg('read') ?? join(root, 'AO3PSP', 'dist', 'AO3-PSP.exe'),
+    asset: 'PSP-Journal.exe',
+    file: arg('read') ?? join(root, 'PSP-Journal', 'dist', 'PSP-Journal.exe'),
     prerelease: true,
   },
 ]
