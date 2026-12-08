@@ -67,7 +67,7 @@
       <span>Version {snapshot.hubVersion}</span>
       {#if snapshot.hubUpdate}
         <button
-          class="update"
+          class="hub-update"
           disabled={busy.updatingHub}
           title={snapshot.hubUpdate.notes ?? undefined}
           onclick={() => run.updateHub(snapshot.hubUpdate!.version)}
@@ -254,7 +254,7 @@
     color: var(--text-3);
     font-size: 12px;
   }
-  .update {
+  .hub-update {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -267,7 +267,7 @@
     font-size: 11.5px;
     font-weight: 650;
   }
-  .update:disabled {
+  .hub-update:disabled {
     cursor: default;
     opacity: 0.7;
   }
