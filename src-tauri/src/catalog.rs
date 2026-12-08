@@ -379,7 +379,7 @@ mod tests {
         let c = parse(BUNDLED).unwrap();
         assert!(c.skipped.is_empty(), "skipped: {:?}", c.skipped);
         let ids: Vec<_> = c.apps.iter().map(|a| a.id.as_str()).collect();
-        assert_eq!(ids, ["project", "read", "connect"]);
+        assert_eq!(ids, ["project", "read", "connect", "manage"]);
         assert!(c.revision >= 1);
         for app in &c.apps {
             let raw: Value = serde_json::from_str(BUNDLED).unwrap();
@@ -429,6 +429,12 @@ mod tests {
         // Connect shares the PSP's USB port with Project (PSP-Connect 0.1.0, PSP-Projector 0.3.0),
         // so it claims nothing the hub would keep the two apart for.
         assert!(connect.uses.is_empty());
+        let manage = c.app("manage").unwrap();
+        assert_eq!(manage.release.pick, Pick::Prefix { prefix: "manage-".into() });
+        assert_eq!(manage.instances, Instances::App);
+        // Manage works on the memory stick while the PSP is in USB mode, which is not the USB
+        // link Project holds while a game runs.
+        assert!(manage.uses.is_empty() && manage.pro.is_empty());
     }
 
     fn one(app: &str) -> String {

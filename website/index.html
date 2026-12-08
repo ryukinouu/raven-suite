@@ -6,7 +6,7 @@
     <title>Raven Suite: one home for your PSP apps</title>
     <meta
       name="description"
-      content="Raven Suite is a free hub for Windows that installs, updates and starts apps for the PSP: show its screen on your PC, read stories on it offline, play its multiplayer games online. Raven Suite Pro is how you support the project: one payment, with upscaling, frame generation and catalogs as thanks."
+      content="Raven Suite is a free hub for Windows that installs, updates and starts apps for the PSP: show its screen on your PC, read stories on it offline, play its multiplayer games online, manage its files. Raven Suite Pro is how you support the project: one payment, with upscaling, frame generation and catalogs as thanks."
     />
     <meta name="theme-color" content="#07080c" />
     <meta property="og:type" content="website" />
@@ -45,6 +45,9 @@
         <path d="M12 6.5C10.2 5.2 7.7 4.7 4 5v13c3.7-.3 6.2.2 8 1.5" />
         <path d="M12 6.5c1.8-1.3 4.3-1.8 8-1.5v13c-3.7-.3-6.2.2-8 1.5" />
         <path d="M12 6.5v13" />
+      </symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24">
+        <path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" />
       </symbol>
       <symbol id="i-players" viewBox="0 0 24 24">
         <path d="M6 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5" />
@@ -100,7 +103,7 @@
               src="assets/hub-home.png"
               width="2080"
               height="1322"
-              alt="Raven Suite's home page. Project is running, Read has an update and Connect is ready to install."
+              alt="Raven Suite's home page. Project is running, Read has an update, and Connect and Manage are ready to install."
             />
           </figure>
         </div>
@@ -108,7 +111,7 @@
 
       <section id="apps" class="section">
         <div class="wrap">
-          <h2>Three apps, one PSP</h2>
+          <h2>Four apps, one PSP</h2>
           <p class="section-lead">
             Each app is a program of its own, and works without the hub. Raven Suite keeps them in one place, installed
             and up to date.
@@ -170,11 +173,31 @@
                 <p class="note">A first test release: tried with one game so far, and not yet between two homes.</p>
               </div>
             </article>
+
+            <article class="app" style="--accent: #a3e635">
+              <div class="art">
+                <svg class="watermark" aria-hidden="true"><use href="#i-folder" /></svg>
+                <span class="tile" aria-hidden="true"><svg><use href="#i-folder" /></svg></span>
+                <span class="pill early-pill">Early release</span>
+              </div>
+              <div class="app-body">
+                <h3>Manage</h3>
+                <p class="product">PSP-Manager</p>
+                <p class="tagline">See what is on your PSP, and add games, saves and plugins by dropping them in.</p>
+                <ul class="ticks">
+                  <li><svg class="icon"><use href="#i-check" /></svg>Your games, saves, homebrew and media with their titles and icons</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Drop files in and each goes where the PSP looks for it</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Opens zips and takes out the game; adds plugins to the plugin list</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Shows the plan before it copies, and asks before it deletes</li>
+                </ul>
+                <p class="note">A first release: tried on stand-ins for a memory stick, and not yet on a PSP.</p>
+              </div>
+            </article>
           </div>
 
           <p class="needs">
-            The apps need a PSP with custom firmware. Project and Connect need ARK-4 on firmware 6.60 or 6.61 and a USB
-            cable, and have been tested on a PSP-3000.
+            Project, Read and Connect need a PSP with custom firmware. Project and Connect need ARK-4 on firmware 6.60
+            or 6.61 and a USB cable, and have been tested on a PSP-3000. Manage works with any PSP's Memory Stick.
           </p>
         </div>
       </section>
@@ -280,6 +303,7 @@
                 <li><svg class="icon"><use href="#i-check" /></svg>Project: your PSP's screen and sound on your PC</li>
                 <li><svg class="icon"><use href="#i-check" /></svg>Read: download stories and read them on the PSP</li>
                 <li><svg class="icon"><use href="#i-check" /></svg>Connect: multiplayer with friends over the internet</li>
+                <li><svg class="icon"><use href="#i-check" /></svg>Manage: your PSP's games, saves and plugins in one window</li>
                 <li><svg class="icon"><use href="#i-check" /></svg>Every update</li>
               </ul>
               <a class="btn btn-ghost btn-l" href="https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe">
@@ -345,6 +369,7 @@
               A PC with Windows 10 or 11 (64-bit) and a PSP with custom firmware. Project and Connect also need a USB
               cable and ARK-4 on firmware 6.60 or 6.61; they have been tested on a PSP-3000. Connect needs a game with
               ad hoc multiplayer, and a friend who has the same set-up. Read copies stories to the PSP's Memory Stick.
+              Manage works on the Memory Stick too, with or without custom firmware.
             </p>
           </details>
           <details>

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 5,
+  "revision": 6,
   "resources": {
     "psp-usb-link": "the PSP's USB connection"
   },
@@ -94,6 +94,28 @@
       "uses": [],
       "actions": [
         { "id": "log", "label": "Open log folder", "open": "{LocalAppData}\\PSP-Connect" }
+      ],
+      "pro": []
+    },
+    {
+      "id": "manage",
+      "name": "Manage",
+      "product": "PSP-Manager",
+      "tagline": "See what is on your PSP, and add games, saves and plugins by dropping them in.",
+      "keywords": ["manager", "files", "file manager", "memory stick", "iso", "cso", "games", "saves", "plugins", "homebrew", "music", "copy", "transfer", "drag", "drop", "zip", "organize"],
+      "status": "available",
+      "accent": "#a3e635",
+      "glyph": "folder",
+      "release": {
+        "repo": "ryukinouu/raven-suite-releases",
+        "pick": { "prefix": "manage-" },
+        "asset": "PSP-Manager.exe"
+      },
+      "instances": "app",
+      "window": { "title": "PSP-Manager" },
+      "uses": [],
+      "actions": [
+        { "id": "data", "label": "Open settings folder", "open": "{AppData}\\PSP-Manager" }
       ],
       "pro": []
     }

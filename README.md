@@ -8,6 +8,7 @@ side.
 | **Project** | PSP-Projector | Your PSP's screen and sound in a window on your PC, over the USB cable |
 | **Read** | PSP-Journal | Download stories from Archive of Our Own and read them offline on your PSP |
 | **Connect** | PSP-Connect | Your PSP's multiplayer games with friends over the internet, through the USB cable (a first test release) |
+| **Manage** | PSP-Manager | What is on your PSP's memory stick, as games, saves and plugins; drop files in and each goes to its place (a first release) |
 
 The apps stay programs of their own: each works without the hub and keeps its own settings.
 

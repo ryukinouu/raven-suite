@@ -35,6 +35,14 @@ const LATEST: Record<string, AppView['latest']> = {
     size: 7_002_624,
     hasAsset: true,
   },
+  manage: {
+    tag: 'manage-v0.1.0',
+    version: 'v0.1.0',
+    publishedAt: '2026-12-08T16:29:23Z',
+    htmlUrl: '',
+    size: 3_918_848,
+    hasAsset: true,
+  },
   read: {
     tag: 'read-latest',
     version: 'read-latest',
