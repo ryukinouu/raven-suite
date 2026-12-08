@@ -18,7 +18,7 @@ for Windows 10 and 11 (64-bit). It installs for your account only and needs no a
 rights. The installer is not code-signed yet, so Windows SmartScreen may say it does not know it:
 choose *More info*, then *Run anyway*.
 
-Raven Suite updates itself: when a new version is out, the bottom of its window offers it.
+Raven Suite updates itself: when a new version is out, the corner of its window offers it.
 
 ## What it does today
 
@@ -29,14 +29,26 @@ Raven Suite updates itself: when a new version is out, the bottom of its window 
 - Warns before starting an app that needs something another running app holds, such as the
   PSP's USB connection.
 - Tells you when a newer release is out, and updates the app when it is closed.
-- Searches apps and their actions: `Ctrl K`, then e.g. "demo" or "ao3", and Enter. From any
-  other program, `Ctrl+Alt+R` opens the hub with the search box ready.
+- Gives each app a page: its main button, its extra actions (Project's test picture, its
+  screenshots folder, Read's stories), its version, and what Pro adds to it.
+- Searches apps, their actions and its own settings: `Ctrl K`, then e.g. "demo", "ao3" or
+  "settings", and Enter. From any other program, `Ctrl+Alt+R` opens the hub with search ready.
 - Lives in the notification area: closing the window keeps it there, and its icon's menu starts
   or shows each installed app.
 - Puts each installed app in the Start menu (under Raven Suite, with the app's own name and icon),
   and can start with Windows. All of this can be changed in Settings.
 - Keeps itself up to date: updates are signed, and the hub installs only those signed with this
   project's key.
+
+## Raven Suite Pro
+
+Raven Suite and its apps are free. Pro is one payment of $10 or more that unlocks extra features
+in the apps: upscaling and frame generation in Project, catalogs in Read (the `pro` lists in
+[`catalog/apps.json`](catalog/apps.json)).
+
+Pro is not on sale yet, and the hub and the website both say so. Two settings turn it on, and
+`npm test` fails unless they agree: `available` in [`src/lib/pro.ts`](src/lib/pro.ts) and
+`CHECKOUT_URL`, the address of the checkout page, in [`website/site.js`](website/site.js).
 
 ## Command line
 
@@ -64,6 +76,28 @@ npm run tauri build        # release build and per-user installer (src-tauri/tar
 
 To keep Cargo's build folder out of a synced folder such as OneDrive, point `build.target-dir`
 elsewhere in a local `.cargo/config.toml` (ignored by git).
+
+### Working on the interface in a browser
+
+`npm run dev` on its own serves the interface at <http://localhost:1420>. Opened in a browser it
+has no core behind it, so a stand-in ([`src/lib/demo.ts`](src/lib/demo.ts)) answers with the
+catalog's apps and acts out installs, launches and updates. Release builds leave it out.
+
+- `?scene=` picks the state: `fresh` (nothing installed), `home` (the default: Project running,
+  Read with an update), `idle`, `installing`, `hub-update`.
+- `?open=` picks the page: an app's id, `pro`, `settings`, or `search`.
+
+### The look, and the website
+
+[`src/theme.css`](src/theme.css) holds the colours, type and buttons. The hub and the website
+both use it, so they look like one product: `npm run site:theme` copies it to `website/`, and
+`npm test` fails while the copy is out of date.
+
+[`website/`](website) is a plain static page (no build step): open `website/index.html` to see
+it. Its pictures of the hub are screenshots of the browser preview; `npm run site:shots` remakes
+them with Microsoft Edge after the hub's look changes. `.github/workflows/site.yml` publishes
+the folder with GitHub Pages when it changes on `main`, once the repository's Pages source is
+set to *GitHub Actions*.
 
 ### Tests that use the real apps
 
@@ -139,10 +173,12 @@ AO3-PSP, PSP-Connect) have their own terms.
 ```
 catalog/apps.json   the apps: names, releases, windows, actions, Pro features
 docs/               the catalog format
-src/                interface (Svelte 5, TypeScript)
+src/                interface (Svelte 5, TypeScript); theme.css is the look, shared with the website
+website/            the page that presents Raven Suite and Pro
 src-tauri/src/      core (Rust): catalog, releases, installer, processes, hub state, tray,
                     search keys, Start menu, start-up, settings, Win32 calls
 src-tauri/tests/    end-to-end tests with the real apps
-tools/              fake-releases.mjs for trying installs locally; latest-json.mjs for releases
-.github/workflows/  tests on every push; a v* tag builds and publishes a release
+tools/              fake-releases.mjs for trying installs locally; latest-json.mjs for releases;
+                    site-theme.mjs and site-shots.mjs for the website
+.github/workflows/  tests on every push; a v* tag builds and publishes a release; the website
 ```

@@ -1,0 +1,662 @@
+/* The website's layout. Colours, type and buttons come from theme.css, which is the hub's own
+   (a copy of src/theme.css), so the two look like one product. */
+
+:root {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+}
+
+body {
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+a {
+  color: inherit;
+}
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+img {
+  height: auto;
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.icon {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wrap {
+  width: min(1120px, 100% - 48px);
+  margin-inline: auto;
+}
+.wrap.narrow {
+  width: min(760px, 100% - 48px);
+}
+
+/* ---- top bar -------------------------------------------------------------------------------- */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--line);
+  background: rgb(7 8 12 / 0.72);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+.nav-row {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 64px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nav nav {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+}
+.nav nav a,
+.foot nav a {
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--text-2);
+  font-size: 14.5px;
+  font-weight: 550;
+  text-decoration: none;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.nav nav a:hover,
+.foot nav a:hover {
+  background: rgb(255 255 255 / 0.06);
+  color: var(--text);
+}
+
+/* ---- hero ----------------------------------------------------------------------------------- */
+
+.hero {
+  position: relative;
+  padding: 84px 0 40px;
+  text-align: center;
+}
+/* The sheen's two ends, as light behind the headline. */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: -64px 0 auto;
+  height: 760px;
+  background:
+    radial-gradient(46% 60% at 24% 18%, rgb(139 124 246 / 0.24), transparent 70%),
+    radial-gradient(42% 56% at 78% 26%, rgb(47 193 207 / 0.16), transparent 70%);
+  pointer-events: none;
+}
+.hero .wrap {
+  position: relative;
+}
+.hero .pill {
+  border-color: rgb(179 168 251 / 0.35);
+  background: rgb(139 124 246 / 0.1);
+  color: var(--violet-light);
+}
+.hero h1 {
+  margin-top: 22px;
+  font-size: clamp(2.6rem, 7vw, 4.6rem);
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+.lead {
+  max-width: 640px;
+  margin: 22px auto 0;
+  color: var(--text-2);
+  font-size: clamp(1.05rem, 1.6vw, 1.22rem);
+}
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 34px;
+}
+.btn-l {
+  height: 52px;
+  padding: 0 26px;
+  font-size: 16px;
+}
+.fine {
+  margin-top: 16px;
+  color: var(--text-3);
+  font-size: 13.5px;
+}
+
+/* A screenshot of the hub, in its window. */
+.window {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--ink-0);
+  box-shadow:
+    0 50px 120px -50px rgb(125 146 244 / 0.5),
+    0 30px 60px -30px rgb(0 0 0 / 0.9);
+}
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding-left: 11px;
+  color: var(--text-2);
+  font-size: 12px;
+  text-align: left;
+}
+.titlebar span {
+  flex: 1;
+}
+.caption {
+  position: relative;
+  width: 44px;
+  height: 100%;
+}
+.caption::before,
+.caption::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  background: var(--text-2);
+}
+.caption.min::before {
+  height: 1px;
+  transform: translate(-50%, -50%);
+}
+.caption.max::before {
+  height: 10px;
+  border: 1px solid var(--text-2);
+  background: none;
+  transform: translate(-50%, -50%);
+}
+.caption.close::before,
+.caption.close::after {
+  width: 13px;
+  height: 1px;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.caption.close::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+.hero-shot {
+  max-width: 1040px;
+  margin: 64px auto 0;
+}
+
+/* ---- sections ------------------------------------------------------------------------------- */
+
+.section {
+  padding: 96px 0 0;
+}
+.section h2,
+.closing h2 {
+  font-size: clamp(1.9rem, 4vw, 2.7rem);
+  letter-spacing: -0.03em;
+}
+.section-lead {
+  max-width: 620px;
+  margin-top: 12px;
+  color: var(--text-2);
+  font-size: 1.08rem;
+}
+
+.ticks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ticks li {
+  display: flex;
+  gap: 10px;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.ticks .icon {
+  margin-top: 0.22em;
+  color: var(--accent, var(--violet-light));
+  stroke-width: 2.6;
+}
+.ticks strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---- the apps ------------------------------------------------------------------------------- */
+
+.apps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-top: 40px;
+}
+.app {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--ink-2);
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+.app:hover {
+  border-color: color-mix(in oklab, var(--accent), transparent 55%);
+  transform: translateY(-3px);
+}
+/* The same artwork as the hub's cards: the app's colour as light across ink, its glyph large. */
+.art {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 132px;
+  padding: 0 22px 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(130% 150% at 0% 0%, color-mix(in oklab, var(--accent), transparent 58%), transparent 62%),
+    radial-gradient(80% 120% at 100% 100%, color-mix(in oklab, var(--accent), transparent 84%), transparent 70%),
+    var(--ink-3);
+}
+.app.soon .art {
+  filter: saturate(0.6) brightness(0.92);
+}
+.watermark {
+  position: absolute;
+  top: -22px;
+  right: -26px;
+  width: 176px;
+  height: 176px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.2;
+  transform: rotate(-8deg);
+}
+.tile {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 17px;
+  background: linear-gradient(
+    140deg,
+    color-mix(in oklab, var(--accent), white 24%),
+    color-mix(in oklab, var(--accent), black 26%)
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 10px 24px -12px var(--accent);
+  color: var(--ink-0);
+}
+.tile svg {
+  width: 31px;
+  height: 31px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.soon-pill {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  border-style: dashed;
+  background: rgb(7 8 12 / 0.55);
+  color: var(--violet-light);
+}
+.app-body {
+  flex: 1;
+  padding: 18px 22px 24px;
+}
+.app h3 {
+  font-size: 1.4rem;
+}
+.product {
+  color: var(--text-3);
+  font-size: 13.5px;
+}
+.tagline {
+  margin: 12px 0 18px;
+  color: var(--text);
+}
+.note {
+  color: var(--text-3);
+  font-size: 14.5px;
+}
+.needs {
+  max-width: 720px;
+  margin-top: 22px;
+  color: var(--text-3);
+  font-size: 14px;
+}
+
+/* ---- the hub -------------------------------------------------------------------------------- */
+
+.feature {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 56px;
+  margin-top: 64px;
+}
+.feature.flip .feature-text {
+  order: 2;
+}
+.feature.flip {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+.feature h3 {
+  font-size: 1.55rem;
+  letter-spacing: -0.02em;
+}
+.feature-text > p {
+  margin: 12px 0 20px;
+  color: var(--text-2);
+}
+
+.points {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-top: 72px;
+}
+.point {
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.008)), var(--ink-2);
+}
+.point-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: rgb(139 124 246 / 0.14);
+  color: var(--violet-light);
+  font-size: 17px;
+}
+.point h3 {
+  margin-top: 16px;
+  font-size: 1.08rem;
+}
+.point p {
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+/* ---- Pro ------------------------------------------------------------------------------------ */
+
+#pro .pro-badge {
+  margin-bottom: 14px;
+}
+.plans {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 18px;
+  margin-top: 40px;
+}
+.plan {
+  display: flex;
+  flex-direction: column;
+  padding: 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--ink-2);
+}
+/* Ink with the sheen as its border, as in the hub. */
+.plan-pro {
+  position: relative;
+  border-color: transparent;
+  background:
+    radial-gradient(60% 90% at 0% 0%, rgb(139 124 246 / 0.2), transparent 65%) padding-box,
+    radial-gradient(50% 80% at 100% 100%, rgb(47 193 207 / 0.14), transparent 65%) padding-box,
+    linear-gradient(var(--ink-2), var(--ink-2)) padding-box,
+    linear-gradient(115deg, rgb(179 168 251 / 0.75), rgb(125 146 244 / 0.25) 50%, rgb(53 197 210 / 0.7)) border-box;
+  box-shadow: 0 40px 100px -60px rgb(125 146 244 / 0.7);
+}
+.plan h3 {
+  color: var(--text-2);
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.price {
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.terms {
+  margin-top: 6px;
+  color: var(--text-3);
+  font-size: 14.5px;
+}
+.plan .ticks {
+  flex: 1;
+  gap: 14px;
+  margin: 26px 0 30px;
+  padding-top: 26px;
+  border-top: 1px solid var(--line);
+}
+.plan .btn {
+  align-self: flex-start;
+}
+.plan-pro .btn {
+  align-self: stretch;
+}
+.btn[aria-disabled='true'] {
+  cursor: default;
+  filter: saturate(0.5) brightness(0.72);
+  pointer-events: none;
+}
+.plan-note {
+  margin-top: 12px;
+  color: var(--text-3);
+  font-size: 13.5px;
+  text-align: center;
+}
+
+/* ---- questions ------------------------------------------------------------------------------ */
+
+#questions h2 {
+  margin-bottom: 26px;
+}
+details {
+  border-top: 1px solid var(--line);
+}
+details:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 2px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary .icon {
+  color: var(--text-3);
+  transition: transform 0.2s;
+}
+details[open] summary .icon {
+  transform: rotate(90deg);
+}
+details p {
+  max-width: 640px;
+  padding: 0 2px 20px;
+  color: var(--text-2);
+}
+
+/* ---- the end -------------------------------------------------------------------------------- */
+
+.closing {
+  position: relative;
+  margin-top: 110px;
+  padding: 84px 0 96px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.closing::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(50% 90% at 50% 0%, rgb(125 146 244 / 0.16), transparent 70%);
+  pointer-events: none;
+}
+.closing .wrap {
+  position: relative;
+}
+.closing img {
+  margin: 0 auto 22px;
+  border-radius: 15px;
+  box-shadow: 0 20px 50px -20px rgb(125 146 244 / 0.8);
+}
+.closing .section-lead {
+  margin: 10px auto 28px;
+}
+
+.foot {
+  padding: 34px 0 44px;
+  border-top: 1px solid var(--line);
+}
+.foot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-right: -12px;
+}
+.foot .brand {
+  font-size: 15px;
+}
+.legal {
+  max-width: 820px;
+  margin-top: 18px;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+/* ---- smaller screens ------------------------------------------------------------------------ */
+
+@media (max-width: 900px) {
+  .apps,
+  .points {
+    grid-template-columns: 1fr;
+  }
+  .plans,
+  .feature,
+  .feature.flip {
+    grid-template-columns: 1fr;
+  }
+  .feature {
+    gap: 28px;
+  }
+  .feature.flip .feature-text {
+    order: 0;
+  }
+  .section {
+    padding-top: 72px;
+  }
+}
+@media (max-width: 640px) {
+  .nav nav {
+    display: none;
+  }
+  .nav-row {
+    justify-content: space-between;
+  }
+  .hero {
+    padding-top: 56px;
+  }
+  .hero-shot {
+    margin-top: 44px;
+  }
+  .cta .btn {
+    width: 100%;
+  }
+  .titlebar {
+    height: 22px;
+    font-size: 9px;
+  }
+  .titlebar img {
+    width: 11px;
+    height: 11px;
+  }
+  .caption {
+    width: 26px;
+    scale: 0.7;
+  }
+  .plan {
+    padding: 24px 22px;
+  }
+  .plan .btn {
+    align-self: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+  * {
+    transition: none !important;
+  }
+}

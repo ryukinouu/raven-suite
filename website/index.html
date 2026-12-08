@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Raven Suite: one home for your PSP apps</title>
+    <meta
+      name="description"
+      content="Raven Suite is a free hub for Windows that installs, updates and starts apps for the PSP: show its screen on your PC, read stories on it offline. Raven Suite Pro adds upscaling, frame generation and catalogs for one payment."
+    />
+    <meta name="theme-color" content="#07080c" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Raven Suite: one home for your PSP apps" />
+    <meta
+      property="og:description"
+      content="A free hub for Windows that installs, updates and starts apps for the PSP."
+    />
+    <meta property="og:image" content="https://mahirhassan.ca/raven-suite/assets/hub-home.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <!-- The icons, drawn once. The same drawings as the hub's (src/lib/Icon.svelte). -->
+    <svg class="sprite" aria-hidden="true">
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11" /><path d="M7 10l5 5 5-5" /><path d="M5 20h14" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14" /><path d="M20 20l-4-4" /></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></symbol>
+      <symbol id="i-tray" viewBox="0 0 24 24">
+        <path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
+        <path d="M4 14h4l1.5 2.5h5L16 14h4" />
+      </symbol>
+      <symbol id="i-cable" viewBox="0 0 24 24"><path d="M9 3v5" /><path d="M15 3v5" /><path d="M6 8h12v4a6 6 0 0 1-12 0z" /><path d="M12 18v3" /></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z" /><path d="M14 3v4h4" /></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></symbol>
+      <symbol id="i-cast" viewBox="0 0 24 24">
+        <path d="M3 8V6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H13" />
+        <path d="M3 12a7 7 0 0 1 7 7" />
+        <path d="M3 15.5A3.5 3.5 0 0 1 6.5 19" />
+        <path d="M3 19h.01" />
+      </symbol>
+      <symbol id="i-book" viewBox="0 0 24 24">
+        <path d="M12 6.5C10.2 5.2 7.7 4.7 4 5v13c3.7-.3 6.2.2 8 1.5" />
+        <path d="M12 6.5c1.8-1.3 4.3-1.8 8-1.5v13c-3.7-.3-6.2.2-8 1.5" />
+        <path d="M12 6.5v13" />
+      </symbol>
+      <symbol id="i-players" viewBox="0 0 24 24">
+        <path d="M6 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5" />
+        <path d="M18 3.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5" />
+        <path d="M18 15.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5" />
+        <path d="M8.2 10.9l7.6-3.8" />
+        <path d="M8.2 13.1l7.6 3.8" />
+      </symbol>
+    </svg>
+
+    <header class="nav">
+      <div class="wrap nav-row">
+        <a class="brand" href="#top">
+          <img src="assets/logo.svg" width="30" height="30" alt="" />
+          Raven Suite
+        </a>
+        <nav aria-label="Sections">
+          <a href="#apps">Apps</a>
+          <a href="#hub">The hub</a>
+          <a href="#pro">Pro</a>
+          <a href="#questions">Questions</a>
+        </nav>
+        <a class="btn btn-ghost btn-s" href="https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe">
+          <svg class="icon"><use href="#i-download" /></svg>Download
+        </a>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="wrap">
+          <p class="pill">Free for Windows</p>
+          <h1>One home for your <span class="sheen-text">PSP apps</span></h1>
+          <p class="lead">
+            Raven Suite installs, updates and starts Windows apps for the PSP. Show its screen on your PC. Read stories
+            on it offline. One window keeps them together.
+          </p>
+          <div class="cta">
+            <a class="btn btn-sheen btn-l" href="https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe">
+              <svg class="icon"><use href="#i-download" /></svg>Download for Windows
+            </a>
+            <a class="btn btn-ghost btn-l" href="#pro">See what Pro adds</a>
+          </div>
+          <p class="fine">Free. Windows 10 and 11, 64-bit. Installs without administrator rights.</p>
+
+          <figure class="window hero-shot">
+            <div class="titlebar" aria-hidden="true">
+              <img src="assets/logo.svg" width="16" height="16" alt="" />
+              <span>Raven Suite</span>
+              <i class="caption min"></i><i class="caption max"></i><i class="caption close"></i>
+            </div>
+            <img
+              src="assets/hub-home.png"
+              width="2080"
+              height="1322"
+              alt="Raven Suite's home page. Project is running, Read has an update and Connect is coming soon."
+            />
+          </figure>
+        </div>
+      </section>
+
+      <section id="apps" class="section">
+        <div class="wrap">
+          <h2>Three apps, one PSP</h2>
+          <p class="section-lead">
+            Each app is a program of its own, and works without the hub. Raven Suite keeps them in one place, installed
+            and up to date.
+          </p>
+
+          <div class="apps">
+            <article class="app" style="--accent: #38bdf8">
+              <div class="art" aria-hidden="true">
+                <svg class="watermark"><use href="#i-cast" /></svg>
+                <span class="tile"><svg><use href="#i-cast" /></svg></span>
+              </div>
+              <div class="app-body">
+                <h3>Project</h3>
+                <p class="product">PSP-Projector</p>
+                <p class="tagline">Your PSP's screen and sound in a window on your PC, over the USB cable.</p>
+                <ul class="ticks">
+                  <li><svg class="icon"><use href="#i-check" /></svg>Made for sharing your game on Discord, or recording it</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Games and homebrew, at 30 or 60 frames a second</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Full screen, screenshots and copy to the clipboard</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Installs its PSP plugin and sets up the USB driver itself</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="app" style="--accent: #f0716a">
+              <div class="art" aria-hidden="true">
+                <svg class="watermark"><use href="#i-book" /></svg>
+                <span class="tile"><svg><use href="#i-book" /></svg></span>
+              </div>
+              <div class="app-body">
+                <h3>Read</h3>
+                <p class="product">AO3-PSP</p>
+                <p class="tagline">Download stories from Archive of Our Own and read them offline on your PSP.</p>
+                <ul class="ticks">
+                  <li><svg class="icon"><use href="#i-check" /></svg>Paste story links; it converts them and copies them to the PSP</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>A reader made for the PSP's screen, with smooth scrolling</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Library, chapters, bookmarks, dark and light themes</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Installs the reader on the PSP for you</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="app soon" style="--accent: #a78bfa">
+              <div class="art" aria-hidden="true">
+                <svg class="watermark"><use href="#i-players" /></svg>
+                <span class="tile"><svg><use href="#i-players" /></svg></span>
+                <span class="pill soon-pill">Coming soon</span>
+              </div>
+              <div class="app-body">
+                <h3>Connect</h3>
+                <p class="product">PSP-Connect</p>
+                <p class="tagline">Play your PSP's multiplayer games with friends over the internet, through the USB cable.</p>
+                <p class="note">In development. It will appear in Raven Suite, ready to install, when it is released.</p>
+              </div>
+            </article>
+          </div>
+
+          <p class="needs">
+            The apps need a PSP with custom firmware. Project needs ARK-4 on firmware 6.60 or 6.61 and a USB cable, and
+            has been tested on a PSP-3000.
+          </p>
+        </div>
+      </section>
+
+      <section id="hub" class="section">
+        <div class="wrap">
+          <h2>A hub that does the chores</h2>
+          <p class="section-lead">Installing, updating, finding the right window. Raven Suite takes care of it.</p>
+
+          <div class="feature">
+            <div class="feature-text">
+              <h3>Everything an app can do, on one page</h3>
+              <p>
+                Install an app in one click, start it, and reach its extras without hunting through folders: Project's
+                test picture, its screenshots folder, Read's stories.
+              </p>
+              <ul class="ticks">
+                <li><svg class="icon"><use href="#i-check" /></svg>Downloads are checked against the release's SHA-256 before they run</li>
+                <li><svg class="icon"><use href="#i-check" /></svg>One click updates an app when a new version is out</li>
+                <li><svg class="icon"><use href="#i-check" /></svg>Already have an app? Point Raven Suite at your copy</li>
+              </ul>
+            </div>
+            <figure class="window">
+              <div class="titlebar" aria-hidden="true">
+                <img src="assets/logo.svg" width="16" height="16" alt="" />
+                <span>Raven Suite</span>
+                <i class="caption min"></i><i class="caption max"></i><i class="caption close"></i>
+              </div>
+              <img
+                src="assets/hub-app.png"
+                width="2080"
+                height="1322"
+                loading="lazy"
+                alt="Project's page in Raven Suite, with its quick actions and what Pro adds."
+              />
+            </figure>
+          </div>
+
+          <div class="feature flip">
+            <div class="feature-text">
+              <h3>Search from anywhere</h3>
+              <p>
+                Press <kbd>Ctrl+Alt+R</kbd> in any program. Type a few letters of an app or of what you want to do, and
+                press Enter. You can choose your own keys.
+              </p>
+              <ul class="ticks">
+                <li><svg class="icon"><use href="#i-check" /></svg>Finds apps, their actions and the hub's settings</li>
+                <li><svg class="icon"><use href="#i-check" /></svg>An app that is already open comes to the front instead of starting twice</li>
+              </ul>
+            </div>
+            <figure class="window">
+              <div class="titlebar" aria-hidden="true">
+                <img src="assets/logo.svg" width="16" height="16" alt="" />
+                <span>Raven Suite</span>
+                <i class="caption min"></i><i class="caption max"></i><i class="caption close"></i>
+              </div>
+              <img
+                src="assets/hub-search.png"
+                width="2080"
+                height="1322"
+                loading="lazy"
+                alt="Raven Suite's search, listing the apps and the hub's own commands."
+              />
+            </figure>
+          </div>
+
+          <div class="points">
+            <div class="point">
+              <span class="point-icon"><svg class="icon"><use href="#i-refresh" /></svg></span>
+              <h3>Keeps itself up to date</h3>
+              <p>The hub updates itself too. Its updates are signed, and it installs only the ones signed with its own key.</p>
+            </div>
+            <div class="point">
+              <span class="point-icon"><svg class="icon"><use href="#i-cable" /></svg></span>
+              <h3>Knows the cable</h3>
+              <p>Only one app at a time can use the PSP's USB connection. Raven Suite tells you before two of them clash.</p>
+            </div>
+            <div class="point">
+              <span class="point-icon"><svg class="icon"><use href="#i-tray" /></svg></span>
+              <h3>Stays out of the way</h3>
+              <p>It waits in the notification area, puts your apps in the Start menu, and can start with Windows. All optional.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="pro" class="section">
+        <div class="wrap">
+          <p class="pro-badge">PRO</p>
+          <h2>Raven Suite <span class="sheen-text">Pro</span></h2>
+          <p class="section-lead">
+            Raven Suite and its apps are free. Pro is one payment that unlocks extra features in the apps.
+          </p>
+
+          <div class="plans">
+            <article class="plan">
+              <h3>Raven Suite</h3>
+              <p class="price">Free</p>
+              <p class="terms">The hub and every app.</p>
+              <ul class="ticks">
+                <li><svg class="icon"><use href="#i-check" /></svg>The hub: install, update, search and start</li>
+                <li><svg class="icon"><use href="#i-check" /></svg>Project: your PSP's screen and sound on your PC</li>
+                <li><svg class="icon"><use href="#i-check" /></svg>Read: download stories and read them on the PSP</li>
+                <li><svg class="icon"><use href="#i-check" /></svg>Every update</li>
+              </ul>
+              <a class="btn btn-ghost btn-l" href="https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe">
+                <svg class="icon"><use href="#i-download" /></svg>Download for Windows
+              </a>
+            </article>
+
+            <article class="plan plan-pro">
+              <h3>Raven Suite Pro</h3>
+              <p class="price" data-price>$10 or more</p>
+              <p class="terms">One payment, and you choose the amount. Not a subscription.</p>
+              <ul class="ticks">
+                <li>
+                  <svg class="icon"><use href="#i-check" /></svg>
+                  <span><strong>Upscaling</strong> in Project: a sharper, cleaner picture when the window is bigger than the PSP's 480×272 screen, such as in full screen</span>
+                </li>
+                <li>
+                  <svg class="icon"><use href="#i-check" /></svg>
+                  <span><strong>Frame generation</strong> in Project: smoother motion, so a 30 fps stream can play at 60 fps</span>
+                </li>
+                <li>
+                  <svg class="icon"><use href="#i-check" /></svg>
+                  <span><strong>Catalogs</strong> in Read: turn an AO3 tag, search or bookmarks link into a list of story summaries to pick from on the PSP</span>
+                </li>
+              </ul>
+              <!-- site.js turns this into the button that buys Pro, once CHECKOUT_URL is set there. -->
+              <a class="btn btn-sheen btn-l" data-checkout aria-disabled="true">Coming soon</a>
+              <p class="plan-note" data-checkout-note>Pro is not on sale yet.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="questions" class="section">
+        <div class="wrap narrow">
+          <h2>Questions</h2>
+
+          <details>
+            <summary>Is Raven Suite really free?<svg class="icon"><use href="#i-chevron" /></svg></summary>
+            <p>Yes. The hub and the apps are free to download and use. Pro is optional, and only adds the features listed above.</p>
+          </details>
+          <details>
+            <summary>What do I need?<svg class="icon"><use href="#i-chevron" /></svg></summary>
+            <p>
+              A PC with Windows 10 or 11 (64-bit) and a PSP with custom firmware. Project also needs a USB cable and ARK-4
+              on firmware 6.60 or 6.61; it has been tested on a PSP-3000. Read copies stories to the PSP's Memory Stick.
+            </p>
+          </details>
+          <details>
+            <summary>Windows warns me about the installer. Why?<svg class="icon"><use href="#i-chevron" /></svg></summary>
+            <p>
+              The installer is not code-signed yet, so Windows SmartScreen may say it does not know it. Choose
+              <em>More info</em>, then <em>Run anyway</em>. The hub's source code is public if you would like to look first.
+            </p>
+          </details>
+          <details>
+            <summary>Do the apps work without Raven Suite?<svg class="icon"><use href="#i-chevron" /></svg></summary>
+            <p>
+              Yes. Each app is an ordinary program with its own settings. Raven Suite installs it, starts it and keeps it
+              up to date; removing the hub does not break the apps.
+            </p>
+          </details>
+          <details>
+            <summary>Is Pro a subscription?<svg class="icon"><use href="#i-chevron" /></svg></summary>
+            <p>No. Pro is a single payment of $10 or more.</p>
+          </details>
+          <details>
+            <summary>Who makes this?<svg class="icon"><use href="#i-chevron" /></svg></summary>
+            <p>
+              Raven Suite and its apps are made by Mahir Hassan. They are not made, endorsed or supported by Sony or by
+              Archive of Our Own.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <section class="closing">
+        <div class="wrap">
+          <img src="assets/logo.svg" width="64" height="64" alt="" />
+          <h2>Get Raven Suite</h2>
+          <p class="section-lead">Free, and a small download.</p>
+          <a class="btn btn-sheen btn-l" href="https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe">
+            <svg class="icon"><use href="#i-download" /></svg>Download for Windows
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <div class="foot-row">
+          <a class="brand" href="#top"><img src="assets/logo.svg" width="24" height="24" alt="" />Raven Suite</a>
+          <nav aria-label="Links">
+            <a href="https://github.com/ryukinouu/raven-suite">Source code</a>
+            <a href="https://github.com/ryukinouu/raven-suite/releases">Releases</a>
+            <a href="https://github.com/ryukinouu/raven-suite/issues">Report a problem</a>
+          </nav>
+        </div>
+        <p class="legal">
+          © 2026 Mahir Hassan. PSP and PlayStation are trademarks of Sony Interactive Entertainment Inc. Raven Suite is
+          not affiliated with or endorsed by Sony. AO3-PSP is an unofficial tool: it is not affiliated with Archive of
+          Our Own or the Organization for Transformative Works.
+        </p>
+      </div>
+    </footer>
+
+    <script src="site.js"></script>
+  </body>
+</html>

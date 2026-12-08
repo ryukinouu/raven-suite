@@ -11,6 +11,8 @@
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
     "test": "node --test \"src/**/*.test.ts\"",
     "icons": "tauri icon src-tauri/icons/app-icon.svg",
+    "site:theme": "node tools/site-theme.mjs",
+    "site:shots": "node tools/site-shots.mjs",
     "tauri": "tauri"
   },
   "dependencies": {
