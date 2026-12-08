@@ -424,9 +424,11 @@ mod tests {
         assert_eq!(read.instances, Instances::Hub);
         assert!(read.pro.iter().any(|f| f.id == "read.catalogs"));
         let connect = c.app("connect").unwrap();
-        assert_eq!(connect.status, Status::ComingSoon);
+        assert_eq!(connect.status, Status::Available);
         assert!(connect.pro.is_empty());
-        assert!(connect.uses.contains(&"psp-usb-link".to_string()));
+        // Connect shares the PSP's USB port with Project (PSP-Connect 0.1.0, PSP-Projector 0.3.0),
+        // so it claims nothing the hub would keep the two apart for.
+        assert!(connect.uses.is_empty());
     }
 
     fn one(app: &str) -> String {

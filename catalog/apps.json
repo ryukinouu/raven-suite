@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 3,
+  "revision": 4,
   "resources": {
     "psp-usb-link": "the PSP's USB connection"
   },
@@ -81,7 +81,7 @@
       "product": "PSP-Connect",
       "tagline": "Play your PSP's multiplayer games with friends over the internet, through the USB cable.",
       "keywords": ["multiplayer", "online", "adhoc", "ad-hoc", "friends", "lobby", "play together", "netplay", "usb"],
-      "status": "coming-soon",
+      "status": "available",
       "accent": "#a78bfa",
       "glyph": "players",
       "release": {
@@ -90,8 +90,11 @@
         "asset": "PSP-Connect.exe"
       },
       "instances": "app",
-      "uses": ["psp-usb-link"],
-      "actions": [],
+      "window": { "class": "PSP-Connect.Window", "title": "PSP-Connect" },
+      "uses": [],
+      "actions": [
+        { "id": "log", "label": "Open log folder", "open": "{LocalAppData}\\PSP-Connect" }
+      ],
       "pro": []
     }
   ]
