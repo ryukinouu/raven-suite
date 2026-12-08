@@ -1,11 +1,14 @@
 <script lang="ts" module>
-  // 24×24 line icons, drawn for this app.
-  const PATHS: Record<string, string[]> = {
+  // 24×24 line icons, drawn for this app. The last three are the apps' own glyphs (the
+  // catalog's `glyph`), which the website draws too.
+  export const PATHS: Record<string, string[]> = {
     search: ['M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14', 'M20 20l-4-4'],
     refresh: ['M20 12a8 8 0 1 1-2.34-5.66', 'M20 4v5h-5'],
     play: ['M7.5 5.5v13l11-6.5z'],
     download: ['M12 4v11', 'M7 10l5 5 5-5', 'M5 20h14'],
     'arrow-up': ['M12 19V5', 'M6 11l6-6 6 6'],
+    'arrow-left': ['M19 12H5', 'M11 6l-6 6 6 6'],
+    'chevron-right': ['M9 6l6 6-6 6'],
     window: ['M4 5.5h16v13H4z', 'M4 9.5h16'],
     folder: [
       'M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z',
@@ -13,15 +16,62 @@
     file: ['M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z', 'M14 3v4h4'],
     external: ['M14 4h6v6', 'M20 4l-9 9', 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'],
     trash: ['M4 7h16', 'M10 7V4h4v3', 'M6 7l1 13h10l1-13'],
-    more: ['M5 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2', 'M12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2', 'M19 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2'],
     x: ['M6 6l12 12', 'M18 6L6 18'],
     power: ['M12 3v8', 'M6.3 6.3a8 8 0 1 0 11.4 0'],
     settings: ['M4 7h9', 'M17 7h3', 'M15 5v4', 'M4 17h3', 'M11 17h9', 'M9 15v4'],
+    home: ['M4 11l8-7 8 7', 'M6 9.5V20h12V9.5', 'M10 20v-5h4v5'],
+    sparkle: [
+      'M12 3l1.8 5.4a2.6 2.6 0 0 0 1.7 1.7L21 12l-5.5 1.9a2.6 2.6 0 0 0-1.7 1.7L12 21l-1.8-5.4a2.6 2.6 0 0 0-1.7-1.7L3 12l5.5-1.9a2.6 2.6 0 0 0 1.7-1.7z',
+    ],
+    check: ['M5 12.5l4.5 4.5L19 7.5'],
+    info: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18', 'M12 11v5', 'M12 7.6h.01'],
+    globe: [
+      'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18',
+      'M3 12h18',
+      'M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3',
+    ],
+    keyboard: [
+      'M3 7.5A1.5 1.5 0 0 1 4.5 6h15A1.5 1.5 0 0 1 21 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5z',
+      'M7 10h.01',
+      'M11 10h.01',
+      'M15 10h.01',
+      'M8 14h8',
+    ],
+    tray: [
+      'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z',
+      'M4 14h4l1.5 2.5h5L16 14h4',
+    ],
+    grid: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
+    cable: ['M9 3v5', 'M15 3v5', 'M6 8h12v4a6 6 0 0 1-12 0z', 'M12 18v3'],
+    // App glyphs.
+    cast: [
+      'M3 8V6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H13',
+      'M3 12a7 7 0 0 1 7 7',
+      'M3 15.5A3.5 3.5 0 0 1 6.5 19',
+      'M3 19h.01',
+    ],
+    book: [
+      'M12 6.5C10.2 5.2 7.7 4.7 4 5v13c3.7-.3 6.2.2 8 1.5',
+      'M12 6.5c1.8-1.3 4.3-1.8 8-1.5v13c-3.7-.3-6.2.2-8 1.5',
+      'M12 6.5v13',
+    ],
+    players: [
+      'M6 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5',
+      'M18 3.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5',
+      'M18 15.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5',
+      'M8.2 10.9l7.6-3.8',
+      'M8.2 13.1l7.6 3.8',
+    ],
   }
 </script>
 
 <script lang="ts">
-  let { name, size = 16, spin = false }: { name: string; size?: number; spin?: boolean } = $props()
+  let {
+    name,
+    size = 16,
+    spin = false,
+    stroke = 2,
+  }: { name: string; size?: number; spin?: boolean; stroke?: number } = $props()
 </script>
 
 <svg
@@ -31,7 +81,7 @@
   viewBox="0 0 24 24"
   fill="none"
   stroke="currentColor"
-  stroke-width="2"
+  stroke-width={stroke}
   stroke-linecap="round"
   stroke-linejoin="round"
   aria-hidden="true"

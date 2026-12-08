@@ -1,6 +1,6 @@
 // What a card or a search result says about an app, worked out from its state.
 
-import type { AppView } from './types.ts'
+import type { AppView, Snapshot } from './types.ts'
 import type { Hit } from './search.ts'
 
 export function formatDate(iso: string, locale?: string): string {
@@ -97,6 +97,17 @@ export function metaLine(app: AppView, locale?: string): string {
   return parts.join(' · ')
 }
 
+/** The few words a card has room for: the version in use, or the one that would be installed. */
+export function shortMeta(app: AppView, locale?: string): string {
+  if (app.status !== 'available') return 'In development'
+  if (app.installed) return versionLabel(app.installed.version, app.installed.publishedAt, locale)
+  if (app.latest) {
+    const version = versionLabel(app.latest.version, app.latest.publishedAt, locale)
+    return app.latest.size ? `${version} · ${formatSize(app.latest.size)}` : version
+  }
+  return app.releaseError ?? 'Checking GitHub…'
+}
+
 /** What pressing Enter on a search result does, and whether it can. */
 export function hitVerb(hit: Hit): { label: string; disabled: boolean } {
   const { app, action } = hit
@@ -108,4 +119,20 @@ export function hitVerb(hit: Hit): { label: string; disabled: boolean } {
   if (app.installState !== 'installed') return { label: 'Not installed', disabled: true }
   if (action.needsNotRunning && app.running) return { label: `Close ${app.name} first`, disabled: true }
   return { label: 'Start', disabled: false }
+}
+
+const listOf = (names: string[]) =>
+  names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+
+/** What to say after "Check for updates": what is new, that nothing is, or why it is not known. */
+export function checkSummary(snapshot: Snapshot): { text: string; tone: 'info' | 'error' } {
+  const available = snapshot.apps.filter((a) => a.status === 'available')
+  const failed = available.find((a) => a.releaseError)
+  if (failed?.releaseError) return { text: failed.releaseError, tone: 'error' }
+  const news: string[] = []
+  if (snapshot.hubUpdate) news.push(`Raven Suite ${snapshot.hubUpdate.version} is available.`)
+  const updates = available.filter((a) => a.installState === 'installed' && a.updateAvailable).map((a) => a.name)
+  if (updates.length === 1) news.push(`${updates[0]} has an update.`)
+  else if (updates.length > 1) news.push(`${listOf(updates)} have updates.`)
+  return { text: news.length ? news.join(' ') : 'Everything is up to date.', tone: 'info' }
 }

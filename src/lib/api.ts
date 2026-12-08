@@ -1,8 +1,18 @@
 // Typed wrappers for the Rust core's commands (src-tauri/src/commands.rs) and events.
+//
+// `npm run dev` opened in a plain browser has no core; a stand-in (demo.ts) answers instead, so
+// the interface can be worked on without building the hub. A release build leaves it out.
 
-import { invoke } from '@tauri-apps/api/core'
-import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import { invoke as coreInvoke } from '@tauri-apps/api/core'
+import { listen as coreListen, type UnlistenFn } from '@tauri-apps/api/event'
 import type { LaunchOutcome, Progress, Settings, SettingsView, Snapshot, UiRequest } from './types.ts'
+
+const demo = import.meta.env.DEV && !('__TAURI_INTERNALS__' in window) ? await import('./demo.ts') : null
+
+const invoke = <T>(command: string, args?: Record<string, unknown>): Promise<T> =>
+  demo ? demo.invoke<T>(command, args) : coreInvoke<T>(command, args)
+const listen = <T>(event: string, fn: (payload: T) => void): Promise<UnlistenFn> =>
+  demo ? demo.listen<T>(event, fn) : coreListen<T>(event, (e) => fn(e.payload))
 
 export const getSnapshot = () => invoke<Snapshot>('get_snapshot')
 export const checkUpdates = () => invoke<void>('check_updates')
@@ -15,6 +25,8 @@ export const launchApp = (id: string, action: string | null, force: boolean) =>
 export const closeApp = (id: string) => invoke<void>('close_app', { id })
 export const revealApp = (id: string) => invoke<void>('reveal_app', { id })
 export const openReleases = (id: string) => invoke<void>('open_releases', { id })
+/** Opens Raven Suite's website in the browser: its front page, its Pro section or the source. */
+export const openWebsite = (page: 'home' | 'pro' | 'source') => invoke<void>('open_website', { page })
 /** Installs the newer hub; on success Raven Suite closes and the installer opens the new one. */
 export const installHubUpdate = () => invoke<void>('install_hub_update')
 export const getSettings = () => invoke<SettingsView>('get_settings')
@@ -30,9 +42,8 @@ export const setSettings = (s: Settings) =>
 /** What was asked of the window from outside it (a shortcut, the tray menu, the search key). */
 export const takeUiRequests = () => invoke<UiRequest[]>('take_ui_requests')
 
-export const onAppsChanged = (fn: (s: Snapshot) => void): Promise<UnlistenFn> =>
-  listen<Snapshot>('apps-changed', (e) => fn(e.payload))
+export const onAppsChanged = (fn: (s: Snapshot) => void): Promise<UnlistenFn> => listen<Snapshot>('apps-changed', fn)
 export const onInstallProgress = (fn: (p: Progress) => void): Promise<UnlistenFn> =>
-  listen<Progress>('install-progress', (e) => fn(e.payload))
+  listen<Progress>('install-progress', fn)
 /** Fires when there are requests to take. */
-export const onUiRequest = (fn: () => void): Promise<UnlistenFn> => listen('ui-request', () => fn())
+export const onUiRequest = (fn: () => void): Promise<UnlistenFn> => listen<null>('ui-request', () => fn())

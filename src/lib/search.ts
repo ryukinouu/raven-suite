@@ -1,5 +1,6 @@
-// Quick launch: finds apps and their actions as you type. "demo" finds Project's demo mode,
-// "ao3" finds Read, "project log" finds Project's "Start with a log file".
+// Quick launch: finds apps, their actions and the hub's own commands as you type. "demo" finds
+// Project's demo mode, "ao3" finds Read, "project log" finds Project's "Start with a log file",
+// "set" finds Settings.
 
 import type { ActionView, AppView } from './types.ts'
 
@@ -51,4 +52,57 @@ export function search(apps: AppView[], query: string): Hit[] {
   }
   // Stable: equal scores keep catalog order.
   return hits.sort((a, b) => b.score - a.score)
+}
+
+/** Something the hub itself does: open Settings, check for updates. */
+export interface Command {
+  id: string
+  label: string
+  /** A few words under the label. */
+  hint: string
+  keywords: string[]
+  icon: string
+  /** What choosing it does, in a word or two; "Open" if not given. */
+  verb?: string
+}
+
+export interface CommandHit {
+  command: Command
+  score: number
+}
+
+export function searchCommands(commands: Command[], query: string): CommandHit[] {
+  const tokens = normalize(query).split(/\s+/).filter(Boolean)
+  if (tokens.length === 0) return []
+  const hits: CommandHit[] = []
+  for (const command of commands) {
+    const scores = tokens.map((t) =>
+      Math.max(wordScore(t, command.label, 90, 55), ...command.keywords.map((k) => wordScore(t, k, 45, 28))),
+    )
+    if (scores.every((s) => s > 0)) hits.push({ command, score: sum(scores) })
+  }
+  return hits.sort((a, b) => b.score - a.score)
+}
+
+/** One row of the palette. */
+export type Result = ({ kind: 'app' } & Hit) | ({ kind: 'command' } & CommandHit)
+
+/** Apps, actions and commands together, best first. */
+export function searchAll(apps: AppView[], commands: Command[], query: string): Result[] {
+  const results: Result[] = [
+    ...search(apps, query).map((h) => ({ kind: 'app' as const, ...h })),
+    ...searchCommands(commands, query).map((h) => ({ kind: 'command' as const, ...h })),
+  ]
+  return results.sort((a, b) => b.score - a.score)
+}
+
+/** What the palette offers before anything is typed: running apps, installed apps, the other
+ *  apps, then the commands. */
+export function suggestions(apps: AppView[], commands: Command[]): Result[] {
+  const rank = (a: AppView) => (a.running ? 0 : a.installState === 'installed' ? 1 : a.status === 'available' ? 2 : 3)
+  const ordered = apps.map((app, i) => ({ app, i })).sort((x, y) => rank(x.app) - rank(y.app) || x.i - y.i)
+  return [
+    ...ordered.map(({ app }) => ({ kind: 'app' as const, app, score: 0 })),
+    ...commands.map((command) => ({ kind: 'command' as const, command, score: 0 })),
+  ]
 }

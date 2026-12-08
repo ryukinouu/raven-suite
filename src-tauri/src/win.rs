@@ -7,6 +7,9 @@ use std::path::PathBuf;
 
 use windows_sys::core::{BOOL, GUID, PWSTR};
 use windows_sys::Win32::Foundation::{CloseHandle, HWND, INVALID_HANDLE_VALUE, LPARAM};
+use windows_sys::Win32::Graphics::Dwm::{
+    DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR,
+};
 use windows_sys::Win32::System::Com::CoTaskMemFree;
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
@@ -169,4 +172,34 @@ pub fn bring_to_front(hwnd: isize) -> bool {
 pub fn request_close(hwnd: isize) -> bool {
     // SAFETY: as above.
     unsafe { PostMessageW(hwnd as HWND, WM_CLOSE, 0, 0) != 0 }
+}
+
+/// `0xRRGGBB` as a COLORREF, which is `0x00BBGGRR`.
+fn colorref(rgb: u32) -> u32 {
+    ((rgb & 0xff) << 16) | (rgb & 0xff00) | ((rgb >> 16) & 0xff)
+}
+
+/// Colours a window's title bar, its title text and its border (each `0xRRGGBB`). Windows 11
+/// does this; older versions refuse the call and keep their own colours.
+pub fn tint_frame(hwnd: isize, caption: u32, text: u32, border: u32) {
+    for (attribute, rgb) in
+        [(DWMWA_CAPTION_COLOR, caption), (DWMWA_TEXT_COLOR, text), (DWMWA_BORDER_COLOR, border)]
+    {
+        let value = colorref(rgb);
+        // SAFETY: the attribute is a COLORREF, read from `value` (4 bytes) during the call.
+        // A window that is gone, or a Windows that does not know the attribute, is an error
+        // code, which is ignored.
+        unsafe {
+            DwmSetWindowAttribute(hwnd as HWND, attribute as u32, (&raw const value).cast(), 4);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn colours_become_colorrefs() {
+        assert_eq!(super::colorref(0x07080c), 0x000c0807);
+        assert_eq!(super::colorref(0xff0000), 0x000000ff);
+    }
 }

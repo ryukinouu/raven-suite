@@ -61,9 +61,13 @@ pub struct AppEntry {
     pub keywords: Vec<String>,
     #[serde(default)]
     pub status: Status,
-    /// Card colour, `#rrggbb`.
+    /// The app's colour, `#rrggbb`.
     #[serde(default)]
     pub accent: Option<String>,
+    /// The name of the app's icon drawing. A hub that does not have the drawing shows the
+    /// app's initial instead.
+    #[serde(default)]
+    pub glyph: Option<String>,
     /// Oldest hub version that can handle this app.
     #[serde(default)]
     pub min_hub: Option<String>,
@@ -395,6 +399,11 @@ mod tests {
                 crate::paths::expand(action).unwrap();
             }
             assert!(app.accent.as_deref().is_some_and(|a| a.len() == 7 && a.starts_with('#')));
+            // The glyph is one the hub draws (the names are the keys of Icon.svelte's PATHS).
+            let glyph = app.glyph.as_deref().expect("every bundled app has a glyph");
+            let drawings = include_str!("../../src/lib/Icon.svelte");
+            let key = format!("{glyph}: [");
+            assert!(drawings.lines().any(|l| l.trim_start().starts_with(&key)), "{glyph} is not drawn");
         }
     }
 

@@ -6,6 +6,7 @@ pub mod catalog;
 pub mod cli;
 mod commands;
 pub mod desktop;
+pub mod frame;
 pub mod fsutil;
 pub mod hub;
 pub mod installer;
@@ -47,6 +48,7 @@ pub fn run() {
             app.manage(hub::Hub::new()?);
             // After an update, the old hub's command line is not acted on again.
             let args = if update::take_restart_marker() { cli::Args::default() } else { args };
+            frame::apply(app.handle());
             desktop::startup(app.handle(), &args)?;
             hub::start_background(app.handle().clone());
             Ok(())
@@ -66,6 +68,7 @@ pub fn run() {
             commands::close_app,
             commands::reveal_app,
             commands::open_releases,
+            commands::open_website,
             commands::get_settings,
             commands::set_settings,
             commands::take_ui_requests,

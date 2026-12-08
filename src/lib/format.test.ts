@@ -1,6 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { formatSize, hitVerb, metaLine, primaryFor, statusFor, versionLabel } from './format.ts'
+import {
+  checkSummary,
+  formatSize,
+  hitVerb,
+  metaLine,
+  primaryFor,
+  shortMeta,
+  statusFor,
+  versionLabel,
+} from './format.ts'
+import type { Snapshot } from './types.ts'
 import { appView, connect, project, read } from './fixtures.ts'
 
 const installed = (over = {}) =>
@@ -89,4 +99,40 @@ test('search result verbs', () => {
   assert.equal(hitVerb({ app: installed({ running: true }), action: demo, score: 1 }).disabled, true)
   assert.deepEqual(hitVerb({ app: project, action: folder, score: 1 }), { label: 'Open', disabled: false })
   assert.equal(hitVerb({ app: installed({ running: true }), score: 1 }).label, 'Show')
+})
+
+test('the short line on a card', () => {
+  assert.equal(shortMeta(connect), 'In development')
+  assert.equal(shortMeta(installed({ updateAvailable: true })), 'v0.2.0')
+  const fresh = appView({
+    ...project,
+    latest: { tag: 'project-v0.2.0', version: 'v0.2.0', publishedAt: null, htmlUrl: '', size: 487936, hasAsset: true },
+  })
+  assert.equal(shortMeta(fresh), 'v0.2.0 · 477 KB')
+  assert.equal(shortMeta(project), 'Checking GitHub…')
+  assert.equal(shortMeta(appView({ ...project, releaseError: 'Could not reach GitHub.' })), 'Could not reach GitHub.')
+})
+
+test('what a check for updates found', () => {
+  const snapshot = (over: Partial<Snapshot>): Snapshot => ({
+    hubVersion: '0.2.0',
+    hubUpdate: null,
+    catalog: { source: 'online', revision: 3 },
+    apps: [installed(), read, connect],
+    ...over,
+  })
+  assert.deepEqual(checkSummary(snapshot({})), { text: 'Everything is up to date.', tone: 'info' })
+  assert.equal(checkSummary(snapshot({ apps: [installed({ updateAvailable: true }), read] })).text, 'Project has an update.')
+  const both = [installed({ updateAvailable: true }), installed({ id: 'read', name: 'Read', updateAvailable: true })]
+  assert.equal(
+    checkSummary(snapshot({ apps: both, hubUpdate: { version: '0.3.0', notes: null } })).text,
+    'Raven Suite 0.3.0 is available. Project and Read have updates.',
+  )
+  // An update for an app that is not installed is not news; an app still in development is not asked about.
+  assert.equal(checkSummary(snapshot({ apps: [appView({ ...project, updateAvailable: true })] })).tone, 'info')
+  const offline = appView({ ...read, releaseError: 'Could not reach GitHub.' })
+  assert.deepEqual(checkSummary(snapshot({ apps: [installed(), offline] })), {
+    text: 'Could not reach GitHub.',
+    tone: 'error',
+  })
 })

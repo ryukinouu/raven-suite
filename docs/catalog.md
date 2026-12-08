@@ -15,7 +15,8 @@ newer `schema`) is skipped, and unknown fields and values are ignored. `cargo te
 | `schema`, `revision` | Format version (raise only for changes old hubs would misread); content version (raise on every change) |
 | `resources` | Exclusive resources apps can claim, and how to name them to the user, e.g. `"psp-usb-link": "the PSP's USB connection"` |
 | `id`, `name`, `product` | Stable key; name in the hub; the product's own name (also the Start-menu shortcut's name) |
-| `tagline`, `keywords`, `accent` | Card text, search words, card colour |
+| `tagline`, `keywords`, `accent` | Card text, search words, the app's colour (`#rrggbb`) |
+| `glyph` | The app's icon: the name of a drawing in `src/lib/Icon.svelte` (`cast`, `book`, `players`). A hub without that drawing shows the app's initial |
 | `status` | `available` or `coming-soon` |
 | `min_hub` | Oldest hub version that can handle the app; older hubs say "Update Raven Suite" |
 | `release.repo`, `release.asset` | Public GitHub repository and the file to download |

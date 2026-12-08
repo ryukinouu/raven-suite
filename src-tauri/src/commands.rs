@@ -2,6 +2,7 @@
 
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
 
 use crate::desktop::{self, Desktop, SettingsView, UiRequest};
 use crate::hub::{Hub, LaunchOutcome, Snapshot};
@@ -90,6 +91,28 @@ pub fn get_settings(desktop: State<'_, Desktop>) -> SettingsView {
 #[tauri::command]
 pub fn set_settings(app: AppHandle, settings: Settings) -> Result<SettingsView, String> {
     desktop::update_settings(&app, settings)
+}
+
+/// Raven Suite's website: what the apps do and what Pro adds. GitHub sends this address on to
+/// wherever the site is served (today https://mahirhassan.ca/raven-suite/), so installed hubs
+/// keep finding it if that changes.
+pub const WEBSITE: &str = "https://ryukinouu.github.io/raven-suite/";
+/// Where the hub's source code is.
+pub const SOURCE: &str = "https://github.com/ryukinouu/raven-suite";
+
+/// Opens Raven Suite's website in the browser. The window names a page; the addresses are
+/// here, so the page cannot be made to open any other link.
+#[tauri::command]
+pub fn open_website(app: AppHandle, page: String) -> Result<(), String> {
+    let url = match page.as_str() {
+        "home" => WEBSITE.to_string(),
+        "pro" => format!("{WEBSITE}#pro"),
+        "source" => SOURCE.to_string(),
+        _ => return Err("Raven Suite does not know that page.".into()),
+    };
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| format!("Could not open the browser: {e}"))
 }
 
 /// What was asked of the window from outside it since the last call.

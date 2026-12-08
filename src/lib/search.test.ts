@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { search } from './search.ts'
-import { all } from './fixtures.ts'
+import { search, searchAll, searchCommands, suggestions } from './search.ts'
+import { COMMANDS } from './commands.ts'
+import { all, connect, project, read } from './fixtures.ts'
 
 const top = (q: string) => {
   const h = search(all, q)[0]
@@ -40,4 +41,32 @@ test('every word has to match; empty finds nothing', () => {
 
 test('accents and case are ignored', () => {
   assert.equal(top('RÉAD'), 'read')
+})
+
+test('hub commands are found by their names and keywords', () => {
+  const top = (q: string) => searchCommands(COMMANDS, q)[0]?.command.id
+  assert.equal(top('set'), 'settings')
+  assert.equal(top('hotkey'), 'settings')
+  assert.equal(top('update'), 'check')
+  assert.equal(top('upscaling'), 'pro')
+  assert.equal(top('check updates'), 'check')
+  assert.equal(top('start menu'), 'settings')
+  assert.equal(top('settings zebra'), undefined)
+  assert.equal(top('zebra'), undefined)
+  assert.deepEqual(searchCommands(COMMANDS, '  '), [])
+})
+
+test('apps and commands rank together', () => {
+  const results = searchAll(all, COMMANDS, 'pro')
+  assert.ok(results[0].kind === 'app' && results[0].app.id === 'project')
+  assert.ok(results.some((r) => r.kind === 'command' && r.command.id === 'pro'))
+  const settings = searchAll(all, COMMANDS, 'settings')
+  assert.ok(settings[0].kind === 'command' && settings[0].command.id === 'settings')
+})
+
+test('before typing: running apps, installed apps, the rest, then the commands', () => {
+  const apps = [project, { ...read, installState: 'installed' as const, running: true }, connect]
+  const offered = suggestions(apps, COMMANDS)
+  const ids = offered.map((r) => (r.kind === 'app' ? r.app.id : r.command.id))
+  assert.deepEqual(ids, ['read', 'project', 'connect', 'home', 'check', 'pro', 'settings'])
 })

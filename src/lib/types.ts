@@ -44,10 +44,14 @@ export interface AppView {
   keywords: string[]
   status: Status
   accent: string | null
+  /** The name of the app's icon drawing (Icon.svelte); the hub falls back to the initial. */
+  glyph: string | null
   repoUrl: string
   actions: ActionView[]
   pro: ProFeature[]
   uses: string[]
+  /** What `uses` names, in words: "the PSP's USB connection". */
+  usesLabels: string[]
   installState: InstallState
   installed: InstalledView | null
   latest: LatestView | null

@@ -4,6 +4,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, RwLock};
 use std::time::Duration;
 
@@ -35,6 +36,8 @@ pub struct Hub {
     records: Mutex<HashMap<String, InstallRecord>>,
     releases: Mutex<HashMap<String, ReleaseState>>,
     running: Mutex<HashMap<String, Vec<u32>>>,
+    /// A scan found the running apps changed, and the window has not been told yet.
+    running_unseen: AtomicBool,
     busy: Mutex<HashSet<String>>,
     hub_update: Mutex<Option<crate::update::HubUpdate>>,
     http: reqwest::Client,
@@ -79,10 +82,13 @@ pub struct AppView {
     pub keywords: Vec<String>,
     pub status: Status,
     pub accent: Option<String>,
+    pub glyph: Option<String>,
     pub repo_url: String,
     pub actions: Vec<ActionView>,
     pub pro: Vec<catalog::ProFeature>,
     pub uses: Vec<String>,
+    /// What `uses` names, in words: "the PSP's USB connection".
+    pub uses_labels: Vec<String>,
     pub install_state: InstallState,
     pub installed: Option<InstalledView>,
     pub latest: Option<LatestView>,
@@ -172,6 +178,7 @@ impl Hub {
             records: Mutex::new(records),
             releases: Mutex::new(HashMap::new()),
             running: Mutex::new(HashMap::new()),
+            running_unseen: AtomicBool::new(false),
             busy: Mutex::new(HashSet::new()),
             hub_update: Mutex::new(None),
             http,
@@ -223,6 +230,7 @@ impl Hub {
                     keywords: app.keywords.clone(),
                     status: app.status,
                     accent: app.accent.clone(),
+                    glyph: app.glyph.clone(),
                     repo_url: app.repo_url(),
                     actions: app
                         .actions
@@ -239,6 +247,7 @@ impl Hub {
                         .collect(),
                     pro: app.pro.clone(),
                     uses: app.uses.clone(),
+                    uses_labels: app.uses.iter().map(|u| catalog.resource_label(u)).collect(),
                     install_state,
                     installed: record.map(|r| InstalledView {
                         source: r.source,
@@ -286,7 +295,9 @@ impl Hub {
     // ---- background work ------------------------------------------------------------------
 
     /// Looks at the process list again. Returns true if anything changed.
-    fn scan_running(&self) -> bool {
+    /// Looks at which apps are running now. A change is remembered until the window is told
+    /// (`refresh_running`), so a scan made in the middle of an operation cannot hide it.
+    fn scan_running(&self) {
         let targets: Vec<(String, PathBuf)> = self
             .records
             .lock()
@@ -298,14 +309,13 @@ impl Hub {
         let mut current = self.running.lock().unwrap();
         if *current != now {
             *current = now;
-            true
-        } else {
-            false
+            self.running_unseen.store(true, Ordering::Release);
         }
     }
 
     pub fn refresh_running(&self, handle: &AppHandle) {
-        if self.scan_running() {
+        self.scan_running();
+        if self.running_unseen.swap(false, Ordering::AcqRel) {
             self.emit(handle);
         }
     }
@@ -556,13 +566,16 @@ impl Hub {
 
     pub fn close(&self, handle: &AppHandle, id: &str) -> Result<(), String> {
         let app = self.app(id)?;
-        self.scan_running();
+        self.refresh_running(handle);
         let pids = self.pids(id);
         if pids.is_empty() {
             return Ok(());
         }
         if !processes::close(&pids, &app.window) {
-            return Err(format!("{} has no window to close.", app.name));
+            return Err(format!(
+                "{} has no window to close. If it is still starting, try again in a moment.",
+                app.name
+            ));
         }
         self.refresh_running(handle);
         Ok(())
@@ -617,10 +630,12 @@ pub mod testing {
             keywords: vec![],
             status: Status::Available,
             accent: None,
+            glyph: None,
             repo_url: String::new(),
             actions: vec![],
             pro: vec![],
             uses: vec![],
+            uses_labels: vec![],
             install_state: InstallState::NotInstalled,
             installed: None,
             latest: None,

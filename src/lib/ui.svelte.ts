@@ -1,4 +1,5 @@
-// Window-wide UI state: short messages (toasts) and the one confirmation dialog.
+// Window-wide UI state: short messages (toasts), the one confirmation dialog, and what the hub
+// is busy with.
 
 export type Tone = 'info' | 'error'
 
@@ -48,6 +49,9 @@ export function answer(ok: boolean) {
   dialog.current = null
   pending?.resolve(ok)
 }
+
+/** Work in progress that more than one part of the window shows. */
+export const busy = $state({ checking: false, updatingHub: false })
 
 /** The text of an error from the core (always a string) or anything else. */
 export const errorText = (e: unknown) => (typeof e === 'string' ? e : e instanceof Error ? e.message : String(e))

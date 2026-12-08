@@ -1,9 +1,9 @@
 // What the buttons do. Each reports its own errors as a toast, so callers need not.
 
 import * as api from './api.ts'
-import { primaryFor } from './format.ts'
+import { checkSummary, primaryFor } from './format.ts'
 import type { AppView } from './types.ts'
-import { confirm, errorText, toast } from './ui.svelte.ts'
+import { busy, confirm, errorText, toast } from './ui.svelte.ts'
 
 const list = (names: string[]) =>
   names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
@@ -103,18 +103,47 @@ export async function releases(app: AppView) {
 
 /** Updates Raven Suite itself: it closes, its installer runs, and the new version opens. */
 export async function updateHub(version: string) {
+  if (busy.updatingHub) return
   const ok = await confirm({
     title: `Update Raven Suite to ${version}?`,
     body: 'Raven Suite closes, updates itself and opens again in a few seconds. Apps you started keep running.',
     confirm: 'Update now',
   })
-  if (!ok) return false
+  if (!ok) return
+  busy.updatingHub = true
   try {
+    // On success the hub exits here; this only returns when the update could not start.
     await api.installHubUpdate()
   } catch (e) {
     toast(errorText(e), 'error')
+  } finally {
+    busy.updatingHub = false
   }
-  return true
+}
+
+/** Looks for new versions of the apps, of the app list and of Raven Suite, and says what it
+ *  found. */
+export async function checkUpdates() {
+  if (busy.checking) return
+  busy.checking = true
+  try {
+    await api.checkUpdates()
+    const found = checkSummary(await api.getSnapshot())
+    toast(found.text, found.tone)
+  } catch (e) {
+    toast(errorText(e), 'error')
+  } finally {
+    busy.checking = false
+  }
+}
+
+/** Opens Raven Suite's website in the browser. */
+export async function website(page: 'home' | 'pro' | 'source' = 'home') {
+  try {
+    await api.openWebsite(page)
+  } catch (e) {
+    toast(errorText(e), 'error')
+  }
 }
 
 /** The card's main button. */
