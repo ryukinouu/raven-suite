@@ -443,6 +443,12 @@ impl Hub {
         if let Some(old) = self.records.lock().unwrap().insert(app.id.clone(), record.clone()) {
             installer::discard_replaced(&installer::app_dir(&app.id), &old, &record);
         }
+        // The new program may have a new icon. Windows goes on showing the old one, in
+        // Explorer and on the app's Start-menu shortcut, until it is told to look again.
+        let program = record.path.clone();
+        let shortcut = crate::desktop::system_integration()
+            .then(|| paths::start_menu_dir().join(crate::startmenu::file_name(&app.product)));
+        std::thread::spawn(move || crate::startmenu::icon_changed(&program, shortcut.as_deref()));
         Ok(())
     }
 

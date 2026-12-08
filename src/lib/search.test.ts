@@ -23,7 +23,7 @@ test('action words find actions, with or without the app name', () => {
   assert.equal(top('project demo'), 'project:demo')
   assert.equal(top('project log'), 'project:log')
   assert.equal(top('screenshot'), 'project:screenshots')
-  assert.equal(top('stories folder'), 'read:stories')
+  assert.equal(top('settings folder'), 'read:data')
 })
 
 test('naming an app does not list all its actions above it', () => {

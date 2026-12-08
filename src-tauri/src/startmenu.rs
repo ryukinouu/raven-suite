@@ -11,7 +11,9 @@ use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, IPersistFile, CLSCTX_INPROC_SERVER,
     COINIT_APARTMENTTHREADED, STGM_READ,
 };
-use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
+use windows::Win32::UI::Shell::{
+    IShellLinkW, SHChangeNotify, ShellLink, SHCNE_UPDATEITEM, SHCNF_FLUSHNOWAIT, SHCNF_PATHW,
+};
 
 pub const LAUNCH_ARG: &str = "--launch";
 
@@ -112,6 +114,32 @@ fn read_link(path: &Path) -> windows::core::Result<Link> {
         icon: PathBuf::from(from_wide(&icon)),
         description: from_wide(&description),
     })
+}
+
+/// Tells Windows that the file at `path` is no longer what it was.
+fn changed(path: &Path) {
+    let wide = HSTRING::from(path.as_os_str());
+    // SAFETY: SHCNF_PATHW takes a NUL-terminated UTF-16 path, which `wide` is for the whole
+    // call. The notice is posted, not waited for.
+    unsafe {
+        SHChangeNotify(SHCNE_UPDATEITEM, SHCNF_PATHW | SHCNF_FLUSHNOWAIT, Some(wide.as_ptr().cast()), None)
+    };
+}
+
+/// For after an app's program was replaced by a newer one, whose icon may be another: has
+/// Windows read the icon again. Windows remembers a program's icon by the program's path, and
+/// the Start menu its own picture of a shortcut for as long as the shortcut does not change, so
+/// without this an update goes on showing the old icon there. `shortcut` is the app's
+/// Start-menu shortcut, if this hub makes one; it is written again as it is.
+pub fn icon_changed(program: &Path, shortcut: Option<&Path>) {
+    changed(program);
+    let Some(shortcut) = shortcut.filter(|s| s.is_file()) else { return };
+    let _com = Com::init();
+    if let Ok(link) = read_link(shortcut) {
+        if write_link(shortcut, &link).is_ok() {
+            changed(shortcut);
+        }
+    }
 }
 
 /// Makes the folder hold exactly the wanted apps' shortcuts, all starting `hub`. Unchanged
@@ -215,6 +243,30 @@ mod tests {
         std::fs::remove_file(&foreign).unwrap();
         sync(&folder, &hub, &[]).unwrap();
         assert!(!folder.exists(), "an empty folder is removed");
+        let _ = std::fs::remove_dir_all(folder.parent().unwrap());
+    }
+
+    #[test]
+    fn a_replaced_program_has_its_shortcut_written_again_as_it_was() {
+        let _com = Com::init();
+        let folder = scratch("icon");
+        let hub = std::env::current_exe().unwrap();
+        sync(&folder, &hub, &[wanted("project", "PSP-Projector")]).unwrap();
+        let shortcut = folder.join("PSP-Projector.lnk");
+        let before = read_link(&shortcut).unwrap();
+        let age = |p: &Path| std::fs::metadata(p).unwrap().modified().unwrap();
+        let written = age(&shortcut);
+        std::thread::sleep(std::time::Duration::from_millis(30));
+
+        icon_changed(&hub, Some(&shortcut));
+        assert_eq!(read_link(&shortcut).unwrap(), before);
+        assert!(age(&shortcut) > written, "the shortcut was not written again");
+
+        // No shortcut (the Start menu is switched off, or there is none yet): none is made.
+        let absent = folder.join("PSP-Connect.lnk");
+        icon_changed(&hub, Some(&absent));
+        icon_changed(&hub, None);
+        assert!(!absent.exists());
         let _ = std::fs::remove_dir_all(folder.parent().unwrap());
     }
 }

@@ -31,7 +31,7 @@ Raven Suite updates itself: when a new version is out, the corner of its window 
   PSP's USB connection.
 - Tells you when a newer release is out, and updates the app when it is closed.
 - Gives each app a page: its main button, its extra actions (Project's test picture, its
-  screenshots folder, Read's stories), its version, and what supporters get with Pro.
+  screenshots folder, Connect's log), its version, and what supporters get with Pro.
 - Searches apps, their actions and its own settings: `Ctrl K`, then e.g. "demo", "ao3" or
   "settings", and Enter. From any other program, `Ctrl+Alt+R` opens the hub with search ready.
 - Lives in the notification area: closing the window keeps it there, and its icon's menu starts

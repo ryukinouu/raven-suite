@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 6,
+  "revision": 7,
   "resources": {
     "psp-usb-link": "the PSP's USB connection"
   },
@@ -59,12 +59,6 @@
       "window": { "title": "PSP-Journal" },
       "uses": [],
       "actions": [
-        {
-          "id": "stories",
-          "label": "Open stories folder",
-          "open": "{Documents}\\PSP-Journal",
-          "prefer_setting": { "file": "{AppData}\\PSP-Journal\\settings.json", "key": "output_dir" }
-        },
         { "id": "data", "label": "Open settings folder", "open": "{AppData}\\PSP-Journal" }
       ],
       "pro": [
