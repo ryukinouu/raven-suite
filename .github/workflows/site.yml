@@ -1,7 +1,8 @@
 name: Website
 
-# Publishes website/ with GitHub Pages. https://ryukinouu.github.io/raven-suite/ leads to it; the
-# account serves its pages from its own domain, so it is read at https://mahirhassan.ca/raven-suite/.
+# Publishes website/ with GitHub Pages at https://raven-suite.com/ (the repository's custom domain,
+# set in Settings, Pages; the domain's DNS points at GitHub). https://ryukinouu.github.io/raven-suite/
+# and the site's first address, https://mahirhassan.ca/raven-suite/, lead there.
 # The repository's Pages source has to be "GitHub Actions" (Settings, Pages) for this to run.
 
 on:

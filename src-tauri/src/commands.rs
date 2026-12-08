@@ -94,8 +94,8 @@ pub fn set_settings(app: AppHandle, settings: Settings) -> Result<SettingsView, 
 }
 
 /// Raven Suite's website: what the apps do and what Pro adds. GitHub sends this address on to
-/// wherever the site is served (today https://mahirhassan.ca/raven-suite/), so installed hubs
-/// keep finding it if that changes.
+/// wherever the site is served (https://raven-suite.com/ since December 2026), so installed
+/// hubs keep finding it if that changes.
 pub const WEBSITE: &str = "https://ryukinouu.github.io/raven-suite/";
 /// Where the hub's source code is.
 pub const SOURCE: &str = "https://github.com/ryukinouu/raven-suite";

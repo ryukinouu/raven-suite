@@ -1,7 +1,7 @@
 # Raven Suite
 
 One place on Windows to find, install, update and launch the PSP tools, and to run them side by
-side.
+side. Its website is [raven-suite.com](https://raven-suite.com/).
 
 | In the hub | Program | |
 |---|---|---|
@@ -98,8 +98,8 @@ both use it, so they look like one product: `npm run site:theme` copies it to `w
 [`website/`](website) is a plain static page (no build step): open `website/index.html` to see
 it. Its pictures of the hub are screenshots of the browser preview; `npm run site:shots` remakes
 them with Microsoft Edge after the hub's look changes. `.github/workflows/site.yml` publishes
-the folder with GitHub Pages when it changes on `main`, once the repository's Pages source is
-set to *GitHub Actions*.
+the folder with GitHub Pages, at <https://raven-suite.com/>, when it changes on `main`, once the
+repository's Pages source is set to *GitHub Actions*.
 
 ### Tests that use the real apps
 
