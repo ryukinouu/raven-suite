@@ -100,7 +100,7 @@ function installed(app: AppView, publishedAt?: string) {
 }
 
 const snapshot: Snapshot = {
-  hubVersion: '0.2.0',
+  hubVersion: '0.2.1',
   hubUpdate: scene === 'hub-update' ? { version: '0.3.0', notes: 'A sample update.' } : null,
   catalog: { source: 'online', revision: catalog.revision },
   apps: catalog.apps.map(view),
