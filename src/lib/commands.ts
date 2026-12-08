@@ -15,8 +15,20 @@ export const COMMANDS: Command[] = [
   {
     id: 'pro',
     label: 'Raven Suite Pro',
-    hint: 'What Pro adds',
-    keywords: ['upgrade', 'buy', 'licence', 'license', 'premium', 'upscaling', 'frame generation', 'catalogs'],
+    hint: 'Support the project and get extras',
+    keywords: [
+      'support',
+      'supporter',
+      'donate',
+      'upgrade',
+      'buy',
+      'licence',
+      'license',
+      'premium',
+      'upscaling',
+      'frame generation',
+      'catalogs',
+    ],
     icon: 'sparkle',
   },
   {

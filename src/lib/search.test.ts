@@ -49,6 +49,8 @@ test('hub commands are found by their names and keywords', () => {
   assert.equal(top('hotkey'), 'settings')
   assert.equal(top('update'), 'check')
   assert.equal(top('upscaling'), 'pro')
+  assert.equal(top('support'), 'pro')
+  assert.equal(top('donate'), 'pro')
   assert.equal(top('check updates'), 'check')
   assert.equal(top('start menu'), 'settings')
   assert.equal(top('settings zebra'), undefined)

@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Raven Suite Pro: what it adds to each app (the catalog's `pro` lists) and how to get it.
+  // Raven Suite Pro, the way to support the project: what the payment is for, and what
+  // supporters get in each app as thanks (the catalog's `pro` lists).
   import type { Snapshot } from './types.ts'
   import { PRO } from './pro.ts'
   import { go } from './nav.svelte.ts'
@@ -19,8 +20,8 @@
       <span class="pro-badge">PRO</span>
       <h1>Raven Suite <span class="sheen-text">Pro</span></h1>
       <p>
-        Raven Suite and its apps are free. Pro is one payment that unlocks the extra features below, in every app that
-        has them.
+        Raven Suite and its apps are free. Pro is how you support the project: one payment that keeps it going and
+        helps bring Raven Suite to other consoles in the future. As thanks, it unlocks the extra features below.
       </p>
     </div>
     <div class="offer">
@@ -28,7 +29,7 @@
       <p class="terms">One payment. Not a subscription.</p>
       {#if PRO.available}
         <button class="btn btn-sheen btn-l" onclick={() => run.website('pro')}>
-          Get Pro<Icon name="external" size={15} />
+          Become a supporter<Icon name="external" size={15} />
         </button>
       {:else}
         <button class="btn btn-sheen btn-l" disabled>Coming soon</button>
@@ -39,12 +40,12 @@
   {#if !PRO.available}
     <p class="notice">
       <Icon name="info" size={17} />
-      <span>Pro is not on sale yet. When it is, this page will have the button to get it.</span>
+      <span>Pro is not open yet. When it is, this page will have the button to become a supporter.</span>
       <button class="btn btn-quiet btn-s" onclick={() => run.website('pro')}>See Pro on the website<Icon name="external" size={13} /></button>
     </p>
   {/if}
 
-  <h2 class="section-title">What Pro adds</h2>
+  <h2 class="section-title">What supporters get</h2>
   <div class="apps">
     {#each apps as app (app.id)}
       <section class="surface app" style:--accent={app.accent ?? 'var(--violet)'}>
@@ -71,12 +72,28 @@
     {/each}
   </div>
 
+  <h2 class="section-title">Where your support goes</h2>
+  <div class="surface rows">
+    <div class="row">
+      <div class="text">
+        <strong>Keeping the project going</strong>
+        <span>It pays for the time that goes into Raven Suite and its apps.</span>
+      </div>
+    </div>
+    <div class="row">
+      <div class="text">
+        <strong>Other consoles, in the future</strong>
+        <span>Raven Suite starts with the PSP. Support is what makes it possible to bring it to other consoles.</span>
+      </div>
+    </div>
+  </div>
+
   <h2 class="section-title">Good to know</h2>
   <div class="surface rows">
     <div class="row">
       <div class="text">
         <strong>The apps stay free</strong>
-        <span>Raven Suite and its apps are free to download and use. Pro only adds the features on this page.</span>
+        <span>Raven Suite and its apps are free to download and use. Pro is optional.</span>
       </div>
     </div>
     <div class="row">

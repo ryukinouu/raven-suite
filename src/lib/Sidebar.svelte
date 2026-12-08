@@ -10,12 +10,7 @@
 
   let { snapshot }: { snapshot: Snapshot | null } = $props()
 
-  // "Upscaling, frame generation and catalogs."
-  const proLabels = $derived(snapshot?.apps.flatMap((a) => a.pro.map((f) => f.label)) ?? [])
-  const proLine = $derived.by(() => {
-    const words = proLabels.map((label, i) => (i === 0 ? label : label.toLowerCase()))
-    return words.length <= 1 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
-  })
+  const hasPro = $derived(snapshot?.apps.some((a) => a.pro.length > 0) ?? false)
 </script>
 
 <nav class="side" aria-label="Raven Suite">
@@ -55,10 +50,10 @@
 
   <div class="spacer"></div>
 
-  {#if proLabels.length}
+  {#if hasPro}
     <button class="pro" class:active={nav.page.name === 'pro'} onclick={() => go({ name: 'pro' })}>
       <span class="pro-title"><Icon name="sparkle" size={15} />Raven Suite Pro</span>
-      <span class="pro-line">{proLine}.</span>
+      <span class="pro-line">Support the project and get extras.</span>
     </button>
   {/if}
 

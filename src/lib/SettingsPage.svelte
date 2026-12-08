@@ -180,7 +180,7 @@
       <span class="row-icon"><Icon name="globe" size={17} /></span>
       <div class="text">
         <strong>Website</strong>
-        <span>What the apps do, what Pro adds, and the source code.</span>
+        <span>What the apps do, how to support the project, and the source code.</span>
       </div>
       <div class="controls">
         <button class="btn btn-ghost btn-s" onclick={() => run.website('home')}>Open website<Icon name="external" size={13} /></button>

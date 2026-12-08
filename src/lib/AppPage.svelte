@@ -1,5 +1,5 @@
 <script lang="ts">
-  // One app's page: start it, run its actions, see its version and what Pro adds, manage it.
+  // One app's page: start it, run its actions, see its version and what supporters get with Pro, manage it.
   import type { AppView, Progress } from './types.ts'
   import { formatDate, formatSize, primaryFor, versionLabel } from './format.ts'
   import { go } from './nav.svelte.ts'
@@ -127,7 +127,7 @@
   {/if}
 
   {#if app.pro.length}
-    <h2 class="section-title">With Raven Suite Pro</h2>
+    <h2 class="section-title">For supporters</h2>
     <div class="surface rows">
       {#each app.pro as feature (feature.id)}
         <div class="row">
@@ -139,7 +139,7 @@
         </div>
       {/each}
       <button class="row more" onclick={() => go({ name: 'pro' })}>
-        <span class="text"><span>See everything Pro adds</span></span>
+        <span class="text"><span>Support Raven Suite and get Pro</span></span>
         <Icon name="chevron-right" size={15} />
       </button>
     </div>

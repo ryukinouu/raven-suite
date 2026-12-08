@@ -1,4 +1,5 @@
-// Raven Suite Pro as the hub presents it. The website's pricing section says the same
+// Raven Suite Pro as the hub presents it: the way to support the project, with extra features
+// in the apps as thanks. The website's Pro section says the same
 // (website/index.html); the address of the website is in the core (commands.rs).
 
 export const PRO = {
