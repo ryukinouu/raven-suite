@@ -110,7 +110,8 @@ pub struct ReleaseSpec {
 pub enum Pick {
     /// `"latest"`: GitHub's latest release of a repository that holds one app.
     Named(PickName),
-    /// `{ "tag": "…" }`: one fixed tag, e.g. a rolling `read-latest` pre-release.
+    /// `{ "tag": "…" }`: one fixed tag, e.g. a rolling pre-release that every build replaces
+    /// (Read was installed from `read-latest` until catalog revision 8).
     Tag { tag: String },
     /// `{ "prefix": "…" }`: the newest release (not a pre-release) whose tag starts with this,
     /// for a repository that holds several apps' releases (`project-v0.2.0`, `connect-v0.1.0`).
@@ -420,7 +421,8 @@ mod tests {
         let pro: Vec<_> = project.pro.iter().map(|f| f.id.as_str()).collect();
         assert_eq!(pro, ["project.upscaling", "project.frame-generation"]);
         let read = c.app("read").unwrap();
-        assert_eq!(read.release.pick, Pick::Tag { tag: "read-latest".into() });
+        // Read has versions like the others; `read-latest`, a pre-release, is not picked.
+        assert_eq!(read.release.pick, Pick::Prefix { prefix: "read-".into() });
         assert_eq!(read.instances, Instances::Hub);
         assert!(read.pro.iter().any(|f| f.id == "read.catalogs"));
         let connect = c.app("connect").unwrap();
@@ -500,6 +502,8 @@ mod tests {
         assert_eq!(project.version_of("v0.2.0"), "v0.2.0");
         assert_eq!(project.version_of("project-"), "project-");
         let read = c.app("read").unwrap();
+        assert_eq!(read.version_of("read-v1.1.0"), "v1.1.0");
+        // A copy installed while Read was one rolling build (shown as "Build of" its day).
         assert_eq!(read.version_of("read-latest"), "latest");
         assert_eq!(read.version_of("latest"), "latest");
     }

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 7,
+  "revision": 8,
   "resources": {
     "psp-usb-link": "the PSP's USB connection"
   },
@@ -52,7 +52,7 @@
       "glyph": "book",
       "release": {
         "repo": "ryukinouu/raven-suite-releases",
-        "pick": { "tag": "read-latest" },
+        "pick": { "prefix": "read-" },
         "asset": "PSP-Journal.exe"
       },
       "instances": "hub",

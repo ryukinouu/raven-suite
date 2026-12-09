@@ -33,10 +33,10 @@ const builds = [
     prerelease: false,
   },
   {
-    tag: 'read-latest',
+    tag: process.env.READ_TAG ?? 'read-v1.1.0',
     asset: 'PSP-Journal.exe',
     file: arg('read') ?? join(root, 'PSP-Journal', 'dist', 'PSP-Journal.exe'),
-    prerelease: true,
+    prerelease: false,
   },
 ]
 

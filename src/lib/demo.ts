@@ -44,9 +44,9 @@ const LATEST: Record<string, AppView['latest']> = {
     hasAsset: true,
   },
   read: {
-    tag: 'read-latest',
-    version: 'read-latest',
-    publishedAt: '2026-12-07T22:27:56Z',
+    tag: 'read-v1.1.0',
+    version: 'v1.1.0',
+    publishedAt: '2026-12-08T20:51:17Z',
     htmlUrl: '',
     size: 16_024_520,
     hasAsset: true,
@@ -86,17 +86,18 @@ function view(entry: Entry): AppView {
   }
 }
 
-function installed(app: AppView, publishedAt?: string) {
+/** Installed by the hub: the latest release, or an earlier version, with an update waiting. */
+function installed(app: AppView, earlier?: { version: string; publishedAt: string }) {
   app.installState = 'installed'
   app.installed = {
     source: 'downloaded',
     path: `C:\\Users\\you\\AppData\\Local\\Raven Suite\\apps\\${app.id}\\${app.product}.exe`,
-    tag: app.latest?.tag ?? null,
-    version: app.latest?.version ?? null,
-    publishedAt: publishedAt ?? app.latest?.publishedAt ?? null,
+    tag: earlier ? `${app.id}-${earlier.version}` : (app.latest?.tag ?? null),
+    version: earlier?.version ?? app.latest?.version ?? null,
+    publishedAt: earlier?.publishedAt ?? app.latest?.publishedAt ?? null,
     installedAt: Date.now() / 1000,
   }
-  app.updateAvailable = !!publishedAt && publishedAt !== app.latest?.publishedAt
+  app.updateAvailable = !!earlier
 }
 
 const snapshot: Snapshot = {
@@ -113,7 +114,7 @@ const app = (id: string) => {
 
 if (scene !== 'fresh') {
   installed(app('project'))
-  installed(app('read'), scene === 'home' ? '2026-12-03T18:10:00Z' : undefined)
+  installed(app('read'), scene === 'home' ? { version: 'v1.0.0', publishedAt: '2026-12-03T18:10:00Z' } : undefined)
   if (scene === 'home') app('project').running = true
   if (scene === 'installing') {
     app('read').installState = 'not-installed'
