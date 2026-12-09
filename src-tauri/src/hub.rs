@@ -1,4 +1,4 @@
-//! The hub's state (catalog, installed apps, latest releases, running apps) and the
+//! The hub's state (catalog, installed apps, latest releases, running apps, Pro) and the
 //! operations the window asks for. The window gets the whole picture as a `Snapshot`,
 //! on request and as an `apps-changed` event whenever it changes.
 
@@ -15,6 +15,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::catalog::{self, Action, ActionKind, AppEntry, Catalog, CatalogSource, Status};
 use crate::installer::{self, InstallRecord, Source};
 use crate::paths;
+use crate::pro::{Pro, ProView};
 use crate::processes;
 use crate::releases::{self, Github, Release};
 
@@ -40,6 +41,7 @@ pub struct Hub {
     running_unseen: AtomicBool,
     busy: Mutex<HashSet<String>>,
     hub_update: Mutex<Option<crate::update::HubUpdate>>,
+    pro: Pro,
     http: reqwest::Client,
     github: Github,
 }
@@ -54,6 +56,8 @@ pub struct Snapshot {
     pub hub_update: Option<crate::update::HubUpdate>,
     pub catalog: CatalogInfo,
     pub apps: Vec<AppView>,
+    /// Raven Suite Pro on this PC.
+    pub pro: ProView,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -181,6 +185,7 @@ impl Hub {
             running_unseen: AtomicBool::new(false),
             busy: Mutex::new(HashSet::new()),
             hub_update: Mutex::new(None),
+            pro: Pro::new(http.clone()),
             http,
             github,
         })
@@ -282,6 +287,7 @@ impl Hub {
             hub_update: self.hub_update.lock().unwrap().clone(),
             catalog: CatalogInfo { source, revision: catalog.revision },
             apps,
+            pro: self.pro.view(crate::fsutil::now_unix()),
         }
     }
 
@@ -380,7 +386,30 @@ impl Hub {
         }
     }
 
+    /// Renews Pro when it is time to (pro.rs). A renewal that fails leaves Pro as it was; the
+    /// Pro page then says why.
+    pub async fn renew_pro_if_due(&self, handle: &AppHandle) {
+        if self.pro.renew_if_due(crate::fsutil::now_unix()).await.is_some() {
+            self.emit(handle);
+        }
+    }
+
     // ---- operations -----------------------------------------------------------------------
+
+    /// Switches Pro on with a licence key.
+    pub async fn activate_pro(&self, key: &str) -> Result<(), String> {
+        self.pro.activate(key, crate::fsutil::now_unix()).await.map_err(|e| e.to_string())
+    }
+
+    /// Renews Pro now, whether or not it is time to.
+    pub async fn renew_pro(&self) -> Result<(), String> {
+        self.pro.renew(crate::fsutil::now_unix()).await.map_err(|e| e.renewal_text())
+    }
+
+    /// Takes Pro off this PC.
+    pub async fn remove_pro(&self) -> Result<(), String> {
+        self.pro.remove().await.map_err(|e| e.to_string())
+    }
 
     fn ensure_closed(&self, app: &AppEntry) -> Result<(), String> {
         self.scan_running();
@@ -662,12 +691,13 @@ pub mod testing {
             hub_update: None,
             catalog: CatalogInfo { source: CatalogSource::Bundled, revision: 1 },
             apps,
+            pro: ProView::none(),
         }
     }
 }
 
-/// Starts the hub's background work: catalog and release checks now and every few hours, and
-/// a look at the process list every 1.5 s.
+/// Starts the hub's background work: catalog and release checks and Pro's renewal now and
+/// every few hours, and a look at the process list every 1.5 s.
 pub fn start_background(handle: AppHandle) {
     let checks = handle.clone();
     tauri::async_runtime::spawn(async move {
@@ -676,6 +706,7 @@ pub fn start_background(handle: AppHandle) {
             hub.refresh_catalog(&checks).await;
             hub.check_releases(&checks).await;
             hub.check_hub_update(&checks).await;
+            hub.renew_pro_if_due(&checks).await;
             tokio::time::sleep(RELEASE_POLL).await;
         }
     });

@@ -49,14 +49,18 @@
     if (snapshot && page.name === 'app' && !app) go({ name: 'home' })
   })
 
-  // Requests from outside the window: the search keys, a Start-menu shortcut or the tray menu.
+  // Requests from outside the window: the search keys, a Start-menu shortcut, the tray menu or
+  // a link that switches Pro on.
   // Taken only once the apps are known; the first snapshot takes any that came before.
   async function takeRequests() {
     if (!snapshot) return
     for (const request of await api.takeUiRequests()) {
       if (request.kind === 'focus-search') openPalette()
       else if (request.kind === 'notice') toast(request.text, 'error')
-      else if (request.kind === 'confirm') {
+      else if (request.kind === 'activate') {
+        closePalette()
+        run.activateFromLink(request.key, snapshot.pro)
+      } else if (request.kind === 'confirm') {
         const asked = snapshot.apps.find((a) => a.id === request.id)
         if (asked) {
           closePalette()
@@ -91,7 +95,7 @@
         {#if page.name === 'home'}
           <HomePage {snapshot} {progress} />
         {:else if page.name === 'app'}
-          {#if app}<AppPage {app} progress={progress[app.id]} />{/if}
+          {#if app}<AppPage {app} pro={snapshot.pro} progress={progress[app.id]} />{/if}
         {:else if page.name === 'pro'}
           <ProPage {snapshot} />
         {:else}

@@ -1,16 +1,28 @@
 <script lang="ts">
-  // Raven Suite Pro, the way to support the project: what the payment is for, and what
-  // supporters get in each app as thanks (the catalog's `pro` lists).
+  // Raven Suite Pro, the way to support the project: what the payment is for, what supporters
+  // get in each app as thanks (the catalog's `pro` lists), and, once Pro is open, where a
+  // licence key switches it on for this PC and how it stands here.
   import type { Snapshot } from './types.ts'
+  import { proOpen } from './api.ts'
   import { PRO } from './pro.ts'
+  import { proSummary, unlocked } from './proStatus.ts'
   import { go } from './nav.svelte.ts'
   import * as run from './run.ts'
+  import { busy, proForm } from './ui.svelte.ts'
   import AppIcon from './AppIcon.svelte'
   import Icon from './Icon.svelte'
 
   let { snapshot }: { snapshot: Snapshot } = $props()
 
   const apps = $derived(snapshot.apps.filter((a) => a.pro.length > 0))
+  const pro = $derived(snapshot.pro)
+  const active = $derived(pro.status === 'active')
+  const summary = $derived(proSummary(pro))
+
+  function activate(e: SubmitEvent) {
+    e.preventDefault()
+    run.activatePro()
+  }
 </script>
 
 <div class="page">
@@ -25,24 +37,89 @@
       </p>
     </div>
     <div class="offer">
-      <p class="price">{PRO.price}</p>
-      <p class="terms">One payment. Not a subscription.</p>
-      {#if PRO.available}
-        <button class="btn btn-sheen btn-l" onclick={() => run.website('pro')}>
-          Become a supporter<Icon name="external" size={15} />
-        </button>
+      {#if active}
+        <p class="price">Thank you</p>
+        <p class="terms">You support Raven Suite, and Pro is active on this PC.</p>
       {:else}
-        <button class="btn btn-sheen btn-l" disabled>Coming soon</button>
+        <p class="price">{PRO.price}</p>
+        <p class="terms">One payment. Not a subscription.</p>
+        {#if proOpen}
+          <button class="btn btn-sheen btn-l" onclick={() => run.website('pro')}>
+            Become a supporter<Icon name="external" size={15} />
+          </button>
+        {:else}
+          <button class="btn btn-sheen btn-l" disabled>Coming soon</button>
+        {/if}
       {/if}
     </div>
   </section>
 
-  {#if !PRO.available}
+  {#if !proOpen}
     <p class="notice">
       <Icon name="info" size={17} />
       <span>Pro is not open yet. When it is, this page will have the button to become a supporter.</span>
       <button class="btn btn-quiet btn-s" onclick={() => run.website('pro')}>See Pro on the website<Icon name="external" size={13} /></button>
     </p>
+  {:else}
+    <h2 class="section-title">Pro on this PC</h2>
+    <div class="surface rows">
+      {#if summary.title}
+        <div class="row">
+          <span class="mark {summary.tone}"><Icon name={active ? 'check' : 'info'} size={16} stroke={active ? 2.4 : 1.8} /></span>
+          <div class="text">
+            <strong>{summary.title}</strong>
+            <span>{summary.detail}</span>
+            {#if pro.renewError}<span class="problem">{pro.renewError}</span>{/if}
+          </div>
+          {#if summary.retry}
+            <button class="btn btn-ghost btn-s" disabled={busy.pro} onclick={run.renewPro}>
+              <Icon name="refresh" size={14} spin={busy.pro} />{summary.retry}
+            </button>
+          {/if}
+        </div>
+      {/if}
+      {#if pro.hasKey}
+        <div class="row">
+          <div class="text">
+            <strong>Licence key</strong>
+            <span>{pro.keyHint ? `The key ending in ${pro.keyHint}.` : 'Stored on this PC.'} Raven Suite keeps it to renew Pro.</span>
+          </div>
+        </div>
+      {:else}
+        <form class="row" onsubmit={activate}>
+          <div class="text">
+            <strong>{pro.status === 'none' ? 'Already a supporter? Enter your licence key' : 'Licence key'}</strong>
+            <span>The key is in the receipt Gumroad e-mailed you. It switches Pro on for this PC.</span>
+            <div class="key">
+              <input
+                type="text"
+                bind:value={proForm.key}
+                placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX"
+                aria-label="Licence key"
+                autocomplete="off"
+                spellcheck="false"
+                disabled={busy.pro}
+              />
+              <button class="btn btn-sheen" type="submit" disabled={busy.pro || !proForm.key.trim()}>
+                {busy.pro ? 'Checking…' : 'Activate'}
+              </button>
+            </div>
+            {#if proForm.error}<span class="problem" role="alert">{proForm.error}</span>{/if}
+          </div>
+        </form>
+      {/if}
+      {#if pro.status !== 'none' || pro.hasKey}
+        <div class="row">
+          <div class="text">
+            <strong>Remove from this PC</strong>
+            <span>Switches Pro's features off here and forgets the licence key. Your purchase is not affected.</span>
+          </div>
+          <button class="btn btn-ghost btn-s btn-danger" disabled={busy.pro} onclick={run.removePro}>
+            <Icon name="trash" size={14} />Remove
+          </button>
+        </div>
+      {/if}
+    </div>
   {/if}
 
   <h2 class="section-title">What supporters get</h2>
@@ -63,6 +140,7 @@
               <span class="tick"><Icon name="check" size={13} stroke={2.6} /></span>
               <div>
                 <strong>{feature.label}</strong>
+                {#if unlocked(pro, feature.id)}<span class="pill unlocked">Unlocked</span>{/if}
                 <p>{feature.description}</p>
               </div>
             </li>
@@ -201,6 +279,67 @@
     color: var(--violet-light);
   }
 
+  /* How Pro stands here: a tick when it is active, a warning when something is in its way. */
+  .mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: color-mix(in oklab, var(--warn), transparent 86%);
+    color: var(--warn);
+  }
+  .mark.active {
+    background: color-mix(in oklab, var(--ok), transparent 86%);
+    color: var(--ok);
+  }
+  .text .problem {
+    margin-top: 4px;
+    color: var(--danger);
+  }
+  .key {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .key input {
+    flex: 1;
+    min-width: 0;
+    max-width: 380px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: var(--ink-1);
+    color: var(--text);
+    font: inherit;
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+  .key input::placeholder {
+    color: var(--text-3);
+    opacity: 0.6;
+  }
+  .key input:focus-visible {
+    outline: 2px solid var(--violet-light);
+    outline-offset: 1px;
+  }
+  .key .btn:disabled {
+    filter: saturate(0.5) brightness(0.75);
+  }
+  .unlocked {
+    height: 20px;
+    margin-left: 6px;
+    padding: 0 8px;
+    border-color: color-mix(in oklab, var(--ok), transparent 60%);
+    background: color-mix(in oklab, var(--ok), transparent 90%);
+    color: var(--ok);
+    font-size: 11.5px;
+    vertical-align: 1px;
+  }
+
   .apps {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -276,6 +415,7 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
   }
   .text strong {
     font-weight: 600;

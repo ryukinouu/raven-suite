@@ -48,9 +48,27 @@ more that keeps it going and helps bring Raven Suite to other consoles in the fu
 it unlocks extra features in the apps: upscaling and frame generation in Project, catalogs in Read
 (the `pro` lists in [`catalog/apps.json`](catalog/apps.json)).
 
-Pro is not open yet, and the hub and the website both say so. Two settings turn it on, and
-`npm test` fails unless they agree: `available` in [`src/lib/pro.ts`](src/lib/pro.ts) and
+Pro has been open since hub 0.3.0. Two settings turn it on, and `npm test` fails unless they
+agree: `available` in [`src/lib/pro.ts`](src/lib/pro.ts) and
 `CHECKOUT_URL`, the address of the checkout page, in [`website/site.js`](website/site.js).
+`cargo test` also fails if `available` is on while the licence service's address (`SERVICE_URL`
+in [`src-tauri/src/pro.rs`](src-tauri/src/pro.rs)) is still the placeholder.
+
+How it works once it is open:
+
+1. A supporter buys Pro on Gumroad and gets a licence key with the receipt.
+2. On the hub's Pro page they enter the key (or open a `ravensuite://activate?key=…` link, after
+   which the hub asks before using the key). The hub sends the key and this PC's device ID to
+   the [licence service](licence-service), which checks the key with Gumroad and answers with
+   an entitlement signed with Ed25519.
+3. The hub verifies the entitlement with the public key built into it and saves it as
+   `%APPDATA%\Raven Suite\entitlement.json`, and the key beside it in `licence.json`, which only
+   the hub reads.
+4. Each app reads `entitlement.json`, verifies it with the same public key and unlocks its Pro
+   features. [docs/entitlement.md](docs/entitlement.md) is that contract.
+5. An entitlement lasts 30 days. The hub renews it when it is more than 3 days old, at its start
+   and every six hours while the PC is online, so Pro keeps working for a month offline. A
+   refunded purchase is not renewed.
 
 ## Command line
 
@@ -133,6 +151,26 @@ Start-menu shortcuts then go to `<home>\start-menu` and the start-with-Windows e
 `HKCU\Software\Raven Suite (test)\Run`. Without it, development builds save the settings but leave
 the real Start menu and start-up list alone.
 
+### Trying Pro without a purchase
+
+`tools/fake-licence.mjs` runs the licence service's own code on this PC with Gumroad acted out
+(a key starting `TEST-` is a good purchase; the file lists the others):
+
+```sh
+node tools/fake-licence.mjs
+# in another terminal
+$env:RAVEN_SUITE_LICENCE_URL = "http://127.0.0.1:4720"
+$env:RAVEN_SUITE_HOME = "$env:TEMP\raven-suite-try"
+$env:VITE_PRO_OPEN = "1"     # shows the Pro page's licence key field while Pro is not open
+npm run tauri dev
+```
+
+It signs with a key pair of its own, which the hub does not trust, so activating stops at "not
+signed with Raven Suite's key"; that is enough to try the page and its errors. Release builds
+ignore `RAVEN_SUITE_LICENCE_URL` and `VITE_PRO_OPEN`. In the browser preview, `?pro=` picks how
+Pro stands (see [`src/lib/demo.ts`](src/lib/demo.ts)). `cargo test` activates, renews, expires
+and removes Pro against the stand-in with keys of its own.
+
 ### Trying a hub update
 
 Release builds only accept updates over HTTPS from this repository. Debug builds also take a
@@ -174,13 +212,14 @@ PSP-Journal, PSP-Connect) have their own terms.
 
 ```
 catalog/apps.json   the apps: names, releases, windows, actions, Pro features
-docs/               the catalog format
+docs/               the catalog format; the Pro entitlement the apps read
 src/                interface (Svelte 5, TypeScript); theme.css is the look, shared with the website
 website/            the page that presents Raven Suite and Pro
 src-tauri/src/      core (Rust): catalog, releases, installer, processes, hub state, tray,
-                    search keys, Start menu, start-up, settings, Win32 calls
+                    search keys, Start menu, start-up, settings, Pro, Win32 calls
 src-tauri/tests/    end-to-end tests with the real apps
-tools/              fake-releases.mjs for trying installs locally; latest-json.mjs for releases;
-                    site-theme.mjs and site-shots.mjs for the website
+licence-service/    the Cloudflare Worker that checks licence keys and signs entitlements
+tools/              fake-releases.mjs and fake-licence.mjs for trying installs and Pro locally;
+                    latest-json.mjs for releases; site-theme.mjs and site-shots.mjs for the website
 .github/workflows/  tests on every push; a v* tag builds and publishes a release; the website
 ```

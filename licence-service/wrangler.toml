@@ -1,0 +1,14 @@
+# Raven Suite's licence service: see README.md in this folder.
+name = "raven-suite-licence"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+# Only the one address: no preview addresses for uploaded versions.
+preview_urls = false
+
+[vars]
+# The Gumroad product "Raven Suite Pro". Not a secret: the key check sends it.
+PRODUCT_ID = "AEko8RIWG1dEg3weIva1aA=="
+
+# SIGNING_KEY, the Ed25519 private key as PKCS8 PEM text, is a secret and is never written here:
+#   npx wrangler secret put SIGNING_KEY < path\to\the-signing-key.pem

@@ -1,0 +1,12 @@
+{
+  "name": "raven-suite-licence-service",
+  "private": true,
+  "description": "Raven Suite's licence service: checks a licence key with Gumroad and signs the Pro entitlement",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "dev": "npx --yes wrangler@4 dev",
+    "deploy": "npx --yes wrangler@4 deploy"
+  }
+}

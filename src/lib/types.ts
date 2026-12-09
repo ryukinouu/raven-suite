@@ -1,4 +1,4 @@
-// The shapes the Rust core sends (src-tauri/src/hub.rs). Keep the two in step.
+// The shapes the Rust core sends (src-tauri/src/hub.rs, pro.rs). Keep the two in step.
 
 export type Status = 'available' | 'coming-soon' | 'unknown'
 export type InstallState = 'not-installed' | 'installed' | 'missing'
@@ -63,12 +63,34 @@ export interface AppView {
   needsHub: string | null
 }
 
+/** How Raven Suite Pro stands on this PC (src-tauri/src/pro.rs).
+ *  `none`: not switched on here. `expired`: not renewed for 30 days. `other-device`: the
+ *  entitlement here was made for another PC. `clock`: it was made after what this PC's clock
+ *  says now. `unreadable`: the file is damaged or not signed by the licence service. */
+export type ProStatus = 'none' | 'active' | 'expired' | 'other-device' | 'clock' | 'unreadable'
+
+export interface ProView {
+  status: ProStatus
+  /** The Pro features unlocked now (ids of the apps' `pro` lists); empty unless active. */
+  features: string[]
+  /** When Pro was last renewed and when it runs out, in Unix seconds, if that can be read. */
+  issued: number | null
+  expires: number | null
+  /** Whether a licence key is stored on this PC, which renewing needs. */
+  hasKey: boolean
+  /** The last characters of that key, to tell keys apart. */
+  keyHint: string | null
+  /** Why the last renewal did not work. */
+  renewError: string | null
+}
+
 export interface Snapshot {
   hubVersion: string
   /** A newer Raven Suite, ready to install. */
   hubUpdate: { version: string; notes: string | null } | null
   catalog: { source: 'bundled' | 'cached' | 'online'; revision: number }
   apps: AppView[]
+  pro: ProView
 }
 
 export type LaunchOutcome =
@@ -98,6 +120,8 @@ export type UiRequest =
   | { kind: 'focus-search' }
   | { kind: 'confirm'; id: string; resource: string; with: string[] }
   | { kind: 'notice'; text: string }
+  /** A `ravensuite://activate` link was opened; `key` is the licence key it carried, if any. */
+  | { kind: 'activate'; key: string | null }
 
 export interface Progress {
   id: string

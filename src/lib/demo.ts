@@ -6,11 +6,25 @@
 // ?scene= picks the starting state: fresh (nothing installed), home (the default: Project running,
 // Read with an update), idle (both installed), installing, hub-update.
 // ?open= picks the page: an app's id, pro, settings, or search for the search box.
+// ?pro= picks how Pro stands on this pretend PC: none (the default), active, renew-failed,
+// expired, other-device, clock, unreadable. The Pro page shows it once Pro is open, or with
+// VITE_PRO_OPEN=1 (see api.ts). There, a licence key with REFUND in it acts refunded, one with
+// OFFLINE has no connection, one with WRONG is unknown, and any other key works.
+// ?link=KEY acts as if the hub had been opened by the link ravensuite://activate?key=KEY.
 // tools/site-shots.mjs makes the website's pictures from these.
 
 import catalog from '../../catalog/apps.json'
 import { go, openPalette } from './nav.svelte.ts'
-import type { AppView, LaunchOutcome, Progress, Settings, SettingsView, Snapshot } from './types.ts'
+import type {
+  AppView,
+  LaunchOutcome,
+  Progress,
+  ProView,
+  Settings,
+  SettingsView,
+  Snapshot,
+  UiRequest,
+} from './types.ts'
 
 type Entry = (typeof catalog.apps)[number]
 
@@ -100,11 +114,41 @@ function installed(app: AppView, earlier?: { version: string; publishedAt: strin
   app.updateAvailable = !!earlier
 }
 
+const DAY = 24 * 60 * 60
+const today = () => Math.floor(Date.now() / 1000)
+const allProFeatures = catalog.apps.flatMap((a) => a.pro.map((f) => f.id))
+
+/** Pro as it would stand after its last renewal `age` days ago. */
+function proView(status: ProView['status'], age = 0, over: Partial<ProView> = {}): ProView {
+  const issued = today() - age * DAY
+  return {
+    status,
+    features: status === 'active' ? allProFeatures : [],
+    issued: status === 'none' || status === 'unreadable' ? null : issued,
+    expires: status === 'none' || status === 'unreadable' ? null : issued + 30 * DAY,
+    hasKey: status !== 'none',
+    keyHint: status === 'none' ? null : 'B0F7',
+    renewError: null,
+    ...over,
+  }
+}
+
+const PRO_SCENES: Record<string, () => ProView> = {
+  active: () => proView('active', 1),
+  'renew-failed': () =>
+    proView('active', 9, { renewError: 'Could not reach the licence service. Check the internet connection.' }),
+  expired: () => proView('expired', 34),
+  'other-device': () => proView('other-device', 2),
+  clock: () => proView('clock', -3),
+  unreadable: () => proView('unreadable'),
+}
+
 const snapshot: Snapshot = {
-  hubVersion: '0.2.2',
+  hubVersion: '0.3.0',
   hubUpdate: scene === 'hub-update' ? { version: '0.3.0', notes: 'A sample update.' } : null,
   catalog: { source: 'online', revision: catalog.revision },
   apps: catalog.apps.map(view),
+  pro: (PRO_SCENES[params.get('pro') ?? ''] ?? (() => proView('none')))(),
 }
 const app = (id: string) => {
   const found = snapshot.apps.find((a) => a.id === id)
@@ -166,6 +210,22 @@ function launch(id: string, action: string | null, force: boolean): LaunchOutcom
   return { kind: 'started' }
 }
 
+/** What a link that opened the hub asked for; taken once, like the core's own list. */
+const linkRequests: UiRequest[] = params.has('link') ? [{ kind: 'activate', key: params.get('link') || null }] : []
+
+/** The licence service, acted out by the key's text. */
+async function activatePro(key: string) {
+  key = key.trim().toUpperCase()
+  await wait(700)
+  if (!key) throw 'Enter your licence key first.'
+  if (key.includes('REFUND')) throw 'That purchase was refunded, so its licence key no longer switches Pro on.'
+  if (key.includes('OFFLINE')) throw 'Could not reach the licence service. Check the internet connection.'
+  if (key.includes('WRONG'))
+    throw 'That licence key is not one for Raven Suite Pro. Check it against your receipt and try again.'
+  snapshot.pro = proView('active', 0, { keyHint: key.length >= 12 ? key.slice(-4) : null })
+  changed()
+}
+
 export async function invoke<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
   const id = args.id as string
   const answer = async (): Promise<unknown> => {
@@ -196,7 +256,16 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
         settings = args.settings as Settings
         return settingsView()
       case 'take_ui_requests':
-        return []
+        return linkRequests.splice(0)
+      case 'activate_pro':
+        return activatePro(args.key as string)
+      case 'renew_pro':
+        await wait(700)
+        snapshot.pro = proView('active', 0, { keyHint: snapshot.pro.keyHint })
+        return changed()
+      case 'remove_pro':
+        snapshot.pro = proView('none')
+        return changed()
       case 'install_hub_update':
         await wait(600)
         throw 'This is the browser preview: there is no hub to update.'

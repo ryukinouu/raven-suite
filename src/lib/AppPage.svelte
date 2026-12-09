@@ -1,14 +1,15 @@
 <script lang="ts">
   // One app's page: start it, run its actions, see its version and what supporters get with Pro, manage it.
-  import type { AppView, Progress } from './types.ts'
+  import type { AppView, Progress, ProView } from './types.ts'
   import { formatDate, formatSize, primaryFor, versionLabel } from './format.ts'
+  import { unlocked } from './proStatus.ts'
   import { go } from './nav.svelte.ts'
   import * as run from './run.ts'
   import AppIcon from './AppIcon.svelte'
   import Icon from './Icon.svelte'
   import StatusPill from './StatusPill.svelte'
 
-  let { app, progress }: { app: AppView; progress?: Progress } = $props()
+  let { app, pro, progress }: { app: AppView; pro: ProView; progress?: Progress } = $props()
 
   const primary = $derived(primaryFor(app))
   const available = $derived(app.status === 'available')
@@ -136,10 +137,15 @@
             <strong>{feature.label}</strong>
             <span>{feature.description}</span>
           </div>
+          {#if unlocked(pro, feature.id)}
+            <span class="pill unlocked"><Icon name="check" size={12} stroke={2.6} />Unlocked</span>
+          {/if}
         </div>
       {/each}
       <button class="row more" onclick={() => go({ name: 'pro' })}>
-        <span class="text"><span>Support Raven Suite and get Pro</span></span>
+        <span class="text">
+          <span>{pro.status === 'active' ? 'Pro is active on this PC' : 'Support Raven Suite and get Pro'}</span>
+        </span>
         <Icon name="chevron-right" size={15} />
       </button>
     </div>
@@ -405,6 +411,11 @@
   .row .pro-badge {
     align-self: flex-start;
     margin-top: 2px;
+  }
+  .unlocked {
+    border-color: color-mix(in oklab, var(--ok), transparent 60%);
+    background: color-mix(in oklab, var(--ok), transparent 90%);
+    color: var(--ok);
   }
   .more {
     width: 100%;

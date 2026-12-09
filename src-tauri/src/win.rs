@@ -15,6 +15,9 @@ use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
     TH32CS_SNAPPROCESS,
 };
+use windows_sys::Win32::System::Registry::{
+    RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RRF_SUBKEY_WOW6464KEY,
+};
 use windows_sys::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
     PROCESS_QUERY_LIMITED_INFORMATION,
@@ -67,6 +70,30 @@ pub fn known_folder(token: &str) -> Option<PathBuf> {
         }
         result
     }
+}
+
+/// The GUID Windows gave this installation (`HKLM\SOFTWARE\Microsoft\Cryptography`, value
+/// `MachineGuid`), as it is written there. Read from the registry's 64-bit view, which is where
+/// it is, so that 32-bit and 64-bit programs find the same one.
+pub fn machine_guid() -> Option<String> {
+    let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let mut buf = [0u16; 128];
+    let mut size = std::mem::size_of_val(&buf) as u32;
+    // SAFETY: the strings are NUL-terminated UTF-16; `buf` is writable for `size` bytes, and
+    // RegGetValueW NUL-terminates the REG_SZ data it puts there.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            wide(r"SOFTWARE\Microsoft\Cryptography").as_ptr(),
+            wide("MachineGuid").as_ptr(),
+            RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY,
+            std::ptr::null_mut(),
+            buf.as_mut_ptr().cast(),
+            &mut size,
+        )
+    };
+    let guid = from_wide(&buf);
+    (status == 0 && !guid.is_empty()).then_some(guid)
 }
 
 /// Every process: its ID and executable file name (no folder).

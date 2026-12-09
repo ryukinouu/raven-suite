@@ -11,7 +11,7 @@ import {
   versionLabel,
 } from './format.ts'
 import type { Snapshot } from './types.ts'
-import { appView, connect, project, read } from './fixtures.ts'
+import { appView, connect, noPro, project, read } from './fixtures.ts'
 
 const installed = (over = {}) =>
   appView({
@@ -119,6 +119,7 @@ test('what a check for updates found', () => {
     hubUpdate: null,
     catalog: { source: 'online', revision: 3 },
     apps: [installed(), read, connect],
+    pro: noPro,
     ...over,
   })
   assert.deepEqual(checkSummary(snapshot({})), { text: 'Everything is up to date.', tone: 'info' })

@@ -28,6 +28,10 @@ jobs:
         run: npm run check
       - name: Interface tests
         run: npm test
+      - name: Licence service tests
+        working-directory: licence-service
+        run: npm test
+      # Its Pro tests start tools/fake-licence.mjs, so Node.js has to be set up before it.
       - name: Core (cargo test)
         working-directory: src-tauri
         run: cargo test

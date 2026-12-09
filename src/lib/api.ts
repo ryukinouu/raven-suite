@@ -5,6 +5,7 @@
 
 import { invoke as coreInvoke } from '@tauri-apps/api/core'
 import { listen as coreListen, type UnlistenFn } from '@tauri-apps/api/event'
+import { PRO } from './pro.ts'
 import type { LaunchOutcome, Progress, Settings, SettingsView, Snapshot, UiRequest } from './types.ts'
 
 const demo = import.meta.env.DEV && !('__TAURI_INTERNALS__' in window) ? await import('./demo.ts') : null
@@ -27,6 +28,12 @@ export const revealApp = (id: string) => invoke<void>('reveal_app', { id })
 export const openReleases = (id: string) => invoke<void>('open_releases', { id })
 /** Opens Raven Suite's website in the browser: its front page, its Pro section or the source. */
 export const openWebsite = (page: 'home' | 'pro' | 'source') => invoke<void>('open_website', { page })
+/** Switches Pro on for this PC with a licence key. Rejects with the reason, in words. */
+export const activatePro = (key: string) => invoke<void>('activate_pro', { key })
+/** Renews Pro now with the licence key stored on this PC. */
+export const renewPro = () => invoke<void>('renew_pro')
+/** Takes Pro off this PC: its entitlement and the licence key are deleted. */
+export const removePro = () => invoke<void>('remove_pro')
 /** Installs the newer hub; on success Raven Suite closes and the installer opens the new one. */
 export const installHubUpdate = () => invoke<void>('install_hub_update')
 export const getSettings = () => invoke<SettingsView>('get_settings')
@@ -41,6 +48,10 @@ export const setSettings = (s: Settings) =>
   })
 /** What was asked of the window from outside it (a shortcut, the tray menu, the search key). */
 export const takeUiRequests = () => invoke<UiRequest[]>('take_ui_requests')
+
+/** Whether the window offers to switch Pro on: once Pro is open (pro.ts). Development can turn
+ *  it on before then with VITE_PRO_OPEN=1, to work on the page; a release build cannot. */
+export const proOpen: boolean = PRO.available || (import.meta.env.DEV && import.meta.env.VITE_PRO_OPEN === '1')
 
 export const onAppsChanged = (fn: (s: Snapshot) => void): Promise<UnlistenFn> => listen<Snapshot>('apps-changed', fn)
 export const onInstallProgress = (fn: (p: Progress) => void): Promise<UnlistenFn> =>

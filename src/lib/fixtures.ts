@@ -1,6 +1,6 @@
 // Apps in the shape the core sends, for the tests. Mirrors catalog/apps.json.
 
-import type { AppView } from './types.ts'
+import type { AppView, ProView } from './types.ts'
 
 export function appView(over: Partial<AppView> & Pick<AppView, 'id' | 'name'>): AppView {
   return {
@@ -59,3 +59,14 @@ export const connect = appView({
 })
 
 export const all = [project, read, connect]
+
+/** A PC where Pro was never switched on. */
+export const noPro: ProView = {
+  status: 'none',
+  features: [],
+  issued: null,
+  expires: null,
+  hasKey: false,
+  keyHint: null,
+  renewError: null,
+}

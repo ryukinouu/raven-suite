@@ -15,7 +15,7 @@ pub fn local_dir() -> PathBuf {
     }
 }
 
-/// Data that follows the user: settings and, later, the Pro entitlement.
+/// Data that follows the user: settings, and Pro's entitlement and licence key (pro.rs).
 pub fn roaming_dir() -> PathBuf {
     match std::env::var_os(HOME_OVERRIDE_VAR) {
         Some(home) => PathBuf::from(home).join("roaming"),

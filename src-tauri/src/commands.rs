@@ -115,6 +115,31 @@ pub fn open_website(app: AppHandle, page: String) -> Result<(), String> {
         .map_err(|e| format!("Could not open the browser: {e}"))
 }
 
+/// Switches Raven Suite Pro on for this PC with a licence key: the licence service checks the
+/// key, and its signed answer is verified and saved (pro.rs).
+#[tauri::command]
+pub async fn activate_pro(app: AppHandle, hub: State<'_, Hub>, key: String) -> Result<(), String> {
+    let result = hub.activate_pro(&key).await;
+    hub.emit(&app);
+    result
+}
+
+/// Renews Pro now with the licence key stored on this PC.
+#[tauri::command]
+pub async fn renew_pro(app: AppHandle, hub: State<'_, Hub>) -> Result<(), String> {
+    let result = hub.renew_pro().await;
+    hub.emit(&app);
+    result
+}
+
+/// Takes Pro off this PC: its entitlement and the licence key are deleted.
+#[tauri::command]
+pub async fn remove_pro(app: AppHandle, hub: State<'_, Hub>) -> Result<(), String> {
+    let result = hub.remove_pro().await;
+    hub.emit(&app);
+    result
+}
+
 /// What was asked of the window from outside it since the last call.
 #[tauri::command]
 pub fn take_ui_requests(desktop: State<'_, Desktop>) -> Vec<UiRequest> {

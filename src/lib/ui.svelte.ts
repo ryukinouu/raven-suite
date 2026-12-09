@@ -51,7 +51,11 @@ export function answer(ok: boolean) {
 }
 
 /** Work in progress that more than one part of the window shows. */
-export const busy = $state({ checking: false, updatingHub: false })
+export const busy = $state({ checking: false, updatingHub: false, pro: false })
+
+/** The Pro page's licence key field, and why the last try to activate did not work. A link
+ *  (`ravensuite://activate?key=…`) fills the key in from outside the page. */
+export const proForm = $state({ key: '', error: '' })
 
 /** The text of an error from the core (always a string) or anything else. */
 export const errorText = (e: unknown) => (typeof e === 'string' ? e : e instanceof Error ? e.message : String(e))

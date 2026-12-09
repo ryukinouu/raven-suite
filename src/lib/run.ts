@@ -2,8 +2,10 @@
 
 import * as api from './api.ts'
 import { checkSummary, primaryFor } from './format.ts'
-import type { AppView } from './types.ts'
-import { busy, confirm, errorText, toast } from './ui.svelte.ts'
+import { go } from './nav.svelte.ts'
+import { keyEnding } from './proStatus.ts'
+import type { AppView, ProView } from './types.ts'
+import { busy, confirm, errorText, proForm, toast } from './ui.svelte.ts'
 
 const list = (names: string[]) =>
   names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
@@ -143,6 +145,80 @@ export async function website(page: 'home' | 'pro' | 'source' = 'home') {
     await api.openWebsite(page)
   } catch (e) {
     toast(errorText(e), 'error')
+  }
+}
+
+/** Switches Pro on with the licence key in the Pro page's field. Why it did not work, when it
+ *  did not, stays on the page under the field. */
+export async function activatePro() {
+  if (busy.pro) return
+  busy.pro = true
+  proForm.error = ''
+  try {
+    await api.activatePro(proForm.key)
+    proForm.key = ''
+    toast('Raven Suite Pro is active on this PC. Thank you for your support!')
+  } catch (e) {
+    proForm.error = errorText(e)
+  } finally {
+    busy.pro = false
+  }
+}
+
+/** A link asked to switch Pro on (`ravensuite://activate?key=…`): shows the Pro page with the
+ *  key filled in, and asks first. Any web page can make such a link, so nothing happens
+ *  without a yes. */
+export async function activateFromLink(key: string | null, pro: ProView) {
+  go({ name: 'pro' })
+  if (!api.proOpen || !key) return
+  if (pro.hasKey) {
+    // One key at a time: the stored one is kept until it is removed on the Pro page.
+    if (pro.status === 'active') toast('Pro is already active on this PC.')
+    else toast('A licence key is already stored on this PC. Remove it on this page to use the one from the link.')
+    return
+  }
+  proForm.key = key
+  proForm.error = ''
+  const ok = await confirm({
+    title: 'Switch on Raven Suite Pro on this PC?',
+    body: `The link you opened carries the licence key ending in ${keyEnding(key)}. Raven Suite will check it and switch Pro on with it.`,
+    confirm: 'Activate',
+  })
+  if (ok) await activatePro()
+}
+
+/** Asks the licence service for a fresh entitlement now. */
+export async function renewPro() {
+  if (busy.pro) return
+  busy.pro = true
+  try {
+    await api.renewPro()
+    toast('Pro is renewed.')
+  } catch (e) {
+    toast(errorText(e), 'error')
+  } finally {
+    busy.pro = false
+  }
+}
+
+export async function removePro() {
+  if (busy.pro) return
+  const ok = await confirm({
+    title: 'Remove Pro from this PC?',
+    body: "Pro's features are switched off here, and the licence key is forgotten. Your purchase is not affected: the same key switches Pro on again, on this PC or another.",
+    confirm: 'Remove',
+    danger: true,
+  })
+  if (!ok) return
+  busy.pro = true
+  try {
+    await api.removePro()
+    proForm.error = ''
+    toast('Pro was removed from this PC.')
+  } catch (e) {
+    toast(errorText(e), 'error')
+  } finally {
+    busy.pro = false
   }
 }
 

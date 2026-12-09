@@ -1,6 +1,6 @@
 //! The hub's place on the desktop: its window, the notification-area icon, the search shortcut,
 //! the Start-menu shortcuts, starting with Windows, and requests for the window that come from
-//! outside it (a shortcut, the tray menu, a second start of the hub).
+//! outside it (a shortcut, the tray menu, a second start of the hub, a `ravensuite://` link).
 //!
 //! Requests for the window are queued and announced with a `ui-request` event; the window takes
 //! the queue when it starts and on every event, so a request made before it has loaded (a
@@ -30,6 +30,9 @@ pub enum UiRequest {
     Confirm { id: String, resource: String, with: Vec<String> },
     /// Something the user should read, such as why an app did not start.
     Notice { text: String },
+    /// A `ravensuite://activate` link was opened: show the Pro page, with the link's licence
+    /// key if it carried a usable one, and ask before switching Pro on with it.
+    Activate { key: Option<String> },
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -145,6 +148,18 @@ pub fn handle_args(app: &AppHandle, args: &Args) {
         open_search(app);
     } else if !args.hidden {
         show_main(app);
+    }
+}
+
+/// Links that Windows handed to the hub (`ravensuite://…`; the installer registers the
+/// scheme). Any of them shows the window; an activation link also opens the Pro page.
+pub fn open_links(app: &AppHandle, urls: &[tauri::Url]) {
+    if urls.is_empty() {
+        return;
+    }
+    show_main(app);
+    for url in urls.iter().filter(|url| crate::pro::is_activation_link(url)) {
+        request(app, UiRequest::Activate { key: crate::pro::link_key(url) });
     }
 }
 

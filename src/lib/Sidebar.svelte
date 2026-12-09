@@ -53,7 +53,9 @@
   {#if hasPro}
     <button class="pro" class:active={nav.page.name === 'pro'} onclick={() => go({ name: 'pro' })}>
       <span class="pro-title"><Icon name="sparkle" size={15} />Raven Suite Pro</span>
-      <span class="pro-line">Support the project and get extras.</span>
+      <span class="pro-line">
+        {snapshot?.pro.status === 'active' ? 'Active on this PC. Thank you!' : 'Support the project and get extras.'}
+      </span>
     </button>
   {/if}
 

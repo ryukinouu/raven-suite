@@ -3,6 +3,9 @@ node_modules/
 dist/
 src-tauri/target/
 src-tauri/gen/schemas/
+# Wrangler's local state (licence-service: wrangler dev, wrangler deploy)
+.wrangler/
+.dev.vars
 
 # Local to one PC (Cargo's build folder outside OneDrive)
 .cargo/config.toml

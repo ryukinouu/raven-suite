@@ -6,11 +6,13 @@ pub mod catalog;
 pub mod cli;
 mod commands;
 pub mod desktop;
+pub mod entitlement;
 pub mod frame;
 pub mod fsutil;
 pub mod hub;
 pub mod installer;
 pub mod paths;
+pub mod pro;
 pub mod processes;
 pub mod releases;
 pub mod settings;
@@ -20,15 +22,19 @@ pub mod update;
 pub mod win;
 
 use tauri::{Manager, WindowEvent};
+use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_global_shortcut::ShortcutState;
 
 pub fn run() {
     let args = cli::parse(std::env::args());
     tauri::Builder::default()
-        // First: a later start of the hub hands its command line to this one and exits.
+        // First: a later start of the hub hands its command line to this one and exits. A
+        // `ravensuite://` link is such a start, with the link as its one argument; the
+        // deep-link plugin picks it out of the command line.
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             desktop::handle_args(app, &cli::parse(argv));
         }))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -47,9 +53,16 @@ pub fn run() {
             app.manage(desktop::Desktop::new(settings::load()));
             app.manage(hub::Hub::new()?);
             // After an update, the old hub's command line is not acted on again.
-            let args = if update::take_restart_marker() { cli::Args::default() } else { args };
+            let updated = update::take_restart_marker();
+            let args = if updated { cli::Args::default() } else { args };
             frame::apply(app.handle());
             desktop::startup(app.handle(), &args)?;
+            // Links: the one that started the hub, and those a running hub is handed later.
+            let links = app.handle().clone();
+            app.deep_link().on_open_url(move |event| desktop::open_links(&links, &event.urls()));
+            if let (false, Ok(Some(urls))) = (updated, app.deep_link().get_current()) {
+                desktop::open_links(app.handle(), &urls);
+            }
             hub::start_background(app.handle().clone());
             Ok(())
         })
@@ -69,6 +82,9 @@ pub fn run() {
             commands::reveal_app,
             commands::open_releases,
             commands::open_website,
+            commands::activate_pro,
+            commands::renew_pro,
+            commands::remove_pro,
             commands::get_settings,
             commands::set_settings,
             commands::take_ui_requests,
