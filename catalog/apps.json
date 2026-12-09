@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 8,
+  "revision": 9,
   "resources": {
     "psp-usb-link": "the PSP's USB connection"
   },
@@ -53,7 +53,8 @@
       "release": {
         "repo": "ryukinouu/raven-suite-releases",
         "pick": { "prefix": "read-" },
-        "asset": "PSP-Journal.exe"
+        "asset": "PSP-Journal.exe",
+        "assets": { "macos": "PSP-Journal-macos.zip", "linux": "PSP-Journal-linux-x86_64" }
       },
       "instances": "hub",
       "window": { "title": "PSP-Journal" },
@@ -103,7 +104,8 @@
       "release": {
         "repo": "ryukinouu/raven-suite-releases",
         "pick": { "prefix": "manage-" },
-        "asset": "PSP-Manager.exe"
+        "asset": "PSP-Manager.exe",
+        "assets": { "macos": "PSP-Manager-macos.zip", "linux": "PSP-Manager-linux-x86_64.AppImage" }
       },
       "instances": "app",
       "window": { "title": "PSP-Manager" },
