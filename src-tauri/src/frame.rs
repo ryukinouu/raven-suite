@@ -1,13 +1,21 @@
-//! The window's title bar and border, coloured like the interface inside them.
+//! The window's title bar and border, coloured like the interface inside them (Windows 11; macOS
+//! and Linux draw their own).
 
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
+#[cfg(windows)]
+use tauri::Manager;
 
 // The theme's `--ink-0`, `--text-2` and `--ink-4` (src/theme.css), as `0xRRGGBB`.
+// (Used on Windows only; the tests check them, and the window's background, everywhere.)
+#[cfg_attr(not(windows), allow(dead_code))]
 const CAPTION: u32 = 0x07080c;
+#[cfg_attr(not(windows), allow(dead_code))]
 const TEXT: u32 = 0xadb3c4;
+#[cfg_attr(not(windows), allow(dead_code))]
 const BORDER: u32 = 0x1e2330;
 
 /// Colours the main window's frame. Call once the window exists.
+#[cfg(windows)]
 pub fn apply(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         if let Ok(hwnd) = window.hwnd() {
@@ -15,6 +23,9 @@ pub fn apply(app: &AppHandle) {
         }
     }
 }
+
+#[cfg(not(windows))]
+pub fn apply(_app: &AppHandle) {}
 
 #[cfg(test)]
 mod tests {

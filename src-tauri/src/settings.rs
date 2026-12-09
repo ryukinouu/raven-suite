@@ -1,5 +1,7 @@
-//! The hub's own settings, in `%APPDATA%\Raven Suite\settings.json`. Fields missing from the file
-//! (an older hub wrote it) take their defaults; an unreadable file means all defaults.
+//! The hub's own settings, in `settings.json` in its settings folder (`%APPDATA%\Raven Suite` on
+//! Windows; paths.rs). Fields missing from the file (an older hub wrote it) take their defaults;
+//! an unreadable file means all defaults. The names stay as Windows gave them: on macOS and
+//! Linux `startWithWindows` is starting at login, and `startMenu` the app-menu entries (Linux).
 
 use std::path::{Path, PathBuf};
 
@@ -14,7 +16,7 @@ pub const DEFAULT_SEARCH_SHORTCUT: &str = "Ctrl+Alt+R";
 pub struct Settings {
     /// Closing the window leaves the hub running in the notification area.
     pub keep_in_tray: bool,
-    /// Start in the notification area when the user signs in to Windows.
+    /// Start in the notification area when the user signs in (to Windows, or macOS or Linux).
     pub start_with_windows: bool,
     /// The key combination that opens search from anywhere; `None` for none.
     pub search_shortcut: Option<String>,
@@ -61,10 +63,18 @@ pub fn save(settings: &Settings) -> std::io::Result<()> {
 /// must hold Ctrl, Alt or Windows, so that typing never triggers it.
 pub fn check_shortcut(text: &str) -> Result<(), String> {
     use tauri_plugin_global_shortcut::{Modifiers, Shortcut};
-    let shortcut: Shortcut =
-        text.parse().map_err(|_| format!("{text} is not a key combination Windows knows."))?;
+    use crate::platform::Os;
+    let os = Os::current();
+    let shortcut: Shortcut = text
+        .parse()
+        .map_err(|_| format!("{text} is not a key combination {} knows.", os.name()))?;
     if !shortcut.mods.intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::SUPER) {
-        return Err("Use Ctrl, Alt or the Windows key in the combination.".into());
+        return Err(match os {
+            Os::Windows => "Use Ctrl, Alt or the Windows key in the combination.",
+            Os::Macos => "Use Control, Option or Command in the combination.",
+            Os::Linux => "Use Ctrl, Alt or the Super key in the combination.",
+        }
+        .into());
     }
     Ok(())
 }

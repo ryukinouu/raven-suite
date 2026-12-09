@@ -1,7 +1,12 @@
-//! Updates of the hub itself, through Tauri's updater: `latest.json` and the signed installer in
-//! the newest release of this repository. The installer runs without questions, and the new hub
-//! starts when it is done; apps the hub started keep running. Updates must be signed with the
-//! key whose public half is in `tauri.conf.json`, wherever they are downloaded from.
+//! Updates of the hub itself, through Tauri's updater: `latest.json` and the signed update in
+//! the newest release of this repository. Apps the hub started keep running. Updates must be
+//! signed with the key whose public half is in `tauri.conf.json`, wherever they are downloaded
+//! from.
+//!
+//! - Windows: the NSIS installer runs without questions, and starts the new hub when it is done.
+//! - macOS: the new `Raven Suite.app` (from `.app.tar.gz`) replaces the running one, and the hub
+//!   starts again.
+//! - Linux: the new AppImage replaces the file the hub runs from, and the hub starts again.
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -83,8 +88,9 @@ pub async fn check(app: &AppHandle) -> Result<Option<HubUpdate>, String> {
     Ok(view)
 }
 
-/// Downloads the update found by `check`, checks its signature and runs its installer. On
-/// Windows the hub exits here; the installer starts the new version.
+/// Downloads the update found by `check`, checks its signature and installs it. On Windows the
+/// hub exits here and the installer starts the new version; on macOS and Linux the hub starts
+/// again itself, with the marker left as the Windows installer's start would find it.
 pub async fn install(app: &AppHandle) -> Result<(), String> {
     let update = app
         .state::<Updates>()
@@ -94,7 +100,15 @@ pub async fn install(app: &AppHandle) -> Result<(), String> {
         .clone()
         .ok_or("There is no update of Raven Suite to install.")?;
     let result = update.download_and_install(|_, _| {}, || {}).await;
-    // Reached only when the installer did not start.
+    if result.is_ok() && !cfg!(windows) {
+        let marker = restart_marker();
+        if let Some(dir) = marker.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(&marker, b"");
+        app.restart();
+    }
+    // Reached only when the installer did not start, or the update was not installed.
     let _ = std::fs::remove_file(restart_marker());
     result.map_err(|e| format!("Raven Suite could not update itself: {e}"))
 }

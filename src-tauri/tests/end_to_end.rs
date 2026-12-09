@@ -2,22 +2,26 @@
 //!
 //!     cargo test --test end_to_end -- --ignored --test-threads=1
 //!
-//! * `*_runs_and_closes`: copies a build of the app into a scratch folder (never the real
-//!   installation), starts it, finds it running and finds its window, then closes it the way
-//!   its close button would. Opens the app's window for a few seconds. The builds are taken
+//! * `*_runs_and_closes` (Windows): copies a build of the app into a scratch folder (never the
+//!   real installation), starts it, finds it running and finds its window, then closes it the
+//!   way its close button would. Opens the app's window for a few seconds. The builds are taken
 //!   from the sibling repositories' `dist` folders, or from RAVEN_E2E_PROJECT_EXE and
 //!   RAVEN_E2E_READ_EXE.
-//! * `releases_are_published`: checks that every available app has a release with its program
-//!   and a checksum in the public releases repository, then downloads one and checks it.
-//!   Run it after publishing.
+//! * `releases_are_published`: checks that every app available on this system has a release
+//!   with its program for this system and a checksum in the public releases repository, then
+//!   downloads one and checks it. Run it after publishing.
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
+#[cfg(windows)]
 use std::time::{Duration, Instant};
 
-use raven_suite_lib::catalog::{self, AppEntry, Status};
+use raven_suite_lib::catalog;
+#[cfg(windows)]
+use raven_suite_lib::catalog::AppEntry;
 use raven_suite_lib::installer;
 use raven_suite_lib::paths;
+#[cfg(windows)]
 use raven_suite_lib::processes;
 use raven_suite_lib::releases::Github;
 
@@ -30,11 +34,13 @@ fn scratch_home() -> &'static PathBuf {
     })
 }
 
+#[cfg(windows)]
 fn entry(id: &str) -> AppEntry {
     catalog::bundled().app(id).cloned().unwrap()
 }
 
 /// A local build of the app, copied to where the hub would install it.
+#[cfg(windows)]
 fn local_build(app: &AppEntry, env: &str, sibling: &str) -> PathBuf {
     scratch_home();
     let source = std::env::var_os(env).map(PathBuf::from).unwrap_or_else(|| {
@@ -48,6 +54,7 @@ fn local_build(app: &AppEntry, env: &str, sibling: &str) -> PathBuf {
     target
 }
 
+#[cfg(windows)]
 fn wait_until(timeout: Duration, mut done: impl FnMut() -> bool) -> bool {
     let start = Instant::now();
     while start.elapsed() < timeout {
@@ -61,6 +68,7 @@ fn wait_until(timeout: Duration, mut done: impl FnMut() -> bool) -> bool {
 
 /// Starts the app, waits for its window, checks what the hub would see, closes it.
 /// Returns the processes it ran as.
+#[cfg(windows)]
 fn run_and_close(app: &AppEntry, exe: &PathBuf) -> Vec<u32> {
     let targets = vec![(app.id.clone(), exe.clone())];
     let pids_now = || processes::running(&targets).remove(&app.id).unwrap_or_default();
@@ -91,7 +99,7 @@ fn run_and_close(app: &AppEntry, exe: &PathBuf) -> Vec<u32> {
         );
     }
 
-    let closed = processes::close(&pids, &app.window);
+    let closed = processes::close(&pids, &app.window, exe);
     if !closed {
         let _ = std::process::Command::new("taskkill").args(["/F", "/T", "/PID", &started.to_string()]).status();
     }
@@ -104,6 +112,7 @@ fn run_and_close(app: &AppEntry, exe: &PathBuf) -> Vec<u32> {
     pids
 }
 
+#[cfg(windows)]
 #[test]
 #[ignore = "opens PSP-Projector's window"]
 fn project_runs_and_closes() {
@@ -113,6 +122,7 @@ fn project_runs_and_closes() {
     assert_eq!(pids.len(), 1, "PSP-Projector is one process: {pids:?}");
 }
 
+#[cfg(windows)]
 #[test]
 #[ignore = "opens PSP-Journal's window"]
 fn read_runs_as_two_processes_and_closes() {
@@ -131,7 +141,7 @@ async fn releases_are_published() {
     let github = Github::new(client.clone(), paths::cache_dir());
     let catalog = catalog::bundled();
     let mut smallest = None;
-    for app in catalog.apps.iter().filter(|a| a.status == Status::Available) {
+    for app in catalog.apps.iter().filter(|a| a.available_here()) {
         let release = github
             .release(app)
             .await
@@ -140,14 +150,18 @@ async fn releases_are_published() {
         let asset = release
             .asset
             .clone()
-            .unwrap_or_else(|| panic!("{}: {} has no {}", app.id, release.tag, app.release.asset));
+            .unwrap_or_else(|| panic!("{}: {} has no {}", app.id, release.tag, app.asset().unwrap_or_default()));
         assert!(asset.sha256.is_some(), "{}: {} has no checksum", app.id, asset.name);
         println!("{}: {} ({} bytes)", app.id, release.tag, asset.size);
         if smallest.as_ref().is_none_or(|(_, _, a): &(_, _, raven_suite_lib::releases::Asset)| asset.size < a.size) {
             smallest = Some((app.clone(), release.clone(), asset));
         }
     }
-    let (app, release, asset) = smallest.expect("at least one app is available");
+    let Some((app, release, asset)) = smallest else {
+        assert!(!cfg!(windows), "every app is available on Windows");
+        println!("No app is available on this system yet.");
+        return;
+    };
     let record = installer::download(&client, &installer::app_dir(&app.id), &release, &asset, |_, _| {})
         .await
         .expect("download");

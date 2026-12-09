@@ -18,7 +18,7 @@
   const pro = $derived(snapshot.pro)
   const active = $derived(pro.status === 'active')
   const thanked = $derived(supporter(pro))
-  const summary = $derived(proSummary(pro))
+  const summary = $derived(proSummary(pro, undefined, snapshot.platform))
 
   function activate(e: SubmitEvent) {
     e.preventDefault()

@@ -4,6 +4,11 @@
 //! A copy is compiled into the hub. A newer one (higher `revision`) is fetched from the
 //! repository and cached, so apps can be added without a new hub release. Each app entry is read
 //! on its own: an entry this version of the hub does not understand is skipped, not fatal.
+//!
+//! Every hub reads the same catalog, Windows hubs from before 0.4.0 included, which knew no
+//! other system. What differs on macOS and Linux is therefore in fields those hubs ignore:
+//! `release.assets` (the program for each other system) and an action's `os` (its form there).
+//! An entry is read for one system (`parse_for`), and holds that system's program and actions.
 
 use std::collections::BTreeMap;
 
@@ -11,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::fsutil;
+use crate::platform::Os;
 
 /// The highest catalog `schema` this hub reads. Raise it only for changes old hubs would
 /// misread; new optional fields need no change.
@@ -82,6 +88,10 @@ pub struct AppEntry {
     pub actions: Vec<Action>,
     #[serde(default)]
     pub pro: Vec<ProFeature>,
+    /// The system this entry was read for (`parse_for`): its program and actions are that
+    /// system's.
+    #[serde(skip, default = "Os::current")]
+    pub os: Os,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -100,8 +110,24 @@ pub struct ReleaseSpec {
     /// `owner/name` on GitHub.
     pub repo: String,
     pub pick: Pick,
-    /// File name of the release asset to download.
+    /// File name of the release asset to download on Windows. (Hubs before 0.4.0 were Windows
+    /// only, and know only this.)
     pub asset: String,
+    /// File names of the release assets for other systems, by the catalog's name for them:
+    /// `{ "linux": "…", "macos": "…" }`. An app with none for a system is not offered there yet.
+    /// A `windows` key is ignored, so that every Windows hub installs the same file.
+    #[serde(default)]
+    pub assets: BTreeMap<String, Value>,
+}
+
+impl ReleaseSpec {
+    /// The file to download on `os`, if the app is offered there.
+    pub fn asset_for(&self, os: Os) -> Option<&str> {
+        match os {
+            Os::Windows => Some(&self.asset),
+            _ => self.assets.get(os.key()).and_then(Value::as_str),
+        }
+    }
 }
 
 /// Which release to install.
@@ -169,6 +195,14 @@ pub struct Action {
     /// is opened instead (the app's own idea of where the folder is).
     #[serde(default)]
     pub prefer_setting: Option<SettingRef>,
+    /// The action on other systems, by the catalog's name for them: an object with the `open`
+    /// or the `args` it has there, in place of those above, or `null` where it is not offered.
+    /// A system not named has the action as written, its `{Token}` folders being that system's.
+    /// Hubs before 0.4.0 ignore this, and so does every hub for `windows`: the action as written
+    /// is Windows'. An action only for macOS or Linux leaves `open` and `args` out above, and
+    /// so is not shown by those hubs (they drop actions they cannot run).
+    #[serde(default)]
+    pub os: BTreeMap<String, Value>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -178,6 +212,29 @@ pub enum ActionKind {
 }
 
 impl Action {
+    /// The action as it is on `os`, or `None` where it is not offered.
+    pub fn for_os(mut self, os: Os) -> Option<Action> {
+        if os == Os::Windows {
+            return Some(self);
+        }
+        match self.os.get(os.key()) {
+            None => Some(self),
+            Some(Value::Object(form)) => {
+                self.open = form.get("open").and_then(Value::as_str).map(String::from);
+                self.args = form
+                    .get("args")
+                    .and_then(|a| serde_json::from_value(a.clone()).ok())
+                    .unwrap_or_default();
+                if let Some(pref) = form.get("prefer_setting") {
+                    self.prefer_setting = serde_json::from_value(pref.clone()).ok();
+                }
+                Some(self)
+            }
+            // `null`, or a form from a newer catalog that this hub does not know.
+            Some(_) => None,
+        }
+    }
+
     /// What the action does, or `None` if this hub does not understand it.
     pub fn kind(&self) -> Option<ActionKind> {
         match (self.args.is_empty(), &self.open) {
@@ -215,6 +272,10 @@ pub struct ProFeature {
     pub description: String,
 }
 
+fn plain_file_name(name: &str) -> bool {
+    !name.is_empty() && !name.contains(['/', '\\', ':']) && !name.starts_with('.')
+}
+
 fn valid_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 32
@@ -236,22 +297,49 @@ impl AppEntry {
             return Err(format!("release.repo \"{}\" must be owner/name", self.release.repo));
         }
         let asset = &self.release.asset;
-        if asset.is_empty() || asset.contains(['/', '\\', ':']) || asset.starts_with('.') {
+        if !plain_file_name(asset) {
             return Err(format!("release.asset \"{asset}\" must be a plain file name"));
+        }
+        for (os, name) in &self.release.assets {
+            if let Some(name) = name.as_str().filter(|n| !plain_file_name(n)) {
+                return Err(format!("release.assets.{os} \"{name}\" must be a plain file name"));
+            }
         }
         if let Pick::Tag { tag: t } | Pick::Prefix { prefix: t } = &self.release.pick {
             if t.is_empty() || t.contains(['/', '\\', '?', '#', '%', ' ']) {
                 return Err(format!("release tag or prefix \"{t}\" is not usable"));
             }
         }
-        // Keep the actions this hub understands, each id once.
+        // Keep the actions this hub understands on its system, each id once.
+        let os = self.os;
         let mut seen = Vec::new();
-        self.actions.retain(|a| {
-            let keep = a.kind().is_some() && valid_id(&a.id) && !seen.contains(&a.id);
-            seen.push(a.id.clone());
-            keep
-        });
+        self.actions = std::mem::take(&mut self.actions)
+            .into_iter()
+            .filter_map(|a| {
+                let fresh = !seen.contains(&a.id);
+                seen.push(a.id.clone());
+                a.for_os(os).filter(|a| fresh && a.kind().is_some() && valid_id(&a.id))
+            })
+            .collect();
         Ok(self)
+    }
+
+    /// The file to download on the system this entry was read for; `None` where the app is not
+    /// offered yet.
+    pub fn asset(&self) -> Option<&str> {
+        self.release.asset_for(self.os)
+    }
+
+    /// Whether the app can be installed here: it is available, and has a program for this
+    /// system.
+    pub fn available_here(&self) -> bool {
+        self.status == Status::Available && self.asset().is_some()
+    }
+
+    /// The system this entry was read for, when the app is available but has no program for it
+    /// yet (Project on a Mac, say): it is coming there later.
+    pub fn not_yet_on(&self) -> Option<Os> {
+        (self.status == Status::Available && self.asset().is_none()).then_some(self.os)
     }
 
     pub fn repo_url(&self) -> String {
@@ -290,7 +378,13 @@ pub fn version_tuple(v: &str) -> (u64, u64, u64) {
     )
 }
 
+/// Reads a catalog for the system this hub runs on.
 pub fn parse(text: &str) -> Result<Catalog, String> {
+    parse_for(text, Os::current())
+}
+
+/// Reads a catalog for `os`: each entry holds that system's program and actions.
+pub fn parse_for(text: &str, os: Os) -> Result<Catalog, String> {
     let root: Value = serde_json::from_str(text).map_err(|e| format!("not valid JSON: {e}"))?;
     let schema = root
         .get("schema")
@@ -319,7 +413,10 @@ pub fn parse(text: &str) -> Result<Catalog, String> {
             .unwrap_or_else(|| format!("entry {i}"));
         let entry = serde_json::from_value::<AppEntry>(value.clone())
             .map_err(|e| e.to_string())
-            .and_then(AppEntry::validated);
+            .and_then(|mut entry| {
+                entry.os = os;
+                entry.validated()
+            });
         match entry {
             Ok(app) if apps.iter().any(|a| a.id == app.id) => {
                 skipped.push(format!("{label}: the id is used twice"))
@@ -377,8 +474,12 @@ mod tests {
 
     #[test]
     fn bundled_catalog_is_complete() {
-        let c = parse(BUNDLED).unwrap();
-        assert!(c.skipped.is_empty(), "skipped: {:?}", c.skipped);
+        for os in Os::ALL {
+            let c = parse_for(BUNDLED, os).unwrap();
+            assert!(c.skipped.is_empty(), "{os:?}: skipped {:?}", c.skipped);
+            assert_eq!(c.apps.len(), 4, "{os:?}");
+        }
+        let c = parse_for(BUNDLED, Os::Windows).unwrap();
         let ids: Vec<_> = c.apps.iter().map(|a| a.id.as_str()).collect();
         assert_eq!(ids, ["project", "read", "connect", "manage"]);
         assert!(c.revision >= 1);
@@ -445,6 +546,122 @@ mod tests {
 
     const MINIMAL: &str = r#"{ "id": "x", "name": "X", "product": "X-App",
         "release": { "repo": "me/x", "pick": "latest", "asset": "X.exe" } }"#;
+
+    /// The catalog as it will be once PSP-Journal and PSP-Manager publish their macOS and Linux
+    /// builds (the change proposed for catalog/apps.json).
+    const WITH_OTHER_SYSTEMS: &str = include_str!("../tests/fixtures/apps-with-macos-and-linux.json");
+
+    #[test]
+    fn each_system_installs_its_own_program() {
+        let windows = parse_for(WITH_OTHER_SYSTEMS, Os::Windows).unwrap();
+        let mac = parse_for(WITH_OTHER_SYSTEMS, Os::Macos).unwrap();
+        let linux = parse_for(WITH_OTHER_SYSTEMS, Os::Linux).unwrap();
+        for c in [&windows, &mac, &linux] {
+            assert!(c.skipped.is_empty(), "{:?}", c.skipped);
+        }
+        let asset = |c: &Catalog, id: &str| c.app(id).unwrap().asset().map(String::from);
+        assert_eq!(asset(&windows, "read").as_deref(), Some("PSP-Journal.exe"));
+        assert_eq!(asset(&mac, "read").as_deref(), Some("PSP-Journal-macos.zip"));
+        assert_eq!(asset(&linux, "read").as_deref(), Some("PSP-Journal-linux-x86_64"));
+        assert_eq!(asset(&mac, "manage").as_deref(), Some("PSP-Manager-macos.zip"));
+        assert_eq!(asset(&linux, "manage").as_deref(), Some("PSP-Manager-linux-x86_64.AppImage"));
+
+        // Windows: everything as before, from the same files.
+        let bundled = parse_for(BUNDLED, Os::Windows).unwrap();
+        for app in &windows.apps {
+            assert!(app.available_here() && app.not_yet_on().is_none(), "{}", app.id);
+            let before = bundled.app(&app.id).unwrap();
+            assert_eq!(app.asset(), before.asset(), "{}", app.id);
+            let ids = |a: &AppEntry| a.actions.iter().map(|x| x.id.clone()).collect::<Vec<_>>();
+            assert_eq!(ids(app), ids(before), "{}", app.id);
+        }
+
+        // macOS and Linux: Read and Manage now, Project and Connect later.
+        for (c, os) in [(&mac, Os::Macos), (&linux, Os::Linux)] {
+            for id in ["read", "manage"] {
+                assert!(c.app(id).unwrap().available_here(), "{id} on {os:?}");
+            }
+            for id in ["project", "connect"] {
+                let app = c.app(id).unwrap();
+                assert!(!app.available_here(), "{id} on {os:?}");
+                assert_eq!(app.not_yet_on(), Some(os), "{id} on {os:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn apps_without_a_program_for_this_system_are_not_offered_here() {
+        // The catalog as it is today: Windows programs only.
+        for os in [Os::Macos, Os::Linux] {
+            let c = parse_for(BUNDLED, os).unwrap();
+            for app in &c.apps {
+                assert!(!app.available_here(), "{} on {os:?}", app.id);
+                assert_eq!(app.not_yet_on(), Some(os));
+            }
+        }
+        // "Coming soon" is the catalog's own word for every system, not "not here yet".
+        let soon = r#"{ "id": "x", "name": "X", "product": "X", "status": "coming-soon",
+            "release": { "repo": "me/x", "pick": "latest", "asset": "X.exe" } }"#;
+        let x = parse_for(&one(soon), Os::Linux).unwrap().apps.remove(0);
+        assert_eq!((x.available_here(), x.not_yet_on()), (false, None));
+    }
+
+    #[test]
+    fn assets_for_other_systems_are_checked_and_windows_ignored() {
+        let entry = |assets: &str| {
+            one(&format!(
+                r#"{{ "id": "x", "name": "X", "product": "X",
+                    "release": {{ "repo": "me/x", "pick": "latest", "asset": "X.exe", "assets": {assets} }} }}"#
+            ))
+        };
+        // Windows always takes `asset`, whatever `assets` says.
+        let c = parse_for(&entry(r#"{ "windows": "Other.exe", "linux": "X-linux" }"#), Os::Windows).unwrap();
+        assert_eq!(c.apps[0].asset(), Some("X.exe"));
+        // A system the hub does not know, or a form it does not read, offers nothing.
+        let c = parse_for(&entry(r#"{ "freebsd": "X-bsd", "macos": { "arm64": "X.zip" } }"#), Os::Macos).unwrap();
+        assert!(c.skipped.is_empty());
+        assert_eq!(c.apps[0].asset(), None);
+        // A file name that could leave the app's folder skips the entry.
+        let c = parse_for(&entry(r#"{ "linux": "../X" }"#), Os::Linux).unwrap();
+        assert_eq!(c.skipped.len(), 1, "{:?}", c.skipped);
+    }
+
+    #[test]
+    fn actions_take_their_form_for_each_system() {
+        let entry = r#"{ "id": "x", "name": "X", "product": "X",
+            "release": { "repo": "me/x", "pick": "latest", "asset": "X.exe" },
+            "actions": [
+                { "id": "data", "label": "Open settings folder", "open": "{AppData}\\X" },
+                { "id": "shots", "label": "Screenshots", "open": "{Pictures}\\X",
+                  "os": { "macos": null, "linux": { "open": "{UserProfile}\\.x\\shots" } } },
+                { "id": "demo", "label": "Demo", "args": ["--demo"],
+                  "os": { "linux": { "args": ["--demo", "--x11"] }, "windows": null } },
+                { "id": "log", "label": "Log", "os": { "linux": { "open": "{LocalAppData}\\X\\logs" } } },
+                { "id": "new", "label": "New", "args": ["--new"], "os": { "macos": "from the future" } }
+            ] }"#;
+        let actions = |os| {
+            let c = parse_for(&one(entry), os).unwrap();
+            c.apps[0].actions.iter().map(|a| (a.id.clone(), a.open.clone(), a.args.clone())).collect::<Vec<_>>()
+        };
+        let open = |id: &str, path: &str| (id.to_string(), Some(path.to_string()), vec![]);
+        let start = |id: &str, args: &[&str]| (id.to_string(), None, args.iter().map(|a| a.to_string()).collect());
+        // Windows: as written; `os` changes nothing here, as for the hubs before it existed.
+        assert_eq!(
+            actions(Os::Windows),
+            [open("data", r"{AppData}\X"), open("shots", r"{Pictures}\X"), start("demo", &["--demo"]), start("new", &["--new"])]
+        );
+        assert_eq!(
+            actions(Os::Linux),
+            [
+                open("data", r"{AppData}\X"),
+                open("shots", r"{UserProfile}\.x\shots"),
+                start("demo", &["--demo", "--x11"]),
+                open("log", r"{LocalAppData}\X\logs"),
+                start("new", &["--new"]),
+            ]
+        );
+        assert_eq!(actions(Os::Macos), [open("data", r"{AppData}\X"), start("demo", &["--demo"])]);
+    }
 
     #[test]
     fn minimal_entry_gets_defaults() {

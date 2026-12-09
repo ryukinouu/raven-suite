@@ -4,6 +4,11 @@
 //! Each app has a folder `apps\<id>` under the hub's local data folder, holding the program
 //! (when the hub downloaded it) and `installed.json`, the record of what is installed and where.
 //! A copy the user already had is recorded where it is and never moved, changed or deleted.
+//!
+//! The program is the downloaded file itself on Windows and Linux (made executable on Linux: a
+//! single program file or an AppImage). On macOS an app comes as a zip holding `<Name>.app`,
+//! which is unpacked with `ditto` (the way Finder does, keeping links and permissions) and is
+//! the program; its record keeps the zip's checksum, which is what GitHub publishes.
 
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -63,7 +68,12 @@ pub fn save(id: &str, record: &InstallRecord) -> io::Result<()> {
 pub fn remove(id: &str, record: &InstallRecord) -> io::Result<()> {
     let dir = app_dir(id);
     if record.source == Source::Downloaded && record.path.starts_with(&dir) {
-        match std::fs::remove_file(&record.path) {
+        let removed = if is_app_bundle(&record.path) {
+            std::fs::remove_dir_all(&record.path)
+        } else {
+            std::fs::remove_file(&record.path)
+        };
+        match removed {
             Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
             _ => {}
         }
@@ -86,7 +96,11 @@ pub fn discard_replaced(dir: &Path, old: &InstallRecord, new: &InstallRecord) {
         && old.path.starts_with(dir)
         && paths::same_file_key(&old.path) != paths::same_file_key(&new.path)
     {
-        let _ = std::fs::remove_file(&old.path);
+        if is_app_bundle(&old.path) {
+            let _ = std::fs::remove_dir_all(&old.path);
+        } else {
+            let _ = std::fs::remove_file(&old.path);
+        }
     }
 }
 
@@ -116,6 +130,8 @@ pub enum InstallError {
     Mismatch,
     #[error("The program file is in use. Close the app and try again.")]
     InUse,
+    #[error("The download has no Mac app in it.")]
+    NoApp,
     #[error("Could not save the app: {0}")]
     Io(#[from] io::Error),
 }
@@ -180,14 +196,11 @@ pub async fn download(
             return Err(e);
         }
     };
-    if let Err(e) = std::fs::rename(&part, &target) {
-        let _ = std::fs::remove_file(&part);
-        // ERROR_SHARING_VIOLATION / ERROR_ACCESS_DENIED: the old program is running.
-        return Err(match e.raw_os_error() {
-            Some(5) | Some(32) => InstallError::InUse,
-            _ => InstallError::Io(e),
-        });
-    }
+    let target = if cfg!(target_os = "macos") && is_zip(&asset.name) {
+        place_app_bundle(dir, &part, unzip_with_ditto)?
+    } else {
+        place_file(&part, &target)?
+    };
     let _ = std::fs::remove_dir(&staging);
 
     Ok(InstallRecord {
@@ -198,6 +211,151 @@ pub async fn download(
         sha256,
         installed_at: fsutil::now_unix(),
     })
+}
+
+fn is_zip(name: &str) -> bool {
+    name.to_ascii_lowercase().ends_with(".zip")
+}
+
+fn in_use_or(e: io::Error) -> InstallError {
+    // Windows: ERROR_ACCESS_DENIED / ERROR_SHARING_VIOLATION; elsewhere ETXTBSY. The old
+    // program is running.
+    let busy = if cfg!(windows) { [5, 32] } else { [26, 26] };
+    match e.raw_os_error() {
+        Some(code) if busy.contains(&code) => InstallError::InUse,
+        _ => InstallError::Io(e),
+    }
+}
+
+/// Moves a checked download to `target`, over an older one. On macOS and Linux it is made
+/// executable first (`rwxr-xr-x`).
+fn place_file(part: &Path, target: &Path) -> Result<PathBuf, InstallError> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(part, std::fs::Permissions::from_mode(0o755))?;
+    }
+    if let Err(e) = std::fs::rename(part, target) {
+        let _ = std::fs::remove_file(part);
+        return Err(in_use_or(e));
+    }
+    Ok(target.to_path_buf())
+}
+
+/// Unpacks a Mac app's zip with `ditto`, as Finder does: links, permissions and the app's
+/// signature come out as they went in.
+fn unzip_with_ditto(zip: &Path, into: &Path) -> io::Result<()> {
+    let status = std::process::Command::new("/usr/bin/ditto").arg("-x").arg("-k").arg(zip).arg(into).status()?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(io::Error::other(format!("ditto could not unpack the download ({status})")))
+    }
+}
+
+/// The `.app` folder in an unpacked zip: at its top, or one folder down.
+fn find_app(unpacked: &Path) -> Option<PathBuf> {
+    let apps_in = |dir: &Path| -> Vec<PathBuf> {
+        let mut found: Vec<PathBuf> = std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.is_dir() && p.file_name().is_some_and(|n| n != "__MACOSX"))
+            .collect();
+        found.sort();
+        found
+    };
+    let is_app = |p: &PathBuf| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("app"));
+    let top = apps_in(unpacked);
+    top.iter().find(|p| is_app(p)).cloned().or_else(|| top.iter().flat_map(|d| apps_in(d)).find(is_app))
+}
+
+/// Puts the Mac app from the checked zip `zip` (in `dir/.download`) in place as
+/// `dir/<Name>.app`, over an older one, which is put back if the new one cannot be moved in.
+/// Files the hub downloads itself carry no quarantine mark, so the app opens without
+/// Gatekeeper's question; a mark that is there all the same is taken off. The zip is deleted.
+pub fn place_app_bundle(
+    dir: &Path,
+    zip: &Path,
+    unzip: impl Fn(&Path, &Path) -> io::Result<()>,
+) -> Result<PathBuf, InstallError> {
+    let staging = zip.parent().unwrap_or(dir).to_path_buf();
+    let unpacked = staging.join("unpacked");
+    let old = staging.join("replaced");
+    let _ = std::fs::remove_dir_all(&unpacked);
+    let _ = std::fs::remove_dir_all(&old);
+    let result = (|| {
+        std::fs::create_dir_all(&unpacked)?;
+        unzip(zip, &unpacked)?;
+        let bundle = find_app(&unpacked).ok_or(InstallError::NoApp)?;
+        let target = dir.join(bundle.file_name().ok_or(InstallError::NoApp)?);
+        if target.exists() {
+            std::fs::rename(&target, &old).map_err(in_use_or)?;
+        }
+        if let Err(e) = std::fs::rename(&bundle, &target) {
+            if old.exists() {
+                let _ = std::fs::rename(&old, &target);
+            }
+            return Err(in_use_or(e));
+        }
+        clear_quarantine(&target);
+        Ok(target)
+    })();
+    let _ = std::fs::remove_dir_all(&unpacked);
+    let _ = std::fs::remove_dir_all(&old);
+    let _ = std::fs::remove_file(zip);
+    result
+}
+
+#[cfg(target_os = "macos")]
+fn clear_quarantine(app: &Path) {
+    let _ = std::process::Command::new("/usr/bin/xattr")
+        .args(["-d", "-r", "com.apple.quarantine"])
+        .arg(app)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status();
+}
+
+#[cfg(not(target_os = "macos"))]
+fn clear_quarantine(_app: &Path) {}
+
+/// Whether an app's program is there: a file, or on macOS an app's `.app` folder.
+pub fn present(path: &Path) -> bool {
+    path.is_file() || (is_app_bundle(path) && path.join("Contents").is_dir())
+}
+
+/// A Mac app: a folder whose name ends in `.app`.
+pub fn is_app_bundle(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e.eq_ignore_ascii_case("app")) && path.is_dir()
+}
+
+/// What a copy the user already has is recognised by: the SHA-256 of the program file, or of a
+/// Mac app's `Contents/Info.plist` (a release's checksum is its zip's, which an unpacked app
+/// never matches; such a copy is recognised by its version instead, `bundle_version`).
+pub fn fingerprint(path: &Path) -> io::Result<String> {
+    if is_app_bundle(path) {
+        hash_file(&path.join("Contents").join("Info.plist"))
+    } else {
+        hash_file(path)
+    }
+}
+
+/// A Mac app's version (`CFBundleShortVersionString` in its `Info.plist`).
+pub fn bundle_version(path: &Path) -> Option<String> {
+    if !is_app_bundle(path) {
+        return None;
+    }
+    plist_version(&std::fs::read_to_string(path.join("Contents").join("Info.plist")).ok()?)
+}
+
+/// `CFBundleShortVersionString` from an `Info.plist` in XML, as PyInstaller and Tauri write it.
+pub fn plist_version(text: &str) -> Option<String> {
+    let after = &text[text.find("<key>CFBundleShortVersionString</key>")? + 37..];
+    let value = after.trim_start().strip_prefix("<string>")?;
+    let value = value[..value.find("</string>")?].trim();
+    (!value.is_empty()).then(|| value.to_string())
 }
 
 /// Whether `release` differs from what is installed. Compared by checksum when GitHub gives
@@ -267,10 +425,13 @@ mod tests {
         discard_replaced(&dir, &old, &new);
         assert!(!old.path.exists() && new.path.is_file());
 
-        // The same file, however it is spelled, is the new program: it stays.
-        let respelled = InstallRecord { path: dir.join("NEW-NAME.EXE"), ..new.clone() };
-        discard_replaced(&dir, &respelled, &new);
-        assert!(new.path.is_file());
+        // The same file, however it is spelled, is the new program: it stays. (Only Windows
+        // ignores case in file names.)
+        if cfg!(windows) {
+            let respelled = InstallRecord { path: dir.join("NEW-NAME.EXE"), ..new.clone() };
+            discard_replaced(&dir, &respelled, &new);
+            assert!(new.path.is_file());
+        }
 
         // A copy the user pointed the hub at is theirs, wherever it is.
         let theirs = at("Theirs.exe", Source::Located);
@@ -379,6 +540,90 @@ mod tests {
         let err = download(&reqwest::Client::new(), &dir, &rel, &asset, |_, _| {}).await.unwrap_err();
         assert!(matches!(err, InstallError::Incomplete { .. }), "{err}");
         assert!(!dir.join("X.exe").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A stand-in for ditto: "unpacks" a Mac app with the given folder name.
+    fn fake_unzip(name: &'static str) -> impl Fn(&Path, &Path) -> io::Result<()> {
+        move |_zip, into| {
+            let exe = into.join(name).join("Contents").join("MacOS");
+            std::fs::create_dir_all(&exe)?;
+            std::fs::write(exe.join("program"), b"new")?;
+            std::fs::write(into.join(name).join("Contents").join("Info.plist"), PLIST)
+        }
+    }
+
+    const PLIST: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>PSP-Journal</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.2.0</string>
+</dict>
+</plist>"#;
+
+    #[test]
+    fn a_mac_app_is_unpacked_into_place() {
+        let dir = scratch("mac");
+        let staging = dir.join(".download");
+        std::fs::create_dir_all(&staging).unwrap();
+        // An older copy, which the new one replaces.
+        std::fs::create_dir_all(dir.join("PSP-Journal.app").join("Contents")).unwrap();
+        std::fs::write(dir.join("PSP-Journal.app").join("Contents").join("old"), b"old").unwrap();
+        let zip = staging.join("PSP-Journal-macos.zip.part");
+        std::fs::write(&zip, b"PK").unwrap();
+
+        let app = place_app_bundle(&dir, &zip, fake_unzip("PSP-Journal.app")).unwrap();
+        assert_eq!(app, dir.join("PSP-Journal.app"));
+        assert!(present(&app) && is_app_bundle(&app));
+        assert!(app.join("Contents").join("MacOS").join("program").is_file());
+        assert!(!app.join("Contents").join("old").exists(), "the older copy is gone");
+        assert!(!zip.exists() && !staging.join("unpacked").exists() && !staging.join("replaced").exists());
+        assert_eq!(bundle_version(&app).as_deref(), Some("1.2.0"));
+        assert_eq!(fingerprint(&app).unwrap(), hex::encode(Sha256::digest(PLIST)));
+
+        // A zip without an app is refused, and what was installed stays.
+        std::fs::write(&zip, b"PK").unwrap();
+        let none = |_: &Path, into: &Path| std::fs::write(into.join("README.txt"), b"x");
+        assert!(matches!(place_app_bundle(&dir, &zip, none), Err(InstallError::NoApp)));
+        assert!(app.join("Contents").join("MacOS").join("program").is_file());
+
+        // An update under another name takes the whole older app folder away.
+        let old = InstallRecord { path: app.clone(), ..record("aa", None) };
+        std::fs::create_dir_all(dir.join("PSP-Journal 2.app").join("Contents")).unwrap();
+        let new = InstallRecord { path: dir.join("PSP-Journal 2.app"), ..record("bb", None) };
+        discard_replaced(&dir, &old, &new);
+        assert!(!app.exists() && present(&new.path));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn an_app_one_folder_down_is_found_too() {
+        let dir = scratch("mac-nested");
+        let unpacked = dir.join("u");
+        std::fs::create_dir_all(unpacked.join("__MACOSX")).unwrap();
+        std::fs::create_dir_all(unpacked.join("PSP-Manager").join("PSP-Manager.app")).unwrap();
+        assert_eq!(find_app(&unpacked), Some(unpacked.join("PSP-Manager").join("PSP-Manager.app")));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn versions_from_info_plists() {
+        assert_eq!(plist_version(PLIST).as_deref(), Some("1.2.0"));
+        assert_eq!(plist_version("<dict></dict>"), None);
+        assert_eq!(plist_version("<key>CFBundleShortVersionString</key> <string> </string>"), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn programs_are_made_executable() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = scratch("exec");
+        let part = dir.join("X.part");
+        std::fs::write(&part, b"\x7fELF").unwrap();
+        let program = place_file(&part, &dir.join("PSP-Journal-linux-x86_64")).unwrap();
+        assert_eq!(std::fs::metadata(&program).unwrap().permissions().mode() & 0o777, 0o755);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

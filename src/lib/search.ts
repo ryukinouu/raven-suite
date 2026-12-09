@@ -3,6 +3,7 @@
 // "set" finds Settings.
 
 import type { ActionView, AppView } from './types.ts'
+import { offered } from './format.ts'
 
 export interface Hit {
   app: AppView
@@ -99,7 +100,7 @@ export function searchAll(apps: AppView[], commands: Command[], query: string): 
 /** What the palette offers before anything is typed: running apps, installed apps, the other
  *  apps, then the commands. */
 export function suggestions(apps: AppView[], commands: Command[]): Result[] {
-  const rank = (a: AppView) => (a.running ? 0 : a.installState === 'installed' ? 1 : a.status === 'available' ? 2 : 3)
+  const rank = (a: AppView) => (a.running ? 0 : a.installState === 'installed' ? 1 : offered(a) ? 2 : 3)
   const ordered = apps.map((app, i) => ({ app, i })).sort((x, y) => rank(x.app) - rank(y.app) || x.i - y.i)
   return [
     ...ordered.map(({ app }) => ({ kind: 'app' as const, app, score: 0 })),

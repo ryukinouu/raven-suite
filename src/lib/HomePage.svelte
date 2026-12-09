@@ -32,7 +32,13 @@
   onMount(() => {
     api
       .getSettings()
-      .then((s) => (searchKeys = s.searchShortcut && !s.shortcutError ? shortcutLabel(s.searchShortcut) : null))
+      .then(
+        (s) =>
+          (searchKeys =
+            s.searchShortcut && !s.shortcutError && !s.searchKeysUnavailable
+              ? shortcutLabel(s.searchShortcut, snapshot.platform)
+              : null),
+      )
       .catch(() => {})
   })
 </script>

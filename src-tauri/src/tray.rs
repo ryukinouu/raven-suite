@@ -1,5 +1,12 @@
-//! The icon in the notification area. A click opens the hub; its menu starts (or shows) each
-//! installed app, opens the hub, or quits it. The tooltip says which apps are running.
+//! The icon in the notification area (the menu bar on macOS). A click opens the hub; its menu
+//! starts (or shows) each installed app, opens the hub, or quits it. The tooltip says which apps
+//! are running.
+//!
+//! On Linux the icon is an AppIndicator, drawn by the desktop's StatusNotifier host. The library
+//! for it is loaded when the icon is made, and its absence would end the hub, so without it the
+//! hub goes without an icon (desktop.rs then lets closing the window quit the hub). Without a
+//! host, the library falls back to GTK's own tray icon, which only X11 has: on Wayland the icon
+//! is made once a host appears (a panel that starts after the hub, at sign-in), and not before.
 
 use std::sync::Mutex;
 
@@ -90,7 +97,55 @@ fn on_menu(app: &AppHandle, id: &str) {
     }
 }
 
+/// Whether the AppIndicator library the tray icon needs can be loaded (Linux).
+#[cfg(target_os = "linux")]
+fn indicator_library() -> bool {
+    ["libayatana-appindicator3.so.1", "libappindicator3.so.1"].iter().any(|name| {
+        let name = std::ffi::CString::new(*name).expect("no NUL in the name");
+        // SAFETY: dlopen with a NUL-terminated name. The library stays loaded, as it will be
+        // used for the icon at once.
+        !unsafe { libc::dlopen(name.as_ptr(), libc::RTLD_LAZY | libc::RTLD_GLOBAL) }.is_null()
+    })
+}
+
 pub fn create(app: &AppHandle, snapshot: &Snapshot) -> tauri::Result<()> {
+    #[cfg(target_os = "linux")]
+    {
+        if !indicator_library() {
+            eprintln!("No tray icon: neither libayatana-appindicator3 nor libappindicator3 is installed.");
+            return Ok(());
+        }
+        if crate::platform::is_wayland() && !desktop::status_notifier_host() {
+            wait_for_host(app.clone());
+            return Ok(());
+        }
+    }
+    build(app, snapshot)
+}
+
+/// Makes the icon once the desktop shows tray icons, looking for two minutes.
+#[cfg(target_os = "linux")]
+fn wait_for_host(app: AppHandle) {
+    std::thread::spawn(move || {
+        for _ in 0..60 {
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            if desktop::status_notifier_host() {
+                let handle = app.clone();
+                let _ = app.run_on_main_thread(move || {
+                    let snapshot = handle.state::<crate::hub::Hub>().snapshot();
+                    if handle.tray_by_id(ID).is_none() {
+                        if let Err(e) = build(&handle, &snapshot) {
+                            eprintln!("Tray icon: {e}");
+                        }
+                    }
+                });
+                return;
+            }
+        }
+    });
+}
+
+fn build(app: &AppHandle, snapshot: &Snapshot) -> tauri::Result<()> {
     let items = items(snapshot);
     let tip = tooltip(snapshot);
     let mut builder = TrayIconBuilder::with_id(ID)

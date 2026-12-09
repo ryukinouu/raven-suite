@@ -39,3 +39,35 @@ test('the website calls an app "coming soon" exactly when the catalog does', () 
     assert.equal(opening.includes('soon'), app.status === 'coming-soon', app.name)
   }
 })
+
+test('each app card names the systems the catalog has a program for', () => {
+  const names: Record<string, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' }
+  for (const app of catalog.apps) {
+    const card = page.slice(page.lastIndexOf('<article', page.indexOf(`<h3>${app.name}</h3>`)))
+    const line = /<span class="systems" data-systems="([a-z ]+)">· ([^<]+)<\/span>/.exec(card)
+    assert.ok(line, `${app.name}'s card names its systems`)
+    // Windows is the catalog's `asset`; the others are in `release.assets`, as old hubs ignore.
+    const systems = ['windows', ...['macos', 'linux'].filter((os) => app.release.assets?.[os])]
+    assert.equal(line[1], systems.join(' '), app.name)
+    const words = systems.map((os) => names[os])
+    assert.equal(line[2], words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0], app.name)
+  }
+})
+
+test('the hub is offered for Windows, macOS and Linux, from the latest release', () => {
+  const release = 'https://github.com/ryukinouu/raven-suite/releases/latest/download/'
+  for (const file of ['RavenSuite-Setup.exe', 'RavenSuite-macos.dmg', 'RavenSuite-linux-x86_64.AppImage']) {
+    assert.ok(page.includes(`href="${release}${file}"`), file)
+  }
+  const script = read('../website/site.js')
+  assert.ok(script.includes(`'${release}'`) && script.includes("'RavenSuite-macos.dmg'"))
+  assert.ok(script.includes("'RavenSuite-linux-x86_64.AppImage'"))
+  // Untried on real Macs and Linux PCs: the page says so, and asks for reports.
+  assert.match(page, /not yet tried on real machines/)
+  assert.match(page, /Open Anyway/)
+  // The release's file names are the ones CI gives them.
+  const ci = read('../.github/workflows/ci.yml')
+  for (const file of ['RavenSuite-Setup.exe', 'RavenSuite-macos.dmg', 'RavenSuite-linux-x86_64.AppImage']) {
+    assert.ok(ci.includes(file), `CI publishes ${file}`)
+  }
+})

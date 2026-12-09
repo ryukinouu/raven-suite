@@ -1,7 +1,8 @@
 //! The Pro entitlement: the signed note from the licence service that says this PC has Raven
 //! Suite Pro, until when, and which features it unlocks. The hub keeps it in
-//! `%APPDATA%\Raven Suite\entitlement.json`, and each app reads that file and checks it by the
-//! same rules as here. `docs/entitlement.md` is the contract.
+//! `entitlement.json` in its settings folder (`%APPDATA%\Raven Suite` on Windows; paths.rs), and
+//! each app reads that file and checks it by the same rules as here. `docs/entitlement.md` is the
+//! contract.
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
@@ -38,7 +39,7 @@ pub struct Entitlement {
     /// The ids of the Pro features this unlocks (the catalog's `pro[].id`).
     #[serde(default)]
     pub features: Vec<String>,
-    /// The PC it was made for: see `device_from_guid`.
+    /// The PC it was made for: see `device_from_machine_id`.
     pub device: String,
     /// When the service made it, and when it stops counting (Unix seconds).
     pub issued: u64,
@@ -103,18 +104,56 @@ impl Entitlement {
     }
 }
 
-/// The device ID for a Windows machine GUID: the first 16 bytes, as lowercase hex, of SHA-256
-/// over `raven-suite-device:` followed by the GUID in lowercase.
-pub fn device_from_guid(machine_guid: &str) -> String {
+/// The device ID for a machine ID (Windows' machine GUID, a Mac's platform UUID, Linux's
+/// machine-id): the first 16 bytes, as lowercase hex, of SHA-256 over `raven-suite-device:`
+/// followed by the machine ID in lowercase, without surrounding whitespace.
+pub fn device_from_machine_id(machine_id: &str) -> String {
     let mut hasher = Sha256::new();
     hasher.update(b"raven-suite-device:");
-    hasher.update(machine_guid.to_ascii_lowercase().as_bytes());
+    hasher.update(machine_id.trim().to_ascii_lowercase().as_bytes());
     hex::encode(&hasher.finalize()[..16])
 }
 
-/// This PC's device ID, or `None` if Windows does not give its machine GUID.
+/// A Mac's platform UUID from what `ioreg -rd1 -c IOPlatformExpertDevice` prints: the line
+/// `"IOPlatformUUID" = "A5F4C9B2-…"`.
+pub fn platform_uuid_from_ioreg(output: &str) -> Option<String> {
+    output.lines().find_map(|line| {
+        let rest = line.trim().strip_prefix("\"IOPlatformUUID\"")?.trim_start().strip_prefix('=')?;
+        let value = rest.trim().strip_prefix('"')?.strip_suffix('"')?.trim();
+        (!value.is_empty()).then(|| value.to_string())
+    })
+}
+
+/// Linux's machine ID: `/etc/machine-id`, or `/var/lib/dbus/machine-id` when the first is
+/// missing or empty (given here as what each file holds, if it could be read).
+pub fn linux_machine_id(etc: Option<String>, dbus: Option<String>) -> Option<String> {
+    [etc, dbus].into_iter().flatten().map(|text| text.trim().to_string()).find(|id| !id.is_empty())
+}
+
+/// This system's machine ID, as docs/entitlement.md names it for each system.
+fn machine_id() -> Option<String> {
+    #[cfg(windows)]
+    {
+        crate::win::machine_guid()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let output = std::process::Command::new("/usr/sbin/ioreg")
+            .args(["-rd1", "-c", "IOPlatformExpertDevice"])
+            .output()
+            .ok()?;
+        platform_uuid_from_ioreg(&String::from_utf8_lossy(&output.stdout))
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        let read = |path: &str| std::fs::read_to_string(path).ok();
+        linux_machine_id(read("/etc/machine-id"), read("/var/lib/dbus/machine-id"))
+    }
+}
+
+/// This PC's device ID, or `None` if the system does not give its machine ID.
 pub fn device_id() -> Option<String> {
-    crate::win::machine_guid().map(|guid| device_from_guid(&guid))
+    machine_id().map(|id| device_from_machine_id(&id))
 }
 
 #[cfg(test)]
@@ -173,11 +212,53 @@ mod tests {
     #[test]
     fn device_ids() {
         // The example in docs/entitlement.md.
-        let id = device_from_guid("6F9619FF-8B86-D011-B42D-00C04FC964FF");
+        let id = device_from_machine_id("6F9619FF-8B86-D011-B42D-00C04FC964FF");
         assert_eq!(id, "92d26586c9f8f9c5341f81bee32914f6", "update docs/entitlement.md too");
-        assert_eq!(device_from_guid("6f9619ff-8b86-d011-b42d-00c04fc964ff"), id);
-        assert_ne!(device_from_guid("6f9619ff-8b86-d011-b42d-00c04fc964fe"), id);
+        assert_eq!(device_from_machine_id("6f9619ff-8b86-d011-b42d-00c04fc964ff"), id);
+        assert_ne!(device_from_machine_id("6f9619ff-8b86-d011-b42d-00c04fc964fe"), id);
         assert!(include_str!("../../docs/entitlement.md").contains(&id));
+        // Whitespace around it, as a file or a command gives it, does not count.
+        assert_eq!(device_from_machine_id("  6F9619FF-8B86-D011-B42D-00C04FC964FF\r\n"), id);
+    }
+
+    /// The other systems' examples in docs/entitlement.md.
+    #[test]
+    fn device_ids_on_macos_and_linux() {
+        let doc = include_str!("../../docs/entitlement.md");
+        let linux = device_from_machine_id("b08dfa6083e7567a1921a715000001fb\n");
+        assert_eq!(linux, "3792f1131b82015fdd3da045a919050b", "update docs/entitlement.md too");
+        let mac = device_from_machine_id("A5F4C9B2-3D6E-4F70-8A12-B3C4D5E6F708");
+        assert_eq!(mac, "988e10489a9c89c0e2c203959148dde3", "update docs/entitlement.md too");
+        for (machine, device) in
+            [("b08dfa6083e7567a1921a715000001fb", &linux), ("A5F4C9B2-3D6E-4F70-8A12-B3C4D5E6F708", &mac)]
+        {
+            assert!(doc.contains(machine) && doc.contains(device.as_str()), "{machine} → {device}");
+        }
+    }
+
+    #[test]
+    fn reads_a_macs_platform_uuid_from_ioreg() {
+        let output = r#"+-o J314sAP  <class IOPlatformExpertDevice, id 0x100000202, registered, matched, active, busy 0 (0 ms), retain 39>
+    {
+      "IOPolledInterface" = "AppleARMWatchdogTimerHibernateHandler is not serializable"
+      "IOPlatformSerialNumber" = "XXXXXXXXXX"
+      "IOPlatformUUID" = "A5F4C9B2-3D6E-4F70-8A12-B3C4D5E6F708"
+      "model" = <"MacBookPro18,3">
+    }
+"#;
+        assert_eq!(platform_uuid_from_ioreg(output).as_deref(), Some("A5F4C9B2-3D6E-4F70-8A12-B3C4D5E6F708"));
+        assert_eq!(platform_uuid_from_ioreg("no such line"), None);
+        assert_eq!(platform_uuid_from_ioreg(r#"  "IOPlatformUUID" = """#), None);
+    }
+
+    #[test]
+    fn linux_falls_back_to_dbus_s_machine_id() {
+        let id = |etc: Option<&str>, dbus: Option<&str>| linux_machine_id(etc.map(String::from), dbus.map(String::from));
+        assert_eq!(id(Some("b08dfa6083e7567a1921a715000001fb\n"), Some("other")).as_deref(), Some("b08dfa6083e7567a1921a715000001fb"));
+        assert_eq!(id(None, Some("dbus-id\n")).as_deref(), Some("dbus-id"));
+        assert_eq!(id(Some("\n"), Some("dbus-id")).as_deref(), Some("dbus-id"));
+        assert_eq!(id(Some(""), None), None);
+        assert_eq!(id(None, None), None);
     }
 
     /// docs/entitlement.md gives the apps' developers an entitlement to test their readers
@@ -185,7 +266,7 @@ mod tests {
     #[test]
     fn the_documented_sample_is_right() {
         let doc = include_str!("../../docs/entitlement.md");
-        let device = device_from_guid("6F9619FF-8B86-D011-B42D-00C04FC964FF");
+        let device = device_from_machine_id("6F9619FF-8B86-D011-B42D-00C04FC964FF");
         let sample = sealed_for(&device, NOW);
         assert!(doc.contains(&format!("\"payload\": \"{}\"", sample.payload)), "the sample's payload");
         assert!(doc.contains(&format!("\"signature\": \"{}\"", sample.signature)), "the sample's signature");
@@ -204,7 +285,7 @@ mod tests {
 
     #[test]
     fn this_pc_has_a_device_id() {
-        let id = device_id().expect("Windows gives the machine GUID");
+        let id = device_id().expect("the system gives its machine ID");
         assert_eq!(id.len(), 32);
         assert!(id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)), "{id}");
         assert_eq!(device_id().as_deref(), Some(id.as_str()));

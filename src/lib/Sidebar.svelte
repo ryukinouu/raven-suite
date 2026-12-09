@@ -18,7 +18,7 @@
   <button class="search" onclick={openPalette}>
     <Icon name="search" size={15} />
     <span>Search</span>
-    <kbd>Ctrl K</kbd>
+    <kbd>{snapshot?.platform === 'macos' ? 'Cmd K' : 'Ctrl K'}</kbd>
   </button>
 
   <button class="item" class:active={nav.page.name === 'home'} onclick={() => go({ name: 'home' })}>
@@ -39,6 +39,8 @@
       <span class="name">{app.name}</span>
       {#if app.status !== 'available'}
         <span class="soon">Soon</span>
+      {:else if app.notYetOn}
+        <span class="soon" title="Not on {app.notYetOn} yet">Later</span>
       {:else if app.busy}
         <span class="mark" title="Installing"><Icon name="refresh" size={13} spin /></span>
       {:else if app.running}

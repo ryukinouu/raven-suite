@@ -72,7 +72,9 @@
 
   function onWindowKey(e: KeyboardEvent) {
     const typing = document.activeElement instanceof HTMLInputElement
-    if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+    // Ctrl K, and on a Mac Command K as well.
+    const command = e.ctrlKey || (snapshot?.platform === 'macos' && e.metaKey)
+    if (command && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
       e.preventDefault()
       if (nav.palette) closePalette()
       else openPalette()
@@ -95,7 +97,7 @@
         {#if page.name === 'home'}
           <HomePage {snapshot} {progress} />
         {:else if page.name === 'app'}
-          {#if app}<AppPage {app} pro={snapshot.pro} progress={progress[app.id]} />{/if}
+          {#if app}<AppPage {app} pro={snapshot.pro} platform={snapshot.platform} progress={progress[app.id]} />{/if}
         {:else if page.name === 'pro'}
           <ProPage {snapshot} />
         {:else}

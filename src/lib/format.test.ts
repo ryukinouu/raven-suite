@@ -5,6 +5,7 @@ import {
   formatSize,
   hitVerb,
   metaLine,
+  offered,
   primaryFor,
   shortMeta,
   statusFor,
@@ -120,6 +121,7 @@ test('what a check for updates found', () => {
     catalog: { source: 'online', revision: 3 },
     apps: [installed(), read, connect],
     pro: noPro,
+    platform: 'windows',
     ...over,
   })
   assert.deepEqual(checkSummary(snapshot({})), { text: 'Everything is up to date.', tone: 'info' })
@@ -136,4 +138,33 @@ test('what a check for updates found', () => {
     text: 'Could not reach GitHub.',
     tone: 'error',
   })
+})
+
+test('apps not on this system yet are coming later, and not offered', () => {
+  const later = appView({ ...project, notYetOn: 'Linux' })
+  assert.equal(offered(later), false)
+  assert.equal(offered(project), true)
+  assert.equal(offered(connect), false)
+  assert.deepEqual(primaryFor(later), {
+    kind: 'none',
+    label: 'Coming later',
+    disabled: true,
+    hint: 'Project is not available on Linux yet.',
+  })
+  assert.deepEqual(statusFor(later), { label: 'Not on Linux yet', tone: 'soon' })
+  assert.equal(metaLine(later), 'Coming to Linux later')
+  assert.equal(shortMeta(appView({ ...project, notYetOn: 'macOS' })), 'Coming to macOS later')
+  // Coming soon stays coming soon everywhere.
+  assert.deepEqual(statusFor(appView({ ...connect, notYetOn: 'Linux' })), { label: 'Coming soon', tone: 'soon' })
+  // Not counted when checking for updates, even with an error from GitHub.
+  const failing = appView({ ...later, releaseError: 'Could not reach GitHub.' })
+  const snapshot: Snapshot = {
+    hubVersion: '0.4.0',
+    hubUpdate: null,
+    catalog: { source: 'online', revision: 9 },
+    apps: [failing, read],
+    pro: noPro,
+    platform: 'linux',
+  }
+  assert.deepEqual(checkSummary(snapshot), { text: 'Everything is up to date.', tone: 'info' })
 })

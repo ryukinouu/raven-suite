@@ -50,3 +50,18 @@ test('shows the Windows key as Win', () => {
   assert.equal(shortcutLabel('Ctrl+Alt+Space'), 'Ctrl+Alt+Space')
   assert.equal(shortcutLabel('Shift+Super+R'), 'Shift+Win+R')
 })
+
+test('names the keys as macOS and Linux do', () => {
+  assert.equal(shortcutLabel('Alt+Shift+Super+R', 'macos'), 'Option+Shift+Cmd+R')
+  assert.equal(shortcutLabel('Ctrl+Alt+Space', 'macos'), 'Ctrl+Option+Space')
+  assert.equal(shortcutLabel('Shift+Super+R', 'linux'), 'Shift+Super+R')
+  // Command is the Meta key, recorded as Super, as the core's parser has it.
+  assert.deepEqual(record(press('KeyR', { metaKey: true }), 'macos'), { kind: 'shortcut', shortcut: 'Super+R' })
+  const refused = (platform: 'windows' | 'macos' | 'linux') => {
+    const result = record(press('KeyK'), platform)
+    return result.kind === 'refused' ? result.reason : ''
+  }
+  assert.match(refused('windows'), /Windows key/)
+  assert.match(refused('macos'), /Control, Option or Command/)
+  assert.match(refused('linux'), /Super key/)
+})

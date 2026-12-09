@@ -1,7 +1,7 @@
 # Raven Suite
 
-One place on Windows to find, install, update and launch the PSP tools, and to run them side by
-side. Its website is [raven-suite.com](https://raven-suite.com/).
+One place on Windows, macOS and Linux to find, install, update and launch the PSP tools, and to
+run them side by side. Its website is [raven-suite.com](https://raven-suite.com/).
 
 | In the hub | Program | |
 |---|---|---|
@@ -14,12 +14,24 @@ The apps stay programs of their own: each works without the hub and keeps its ow
 
 ## Download
 
-[**RavenSuite-Setup.exe**](https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe)
-for Windows 10 and 11 (64-bit). It installs for your account only and needs no administrator
-rights. The installer is not code-signed yet, so Windows SmartScreen may say it does not know it:
-choose *More info*, then *Run anyway*.
+- **Windows**: [RavenSuite-Setup.exe](https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe)
+  for Windows 10 and 11 (64-bit). It installs for your account only and needs no administrator
+  rights. The installer is not code-signed yet, so Windows SmartScreen may say it does not know
+  it: choose *More info*, then *Run anyway*.
+- **macOS**: [RavenSuite-macos.dmg](https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-macos.dmg)
+  for macOS 10.15 or later, Apple silicon and Intel. Drag Raven Suite to Applications. It is not
+  signed by Apple yet, so macOS stops it the first time: open *System Settings*, *Privacy &
+  Security*, and choose *Open Anyway*.
+- **Linux**: [RavenSuite-linux-x86_64.AppImage](https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-linux-x86_64.AppImage)
+  for 64-bit PCs, on X11 and Wayland. Make it executable (`chmod +x`) and open it.
 
 Raven Suite updates itself: when a new version is out, the corner of its window offers it.
+
+The macOS and Linux versions are new (0.4.0) and **have not been tried on a real Mac or Linux
+PC yet**: they are built and their tests run on GitHub's macOS and Linux machines, and the Linux
+hub has been started on X11 and on Wayland in containers, but no more. Reports are welcome. On
+those systems the hub installs Read and Manage; Connect and then Project follow later, and until
+then the hub shows them as not on macOS or Linux yet.
 
 ## What it does today
 
@@ -34,12 +46,50 @@ Raven Suite updates itself: when a new version is out, the corner of its window 
   screenshots folder, Connect's log), its version, and what supporters get with Pro.
 - Searches apps, their actions and its own settings: `Ctrl K`, then e.g. "demo", "ao3" or
   "settings", and Enter. From any other program, `Ctrl+Alt+R` opens the hub with search ready.
-- Lives in the notification area: closing the window keeps it there, and its icon's menu starts
-  or shows each installed app.
-- Puts each installed app in the Start menu (under Raven Suite, with the app's own name and icon),
-  and can start with Windows. All of this can be changed in Settings.
+- Lives in the notification area (the menu bar on macOS): closing the window keeps it there, and
+  its icon's menu starts or shows each installed app.
+- Puts each installed app in the Start menu (under Raven Suite, with the app's own name and icon;
+  on Linux, in the app menu), and can start when you sign in. All of this can be changed in
+  Settings.
 - Keeps itself up to date: updates are signed, and the hub installs only those signed with this
   project's key.
+
+## On macOS and Linux
+
+The hub works the same way, with what each system has in place of Windows' parts:
+
+| | macOS | Linux |
+|---|---|---|
+| The hub | `Raven Suite.app` in a `.dmg`; signed ad hoc, not by Apple | An AppImage |
+| Its updates | The new app replaces the old one, and the hub starts again | The new AppImage replaces the file the hub runs from, and it starts again |
+| Apps installed in | `~/Library/Application Support/Raven Suite/apps/<id>/`, the app unzipped there with `ditto` and let out of quarantine | `~/.local/share/Raven Suite/apps/<id>/` (`$XDG_DATA_HOME`), made executable |
+| Its settings and Pro | `~/Library/Application Support/Raven Suite/` | `~/.config/Raven Suite/` (`$XDG_CONFIG_HOME`) |
+| Starting at sign-in | A LaunchAgent, `~/Library/LaunchAgents/io.github.ryukinouu.ravensuite.plist` | `~/.config/autostart/raven-suite.desktop` |
+| Apps in the menu | No (the menu bar icon starts them) | `~/.local/share/applications/raven-suite-app-<id>.desktop`, and one for the hub |
+| `ravensuite://` links | The app's Info.plist | A desktop entry made at each start, `raven-suite-handler.desktop`, set as the handler with `xdg-mime` |
+| Which apps are running | By the program each process runs (`proc_pidpath`) | By `/proc/<pid>/exe`, and for an AppImage, its `APPIMAGE` |
+| Bringing an app's window forward | `open -a` | `wmctrl`, where it is installed and the desktop is X11 |
+
+The apps are installed in the hub's own folders rather than `/Applications` or `~/Applications`,
+as on Windows: the hub replaces them when they update, the user never has to, and a program
+outside them is a copy the user chose (*Use a copy I already have*).
+
+On Linux, some of it depends on the desktop:
+
+- **Wayland** lets no program set keys for the whole desktop, so the search keys are off there;
+  Settings shows the command (`… --search`) to give a shortcut in the desktop's own keyboard
+  settings. On X11 they work as on Windows.
+- **The tray icon** needs a desktop that shows tray icons (a StatusNotifier host: KDE, most
+  panels, GNOME with the AppIndicator extension) and `libayatana-appindicator3` or
+  `libappindicator3`. Without them the hub has no icon, and closing its window quits it.
+- **WebKitGTK** draws the window. The hub sets `WEBKIT_DISABLE_DMABUF_RENDERER=1`, which avoids
+  blank or crashing windows with NVIDIA's driver and in virtual machines, and on Wayland with
+  NVIDIA also `WEBKIT_DISABLE_COMPOSITING_MODE=1`. Setting either variable yourself, to any
+  value (`0` included), keeps your choice. Nothing forces X11 or Wayland: GTK picks what the
+  session has.
+- The apps the hub starts get the environment the hub was started with: not what the AppImage
+  set for the hub itself (`APPDIR`, `APPIMAGE`, its GTK and GIO module paths) nor these
+  switches.
 
 ## Raven Suite Pro
 
@@ -62,8 +112,8 @@ How it works once it is open:
    the [licence service](licence-service), which checks the key with Gumroad and answers with
    an entitlement signed with Ed25519.
 3. The hub verifies the entitlement with the public key built into it and saves it as
-   `%APPDATA%\Raven Suite\entitlement.json`, and the key beside it in `licence.json`, which only
-   the hub reads.
+   `%APPDATA%\Raven Suite\entitlement.json` (on macOS and Linux, in the settings folder above),
+   and the key beside it in `licence.json`, which only the hub reads.
 4. Each app reads `entitlement.json`, verifies it with the same public key and unlocks its Pro
    features. [docs/entitlement.md](docs/entitlement.md) is that contract.
 5. An entitlement lasts 30 days. The hub renews it when it is more than 3 days old, at its start
@@ -78,12 +128,16 @@ raven-suite.exe --search           open the hub with the search box ready
 raven-suite.exe --hidden           start in the notification area (what start-with-Windows runs)
 ```
 
-A second start hands its command line to the hub that is already running.
+A second start hands its command line to the hub that is already running. On Linux the program
+is the AppImage (`./RavenSuite-linux-x86_64.AppImage --search`); on macOS, the program in
+`Raven Suite.app/Contents/MacOS`.
 
 ## Developing
 
-Needs Node.js, Rust (`rustup`, MSVC toolchain) and the Visual Studio Build Tools (C++
-workload). The WebView2 runtime is part of Windows 11.
+Needs Node.js and Rust (`rustup`), and on Windows the MSVC toolchain and the Visual Studio Build
+Tools (C++ workload); the WebView2 runtime is part of Windows 11. On macOS, Xcode's command line
+tools. On Linux (Ubuntu 22.04 or newer), `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev
+librsvg2-dev libxdo-dev libssl-dev`.
 
 ```sh
 npm install
@@ -93,6 +147,10 @@ npm test                   # interface tests (Node's test runner)
 cd src-tauri && cargo test # core tests
 npm run tauri build        # release build and per-user installer (src-tauri/target/release/bundle)
 ```
+
+`npm run tauri build` makes this system's bundle: the installer on Windows, the app and the `.dmg`
+on macOS (`--target universal-apple-darwin` for both kinds of Mac), the AppImage on Linux
+(with `LINUXDEPLOY_EXCLUDED_LIBRARIES="libwayland-*" NO_STRIP=true`, as CI builds it).
 
 To keep Cargo's build folder out of a synced folder such as OneDrive, point `build.target-dir`
 elsewhere in a local `.cargo/config.toml` (ignored by git).
@@ -106,6 +164,8 @@ catalog's apps and acts out installs, launches and updates. Release builds leave
 - `?scene=` picks the state: `fresh` (nothing installed), `home` (the default: Project running,
   Read with an update), `idle`, `installing`, `hub-update`.
 - `?open=` picks the page: an app's id, `pro`, `settings`, or `search`.
+- `?platform=macos` or `?platform=linux` acts out the hub on that system (`&wayland`, `&notray`
+  for a Linux desktop without search keys or tray icons).
 
 ### The look, and the website
 
@@ -130,8 +190,13 @@ cargo test --test end_to_end -- --ignored --test-threads=1
   (the sibling repositories' `dist` folders, or `RAVEN_E2E_PROJECT_EXE` / `RAVEN_E2E_READ_EXE`)
   into a scratch folder, start it, find it and its window, and close it. Their windows appear
   for a few seconds.
-- `releases_are_published` checks that every available app has a release with its program and
-  a checksum in `ryukinouu/raven-suite-releases`, and downloads one. Run it after publishing.
+- `releases_are_published` checks that every app available on this system has a release with
+  its program for this system and a checksum in `ryukinouu/raven-suite-releases`, and downloads
+  one. Run it after publishing.
+
+The first two are for Windows. `tests/old_hubs.rs`, which `cargo test` runs, reads the catalog
+with hub 0.3.1's code (kept in `tests/compat/`) and checks that a catalog with programs for macOS
+and Linux reads there as it did without them.
 
 ### Trying installs without publishing
 
@@ -148,8 +213,9 @@ npm run tauri dev
 Release builds ignore `RAVEN_SUITE_GITHUB_API`. `RAVEN_SUITE_HOME` keeps everything the hub
 writes in one folder instead of `%LOCALAPPDATA%\Raven Suite` and `%APPDATA%\Raven Suite`; the
 Start-menu shortcuts then go to `<home>\start-menu` and the start-with-Windows entry to
-`HKCU\Software\Raven Suite (test)\Run`. Without it, development builds save the settings but leave
-the real Start menu and start-up list alone.
+`HKCU\Software\Raven Suite (test)\Run` (on macOS and Linux, to `<home>/start-menu/applications`
+and `<home>/autostart`). Without it, development builds save the settings but leave the real
+Start menu and start-up list alone.
 
 ### Trying Pro without a purchase
 
@@ -187,9 +253,11 @@ be tried end to end with two debug installers (`npx tauri build --debug --bundle
    git tag -a v0.2.0 -m "What changed, in a sentence or a list"
    git push origin v0.2.0
    ```
-3. GitHub Actions tests it, builds the installer, signs the update and publishes the release with
-   `RavenSuite-Setup.exe` and `latest.json`. Installed hubs see the update within six hours, or
-   at their next start.
+3. GitHub Actions tests it on Windows, macOS and Linux, builds the hub for each, signs the
+   updates and publishes one release with `RavenSuite-Setup.exe`, `RavenSuite-macos.dmg`,
+   `RavenSuite-macos.app.tar.gz` (the Mac update), `RavenSuite-linux-x86_64.AppImage` and
+   `latest.json`, which names the update for each system. Installed hubs see the update within
+   six hours, or at their next start.
 
 The update signing key is the repository secret `TAURI_SIGNING_PRIVATE_KEY` (and
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if it has one). Its public half is in `tauri.conf.json`.
@@ -216,10 +284,12 @@ docs/               the catalog format; the Pro entitlement the apps read
 src/                interface (Svelte 5, TypeScript); theme.css is the look, shared with the website
 website/            the page that presents Raven Suite and Pro
 src-tauri/src/      core (Rust): catalog, releases, installer, processes, hub state, tray,
-                    search keys, Start menu, start-up, settings, Pro, Win32 calls
-src-tauri/tests/    end-to-end tests with the real apps
+                    search keys, Start menu, start-up, settings, Pro, Win32 calls; platform.rs
+                    for what differs on macOS and Linux
+src-tauri/tests/    end-to-end tests with the real apps; old_hubs.rs, the catalog as 0.3.1 reads it
 licence-service/    the Cloudflare Worker that checks licence keys and signs entitlements
 tools/              fake-releases.mjs and fake-licence.mjs for trying installs and Pro locally;
                     latest-json.mjs for releases; site-theme.mjs and site-shots.mjs for the website
-.github/workflows/  tests on every push; a v* tag builds and publishes a release; the website
+.github/workflows/  tests on every push (Windows, macOS, Linux); a v* tag builds and publishes a
+                    release for the three; the website
 ```

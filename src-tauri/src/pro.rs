@@ -1,7 +1,7 @@
 //! Raven Suite Pro on this PC: switching it on with a licence key, keeping the entitlement the
 //! apps read, renewing it, and saying how things stand.
 //!
-//! Two files in `%APPDATA%\Raven Suite`:
+//! Two files in the hub's settings folder (`%APPDATA%\Raven Suite` on Windows; paths.rs):
 //! - `entitlement.json`: the signed entitlement (entitlement.rs, docs/entitlement.md). The apps
 //!   read it; the hub replaces it at every renewal.
 //! - `licence.json`: the licence key, which the hub needs to renew. The apps never read it.
@@ -19,6 +19,7 @@ use serde_json::Value;
 
 use crate::entitlement::{self, Entitlement, Refusal, Sealed, Standing};
 use crate::fsutil;
+use crate::platform::Os;
 
 /// Where the licence service is: licence-service/, deployed on Cloudflare. A test keeps Pro from
 /// being opened (`available` in src/lib/pro.ts) while this is a placeholder (a name under
@@ -76,9 +77,9 @@ pub enum ProError {
     Unverified,
     #[error("This version of Raven Suite cannot read the licence service's answer. Update Raven Suite and try again.")]
     Outdated,
-    #[error("This PC's date and time look wrong, so Pro could not be switched on. Set them in Windows and try again.")]
+    #[error("This PC's date and time look wrong, so Pro could not be switched on. Set them in {} and try again.", Os::current().settings_place())]
     Clock,
-    #[error("Windows did not give this PC's ID, which Pro is tied to.")]
+    #[error("{} did not give this PC's ID, which Pro is tied to.", Os::current().name())]
     NoDevice,
     #[error("Could not save Pro on this PC: {0}")]
     Save(String),
@@ -427,7 +428,7 @@ fn key_hint(key: &str) -> Option<String> {
 }
 
 /// Writes a file atomically, trying for a second: Windows does not let a file be replaced at
-/// the moment another program (an app checking for Pro) has it open.
+/// the moment another program (an app checking for Pro) has it open. (macOS and Linux do.)
 async fn write_patiently(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut tries = 0;
     loop {

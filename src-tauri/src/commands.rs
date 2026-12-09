@@ -2,10 +2,10 @@
 
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
-use tauri_plugin_opener::OpenerExt;
 
 use crate::desktop::{self, Desktop, SettingsView, UiRequest};
 use crate::hub::{Hub, LaunchOutcome, Snapshot};
+use crate::platform::Os;
 use crate::settings::Settings;
 
 #[tauri::command]
@@ -32,11 +32,14 @@ pub async fn install_app(app: AppHandle, hub: State<'_, Hub>, id: String) -> Res
 #[tauri::command]
 pub async fn locate_app(app: AppHandle, hub: State<'_, Hub>, id: String) -> Result<bool, String> {
     let entry = hub.app(&id)?;
-    let mut dialog = app
-        .dialog()
-        .file()
-        .set_title(format!("Where is {}?", entry.product))
-        .add_filter("Programs", &["exe"]);
+    let mut dialog = app.dialog().file().set_title(format!("Where is {}?", entry.product));
+    // Programs have no extension of their own on Linux (an AppImage has .AppImage, a one-file
+    // program none), so any file is offered there.
+    match Os::current() {
+        Os::Windows => dialog = dialog.add_filter("Programs", &["exe"]),
+        Os::Macos => dialog = dialog.add_filter("Apps", &["app"]),
+        Os::Linux => {}
+    }
     if let Some(window) = app.get_webview_window("main") {
         dialog = dialog.set_parent(&window);
     }
@@ -84,8 +87,8 @@ pub fn open_releases(app: AppHandle, hub: State<'_, Hub>, id: String) -> Result<
 }
 
 #[tauri::command]
-pub fn get_settings(desktop: State<'_, Desktop>) -> SettingsView {
-    desktop.view()
+pub fn get_settings(app: AppHandle, desktop: State<'_, Desktop>) -> SettingsView {
+    desktop.view(&app)
 }
 
 #[tauri::command]
@@ -110,9 +113,7 @@ pub fn open_website(app: AppHandle, page: String) -> Result<(), String> {
         "source" => SOURCE.to_string(),
         _ => return Err("Raven Suite does not know that page.".into()),
     };
-    app.opener()
-        .open_url(url, None::<&str>)
-        .map_err(|e| format!("Could not open the browser: {e}"))
+    desktop::open_url(&app, &url).map_err(|e| format!("Could not open the browser: {e}"))
 }
 
 /// Switches Raven Suite Pro on for this PC with a licence key: the licence service checks the

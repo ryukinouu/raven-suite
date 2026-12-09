@@ -1,6 +1,8 @@
 // The shapes the Rust core sends (src-tauri/src/hub.rs, pro.rs). Keep the two in step.
 
 export type Status = 'available' | 'coming-soon' | 'unknown'
+/** The system the hub runs on (src-tauri/src/platform.rs). */
+export type Platform = 'windows' | 'macos' | 'linux'
 export type InstallState = 'not-installed' | 'installed' | 'missing'
 
 export interface ActionView {
@@ -61,6 +63,9 @@ export interface AppView {
   running: boolean
   busy: boolean
   needsHub: string | null
+  /** The system's name ("Linux", "macOS") when the app is released but has no program for this
+   *  system yet: it comes here later, and cannot be installed until then. */
+  notYetOn: string | null
 }
 
 /** How Raven Suite Pro stands on this PC (src-tauri/src/pro.rs).
@@ -91,6 +96,7 @@ export interface Snapshot {
   catalog: { source: 'bundled' | 'cached' | 'online'; revision: number }
   apps: AppView[]
   pro: ProView
+  platform: Platform
 }
 
 export type LaunchOutcome =
@@ -102,9 +108,11 @@ export type LaunchOutcome =
 /** The hub's own settings (src-tauri/src/settings.rs). */
 export interface Settings {
   keepInTray: boolean
+  /** Start when the user signs in: to Windows, or on macOS and Linux at login. */
   startWithWindows: boolean
-  /** e.g. `Ctrl+Alt+Space`; the Windows key is `Super`. Null: no shortcut. */
+  /** e.g. `Ctrl+Alt+Space`; the Windows key (Command on a Mac) is `Super`. Null: no shortcut. */
   searchShortcut: string | null
+  /** Shortcuts to the installed apps in the Start menu (Linux: the app menu). */
   startMenu: boolean
 }
 
@@ -113,6 +121,14 @@ export interface SettingsView extends Settings {
   shortcutError: string | null
   /** False in a development build, which leaves the Start menu and the start-up list alone. */
   systemIntegration: boolean
+  platform: Platform
+  /** Whether the hub's icon is in the notification area (macOS: the menu bar). False on a Linux
+   *  desktop that shows no tray icons: closing the window then quits the hub. */
+  tray: boolean
+  /** Why search keys cannot work on this desktop at all (Wayland), if they cannot. */
+  searchKeysUnavailable: string | null
+  /** The command that opens the hub with search ready, for the desktop's own shortcuts. */
+  searchCommand: string | null
 }
 
 /** Something asked of the window from outside it (src-tauri/src/desktop.rs). */

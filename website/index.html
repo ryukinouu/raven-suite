@@ -6,14 +6,14 @@
     <title>Raven Suite: one home for your PSP apps</title>
     <meta
       name="description"
-      content="Raven Suite is a free hub for Windows that installs, updates and starts apps for the PSP: show its screen on your PC, read stories on it offline, play its multiplayer games online, manage its files. Raven Suite Pro is how you support the project: one payment, with upscaling, frame generation and catalogs as thanks."
+      content="Raven Suite is a free hub for Windows, macOS and Linux that installs, updates and starts apps for the PSP: show its screen on your PC, read stories on it offline, play its multiplayer games online, manage its files. Raven Suite Pro is how you support the project: one payment, with upscaling, frame generation and catalogs as thanks."
     />
     <meta name="theme-color" content="#07080c" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Raven Suite: one home for your PSP apps" />
     <meta
       property="og:description"
-      content="A free hub for Windows that installs, updates and starts apps for the PSP."
+      content="A free hub for Windows, macOS and Linux that installs, updates and starts apps for the PSP."
     />
     <meta property="og:url" content="https://raven-suite.com/" />
     <meta property="og:image" content="https://raven-suite.com/assets/hub-home.png" />
@@ -71,7 +71,7 @@
           <a href="#pro">Pro</a>
           <a href="#questions">Questions</a>
         </nav>
-        <a class="btn btn-ghost btn-s" href="https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe">
+        <a class="btn btn-ghost btn-s" href="#download">
           <svg class="icon"><use href="#i-download" /></svg>Download
         </a>
       </div>
@@ -80,19 +80,22 @@
     <main id="top">
       <section class="hero">
         <div class="wrap">
-          <p class="pill">Free for Windows</p>
+          <p class="pill">Free for Windows, macOS and Linux</p>
           <h1>One home for your <span class="sheen-text">PSP apps</span></h1>
           <p class="lead">
-            Raven Suite installs, updates and starts Windows apps for the PSP. Show its screen on your PC. Read stories
+            Raven Suite installs, updates and starts apps for the PSP. Show its screen on your PC. Read stories
             on it offline. Play its multiplayer games with friends online. One window keeps them together.
           </p>
           <div class="cta">
-            <a class="btn btn-sheen btn-l" href="https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe">
-              <svg class="icon"><use href="#i-download" /></svg>Download for Windows
+            <a class="btn btn-sheen btn-l" href="https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe" data-download>
+              <svg class="icon"><use href="#i-download" /></svg><span>Download for Windows</span>
             </a>
             <a class="btn btn-ghost btn-l" href="#pro">Support the project</a>
           </div>
-          <p class="fine">Free. Windows 10 and 11, 64-bit. Installs without administrator rights.</p>
+          <p class="fine" data-download-fine>
+            Free. Windows 10 and 11, 64-bit. Installs without administrator rights. Also for
+            <a href="#download">macOS and Linux</a>.
+          </p>
 
           <figure class="window hero-shot">
             <div class="titlebar" aria-hidden="true">
@@ -126,7 +129,7 @@
               </div>
               <div class="app-body">
                 <h3>Project</h3>
-                <p class="product">PSP-Projector</p>
+                <p class="product">PSP-Projector <span class="systems" data-systems="windows">· Windows</span></p>
                 <p class="tagline">Your PSP's screen and sound in a window on your PC, over the USB cable.</p>
                 <ul class="ticks">
                   <li><svg class="icon"><use href="#i-check" /></svg>Made for sharing your game on Discord, or recording it</li>
@@ -144,7 +147,7 @@
               </div>
               <div class="app-body">
                 <h3>Read</h3>
-                <p class="product">PSP-Journal</p>
+                <p class="product">PSP-Journal <span class="systems" data-systems="windows">· Windows</span></p>
                 <p class="tagline">Download stories from Archive of Our Own and read them offline on your PSP.</p>
                 <ul class="ticks">
                   <li><svg class="icon"><use href="#i-check" /></svg>Paste story links; it converts them and copies them to the PSP</li>
@@ -163,7 +166,7 @@
               </div>
               <div class="app-body">
                 <h3>Connect</h3>
-                <p class="product">PSP-Connect</p>
+                <p class="product">PSP-Connect <span class="systems" data-systems="windows">· Windows</span></p>
                 <p class="tagline">Play your PSP's multiplayer games with friends over the internet, through the USB cable.</p>
                 <ul class="ticks">
                   <li><svg class="icon"><use href="#i-check" /></svg>One of you hosts and friends join with a code, with no server in between</li>
@@ -185,7 +188,7 @@
               </div>
               <div class="app-body">
                 <h3>Manage</h3>
-                <p class="product">PSP-Manager</p>
+                <p class="product">PSP-Manager <span class="systems" data-systems="windows">· Windows</span></p>
                 <p class="tagline">See what is on your PSP, and add games, saves and plugins by dropping them in.</p>
                 <ul class="ticks">
                   <li><svg class="icon"><use href="#i-check" /></svg>Your games, saves, homebrew and media with their titles and icons</li>
@@ -281,7 +284,10 @@
             <div class="point">
               <span class="point-icon"><svg class="icon"><use href="#i-tray" /></svg></span>
               <h3>Stays out of the way</h3>
-              <p>It waits in the notification area, puts your apps in the Start menu, and can start with Windows. All optional.</p>
+              <p>
+                It waits in the notification area or the menu bar, puts your apps in the Start menu or the app menu, and
+                can start when you sign in. All optional.
+              </p>
             </div>
           </div>
         </div>
@@ -309,8 +315,8 @@
                 <li><svg class="icon"><use href="#i-check" /></svg>Manage: your PSP's games, saves and plugins in one window</li>
                 <li><svg class="icon"><use href="#i-check" /></svg>Every update</li>
               </ul>
-              <a class="btn btn-ghost btn-l" href="https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe">
-                <svg class="icon"><use href="#i-download" /></svg>Download for Windows
+              <a class="btn btn-ghost btn-l" href="#download">
+                <svg class="icon"><use href="#i-download" /></svg>Download
               </a>
             </article>
 
@@ -369,7 +375,8 @@
           <details>
             <summary>What do I need?<svg class="icon"><use href="#i-chevron" /></svg></summary>
             <p>
-              A PC with Windows 10 or 11 (64-bit) and a PSP with custom firmware. Project and Connect also need a USB
+              A PC with Windows 10 or 11 (64-bit), a Mac with macOS 10.15 or later, or a 64-bit PC with Linux, and a
+              PSP with custom firmware. Each app above names the systems it runs on. Project and Connect also need a USB
               cable and ARK-4 on firmware 6.60 or 6.61; they have been tested on a PSP-3000. Connect needs a game with
               ad hoc multiplayer, and a friend who has the same set-up. Read puts stories on the PSP's Memory Stick,
               where its library is. Manage works on the Memory Stick too, with or without custom firmware.
@@ -380,6 +387,31 @@
             <p>
               The installer is not code-signed yet, so Windows SmartScreen may say it does not know it. Choose
               <em>More info</em>, then <em>Run anyway</em>. The hub's source code is public if you would like to look first.
+            </p>
+          </details>
+          <details>
+            <summary>My Mac will not open Raven Suite. What do I do?<svg class="icon"><use href="#i-chevron" /></svg></summary>
+            <p>
+              Raven Suite for macOS is not signed by Apple yet, so the first time, macOS stops it. Drag it to Applications
+              and open it once, then open <em>System Settings</em>, go to <em>Privacy &amp; Security</em>, and choose
+              <em>Open Anyway</em> next to Raven Suite. From then on it opens like any other app.
+            </p>
+          </details>
+          <details>
+            <summary>How do I start the Linux version?<svg class="icon"><use href="#i-chevron" /></svg></summary>
+            <p>
+              It is an AppImage: one file that runs on most distributions, on X11 and Wayland. Make it executable, with
+              <code>chmod +x RavenSuite-linux-x86_64.AppImage</code> or the file's properties, and open it. Raven Suite
+              can then add itself and your apps to the app menu. Its tray icon needs a desktop that shows tray icons
+              (on GNOME, the AppIndicator extension); without one, closing the window quits it.
+            </p>
+          </details>
+          <details>
+            <summary>Have the Mac and Linux versions been tested?<svg class="icon"><use href="#i-chevron" /></svg></summary>
+            <p>
+              Not on real machines yet. They are new: built and checked automatically with every release, but not yet
+              tried on a real Mac or Linux PC. If something does not work, please
+              <a href="https://github.com/ryukinouu/raven-suite/issues">say so</a>: reports are very welcome.
             </p>
           </details>
           <details>
@@ -411,14 +443,41 @@
         </div>
       </section>
 
-      <section class="closing">
+      <section id="download" class="closing">
         <div class="wrap">
           <img src="assets/logo.svg" width="64" height="64" alt="" />
           <h2>Get Raven Suite</h2>
           <p class="section-lead">Free, and a small download.</p>
-          <a class="btn btn-sheen btn-l" href="https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe">
-            <svg class="icon"><use href="#i-download" /></svg>Download for Windows
-          </a>
+          <div class="downloads">
+            <article class="download">
+              <h3>Windows</h3>
+              <p>Windows 10 and 11, 64-bit. Installs without administrator rights.</p>
+              <a class="btn btn-sheen btn-l" href="https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe">
+                <svg class="icon"><use href="#i-download" /></svg>Download for Windows
+              </a>
+            </article>
+            <article class="download">
+              <h3>macOS <span class="pill">New</span></h3>
+              <p>
+                macOS 10.15 or later, on Apple silicon and Intel. Not signed by Apple yet: the first time, choose
+                <em>Open Anyway</em> in <em>System Settings</em>, <em>Privacy &amp; Security</em>.
+              </p>
+              <a class="btn btn-ghost btn-l" href="https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-macos.dmg">
+                <svg class="icon"><use href="#i-download" /></svg>Download for macOS
+              </a>
+            </article>
+            <article class="download">
+              <h3>Linux <span class="pill">New</span></h3>
+              <p>An AppImage for 64-bit PCs, on X11 and Wayland. Make it executable, then open it.</p>
+              <a class="btn btn-ghost btn-l" href="https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-linux-x86_64.AppImage">
+                <svg class="icon"><use href="#i-download" /></svg>Download for Linux
+              </a>
+            </article>
+          </div>
+          <p class="fine">
+            The macOS and Linux versions are new and not yet tried on real machines.
+            <a href="https://github.com/ryukinouu/raven-suite/issues">Reports are welcome.</a>
+          </p>
         </div>
       </section>
     </main>

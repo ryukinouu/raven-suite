@@ -1,7 +1,8 @@
 // How Raven Suite Pro stands on this PC, in words for the Pro page and the apps' pages.
 
 import { formatDate } from './format.ts'
-import type { ProView } from './types.ts'
+import { settingsPlace } from './platform.ts'
+import type { Platform, ProView } from './types.ts'
 
 /** Whether a Pro feature (an id from an app's `pro` list) is unlocked on this PC now. */
 export const unlocked = (pro: ProView, featureId: string): boolean =>
@@ -38,7 +39,7 @@ export interface ProSummary {
 }
 
 /** The Pro page's account of where things stand, and what would put them right. */
-export function proSummary(pro: ProView, locale?: string): ProSummary {
+export function proSummary(pro: ProView, locale?: string, platform: Platform = 'windows'): ProSummary {
   const needsKey = 'Enter your licence key below to switch it on here.'
   switch (pro.status) {
     // Pro is bought once and is the supporter's for good. What runs out after 30 days is only
@@ -77,7 +78,7 @@ export function proSummary(pro: ProView, locale?: string): ProSummary {
       return {
         tone: 'warn',
         title: "This PC's date looks wrong",
-        detail: `Your licence key was last checked on ${day(pro.issued, locale)}, which is later than today by this PC's clock. Set the date and time in Windows, and Pro works again.`,
+        detail: `Your licence key was last checked on ${day(pro.issued, locale)}, which is later than today by this PC's clock. Set the date and time in ${settingsPlace(platform)}, and Pro works again.`,
         retry: pro.hasKey ? 'Try again' : null,
       }
     case 'unreadable':

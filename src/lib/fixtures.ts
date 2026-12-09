@@ -24,6 +24,7 @@ export function appView(over: Partial<AppView> & Pick<AppView, 'id' | 'name'>): 
     running: false,
     busy: false,
     needsHub: null,
+    notYetOn: null,
     ...over,
   }
 }

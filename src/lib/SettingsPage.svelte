@@ -1,9 +1,11 @@
 <script lang="ts">
-  // The hub's settings: search from anywhere, the notification area, Windows start-up and the
-  // Start menu; and what version this is. Every change is saved at once.
+  // The hub's settings: search from anywhere, the notification area (macOS: the menu bar),
+  // starting at sign-in and the Start menu (Linux: the app menu); and what version this is.
+  // Every change is saved at once.
   import { onMount } from 'svelte'
   import * as api from './api.ts'
   import type { Settings, SettingsView, Snapshot } from './types.ts'
+  import { systemName, trayPlace } from './platform.ts'
   import { record, shortcutLabel } from './shortcut.ts'
   import { busy, errorText, toast } from './ui.svelte.ts'
   import * as run from './run.ts'
@@ -16,6 +18,9 @@
   let saving = $state(false)
   let recording = $state(false)
   let hint = $state('')
+
+  const platform = $derived(snapshot.platform)
+  const label = (shortcut: string) => shortcutLabel(shortcut, platform)
 
   const catalogLabel = $derived(
     {
@@ -62,14 +67,14 @@
     e.preventDefault()
     e.stopPropagation()
     if (e.key === 'Escape' && !e.ctrlKey && !e.altKey && !e.metaKey) return stopRecording()
-    const result = record(e)
+    const result = record(e, platform)
     if (result.kind === 'waiting') return
     if (result.kind === 'refused') {
       hint = result.reason
       return
     }
     stopRecording()
-    if (await save({ searchShortcut: result.shortcut })) toast(`${shortcutLabel(result.shortcut)} now opens search.`)
+    if (await save({ searchShortcut: result.shortcut })) toast(`${label(result.shortcut)} now opens search.`)
   }
 </script>
 
@@ -84,6 +89,16 @@
   {:else}
     <h2 class="section-title">Search from anywhere</h2>
     <div class="surface rows">
+      {#if view.searchKeysUnavailable}
+        <div class="row">
+          <span class="row-icon"><Icon name="keyboard" size={17} /></span>
+          <div class="text">
+            <strong>Search keys</strong>
+            <span>{view.searchKeysUnavailable}</span>
+            {#if view.searchCommand}<code class="command selectable">{view.searchCommand}</code>{/if}
+          </div>
+        </div>
+      {:else}
       <div class="row">
         <span class="row-icon"><Icon name="keyboard" size={17} /></span>
         <div class="text">
@@ -97,7 +112,7 @@
             <span class="recording">Press the keys…</span>
             <button class="btn btn-ghost btn-s" onclick={stopRecording}>Cancel</button>
           {:else if view.searchShortcut}
-            <kbd class="keys">{shortcutLabel(view.searchShortcut)}</kbd>
+            <kbd class="keys">{label(view.searchShortcut)}</kbd>
             <button class="btn btn-ghost btn-s" disabled={saving} onclick={startRecording}>Change</button>
             <button class="btn btn-quiet btn-s" disabled={saving} onclick={() => save({ searchShortcut: null })}>Turn off</button>
           {:else}
@@ -106,15 +121,22 @@
           {/if}
         </div>
       </div>
+      {/if}
     </div>
 
-    <h2 class="section-title">Windows</h2>
+    <h2 class="section-title">{systemName(platform)}</h2>
     <div class="surface rows">
       <label class="row toggle">
         <span class="row-icon"><Icon name="tray" size={17} /></span>
         <span class="text">
           <strong>Keep running when the window is closed</strong>
-          <span>Raven Suite stays in the notification area, by the clock. Quit it from its icon's menu.</span>
+          <span>Raven Suite stays in {trayPlace(platform)}. Quit it from its icon's menu.</span>
+          {#if !view.tray}
+            <span class="hint">
+              This desktop shows no tray icons, so closing the window quits Raven Suite. (On GNOME, the AppIndicator
+              extension adds them.)
+            </span>
+          {/if}
         </span>
         <input type="checkbox" role="switch" checked={view.keepInTray} disabled={saving}
           onchange={(e) => save({ keepInTray: e.currentTarget.checked })} />
@@ -123,27 +145,43 @@
       <label class="row toggle">
         <span class="row-icon"><Icon name="power" size={17} /></span>
         <span class="text">
-          <strong>Start when you sign in to Windows</strong>
-          <span>It starts in the notification area, without opening its window.</span>
+          <strong>{platform === 'windows' ? 'Start when you sign in to Windows' : 'Start when you log in'}</strong>
+          <span>
+            {view.tray
+              ? `It starts in ${platform === 'windows' ? 'the notification area' : trayPlace(platform)}, without opening its window.`
+              : 'It starts without opening its window: open it from the app menu.'}
+          </span>
         </span>
         <input type="checkbox" role="switch" checked={view.startWithWindows} disabled={saving}
           onchange={(e) => save({ startWithWindows: e.currentTarget.checked })} />
         <span class="switch" aria-hidden="true"></span>
       </label>
-      <label class="row toggle">
-        <span class="row-icon"><Icon name="grid" size={17} /></span>
-        <span class="text">
-          <strong>Add installed apps to the Start menu</strong>
-          <span>They appear in Start under Raven Suite with their own names, and start through Raven Suite.</span>
-        </span>
-        <input type="checkbox" role="switch" checked={view.startMenu} disabled={saving}
-          onchange={(e) => save({ startMenu: e.currentTarget.checked })} />
-        <span class="switch" aria-hidden="true"></span>
-      </label>
+      {#if platform !== 'macos'}
+        <label class="row toggle">
+          <span class="row-icon"><Icon name="grid" size={17} /></span>
+          <span class="text">
+            {#if platform === 'windows'}
+              <strong>Add installed apps to the Start menu</strong>
+              <span>They appear in Start under Raven Suite with their own names, and start through Raven Suite.</span>
+            {:else}
+              <strong>Add installed apps to the app menu</strong>
+              <span>
+                They appear in your desktop's app menu with their own names, and start through Raven Suite. Raven Suite
+                is added there too.
+              </span>
+            {/if}
+          </span>
+          <input type="checkbox" role="switch" checked={view.startMenu} disabled={saving}
+            onchange={(e) => save({ startMenu: e.currentTarget.checked })} />
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+      {/if}
     </div>
     {#if !view.systemIntegration}
       <p class="note">
-        This is a development build: it saves these choices but leaves the Start menu and the start-up list alone.
+        {platform === 'windows'
+          ? 'This is a development build: it saves these choices but leaves the Start menu and the start-up list alone.'
+          : 'This is a development build: it saves these choices but leaves the app menu and starting at login alone.'}
       </p>
     {/if}
   {/if}
@@ -230,6 +268,17 @@
   .text .error {
     margin-top: 4px;
     color: var(--danger);
+  }
+  .command {
+    align-self: flex-start;
+    margin-top: 6px;
+    padding: 4px 9px;
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    background: rgb(255 255 255 / 0.03);
+    color: var(--text-2);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
   }
   .controls {
     display: flex;

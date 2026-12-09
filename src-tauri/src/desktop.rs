@@ -1,6 +1,12 @@
 //! The hub's place on the desktop: its window, the notification-area icon, the search shortcut,
-//! the Start-menu shortcuts, starting with Windows, and requests for the window that come from
-//! outside it (a shortcut, the tray menu, a second start of the hub, a `ravensuite://` link).
+//! the Start-menu shortcuts (Linux: app-menu entries), starting at sign-in, and requests for the
+//! window that come from outside it (a shortcut, the tray menu, a second start of the hub, a
+//! `ravensuite://` link).
+//!
+//! On Linux some of these depend on the desktop. Wayland lets no program grab keys for the whole
+//! desktop, so the search shortcut is not offered there (the desktop's own keyboard settings can
+//! run `raven-suite --search` instead). The tray icon needs a desktop that shows them (GNOME
+//! needs an extension); without one, closing the window quits the hub instead of hiding it.
 //!
 //! Requests for the window are queued and announced with a `ui-request` event; the window takes
 //! the queue when it starts and on every event, so a request made before it has loaded (a
@@ -16,6 +22,7 @@ use tauri_plugin_global_shortcut::GlobalShortcutExt;
 use crate::catalog::Status;
 use crate::cli::Args;
 use crate::hub::{Hub, InstallState, LaunchOutcome, Snapshot};
+use crate::platform::{self, Os};
 use crate::settings::{self, Settings};
 use crate::{autostart, paths, startmenu, tray};
 
@@ -44,14 +51,25 @@ pub struct SettingsView {
     pub shortcut_error: Option<String>,
     /// False in a development build, which leaves the Start menu and the start-up list alone.
     pub system_integration: bool,
+    /// The system the hub runs on, for the page's words (Start menu, menu bar, app menu).
+    pub platform: Os,
+    /// Whether the hub's icon is shown in the notification area (the menu bar on macOS). False
+    /// on a Linux desktop that shows no tray icons: closing the window then quits the hub.
+    pub tray: bool,
+    /// Why search keys cannot work here at all (a Wayland desktop), if they cannot; the
+    /// desktop's own keyboard settings can run `search_command` instead.
+    pub search_keys_unavailable: Option<String>,
+    /// The command that opens the hub with search ready.
+    pub search_command: Option<String>,
 }
 
 pub struct Desktop {
     settings: Mutex<Settings>,
     shortcut_error: Mutex<Option<String>>,
     requests: Mutex<Vec<UiRequest>>,
-    /// The Start-menu shortcuts last made, to skip work when nothing changed.
-    start_menu: Mutex<Option<Vec<startmenu::Wanted>>>,
+    /// The Start-menu shortcuts last made (and whether the setting was on), to skip work when
+    /// nothing changed.
+    start_menu: Mutex<Option<(bool, Vec<startmenu::Wanted>)>>,
 }
 
 /// Whether this copy of the hub may change the Start menu and the start-up list. A development
@@ -61,9 +79,54 @@ pub fn system_integration() -> bool {
     cfg!(not(debug_assertions)) || paths::is_overridden()
 }
 
-/// Shows "Win" for the Windows key, which the shortcut parser calls "Super".
+/// Names the keys as this system does: the parser's "Super" is the Windows key on Windows and
+/// Command on a Mac, where Alt is Option.
 pub fn shortcut_label(shortcut: &str) -> String {
-    shortcut.split('+').map(|p| if p == "Super" { "Win" } else { p }).collect::<Vec<_>>().join("+")
+    shortcut_label_for(Os::current(), shortcut)
+}
+
+pub fn shortcut_label_for(os: Os, shortcut: &str) -> String {
+    let name = |part: &str| -> String {
+        match (os, part) {
+            (Os::Windows, "Super") => "Win".into(),
+            (Os::Macos, "Super") => "Cmd".into(),
+            (Os::Macos, "Alt") => "Option".into(),
+            _ => part.into(),
+        }
+    };
+    shortcut.split('+').map(name).collect::<Vec<_>>().join("+")
+}
+
+/// Why search keys cannot work on this desktop, if they cannot.
+pub fn search_keys_unavailable() -> Option<String> {
+    platform::is_wayland().then(|| {
+        "Wayland desktops do not let programs set keys for the whole desktop. Add a shortcut in your desktop's keyboard settings that runs the command below.".to_string()
+    })
+}
+
+/// Whether the hub's tray icon is on screen: always on Windows and macOS; on Linux when it was
+/// made and the desktop shows tray icons (a StatusNotifier host, which KDE and most panels
+/// have, and GNOME with its AppIndicator extension).
+pub fn tray_shown(app: &AppHandle) -> bool {
+    if Os::current() != Os::Linux {
+        return true;
+    }
+    app.tray_by_id(tray::ID).is_some() && status_notifier_host()
+}
+
+#[cfg(target_os = "linux")]
+pub fn status_notifier_host() -> bool {
+    let ask = || -> zbus::Result<bool> {
+        let bus = zbus::blocking::Connection::session()?;
+        let proxy = zbus::blocking::fdo::DBusProxy::new(&bus)?;
+        Ok(proxy.name_has_owner("org.kde.StatusNotifierWatcher".try_into()?)?)
+    };
+    ask().unwrap_or(false)
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn status_notifier_host() -> bool {
+    true
 }
 
 impl Desktop {
@@ -80,11 +143,17 @@ impl Desktop {
         self.settings.lock().unwrap().clone()
     }
 
-    pub fn view(&self) -> SettingsView {
+    pub fn view(&self, app: &AppHandle) -> SettingsView {
+        let unavailable = search_keys_unavailable();
         SettingsView {
             settings: self.settings(),
-            shortcut_error: self.shortcut_error.lock().unwrap().clone(),
+            shortcut_error: if unavailable.is_some() { None } else { self.shortcut_error.lock().unwrap().clone() },
             system_integration: system_integration(),
+            platform: Os::current(),
+            tray: tray_shown(app),
+            search_command: platform::hub_program()
+                .map(|hub| format!("{} --search", crate::desktop_entry::exec_arg(&hub.to_string_lossy()))),
+            search_keys_unavailable: unavailable,
         }
     }
 
@@ -110,9 +179,11 @@ pub fn request(app: &AppHandle, request: UiRequest) {
     let _ = app.emit(EVENT_UI_REQUEST, ());
 }
 
-/// Closing the window keeps the hub in the notification area, if the user wants that.
+/// Closing the window keeps the hub in the notification area, if the user wants that and the
+/// icon is there to bring it back with.
 pub fn on_close_requested(window: &Window, api: &tauri::CloseRequestApi) {
-    let keep = window.app_handle().try_state::<Desktop>().is_some_and(|d| d.settings().keep_in_tray);
+    let app = window.app_handle();
+    let keep = app.try_state::<Desktop>().is_some_and(|d| d.settings().keep_in_tray) && tray_shown(app);
     if keep {
         api.prevent_close();
         let _ = window.hide();
@@ -151,8 +222,9 @@ pub fn handle_args(app: &AppHandle, args: &Args) {
     }
 }
 
-/// Links that Windows handed to the hub (`ravensuite://…`; the installer registers the
-/// scheme). Any of them shows the window; an activation link also opens the Pro page.
+/// Links the system handed to the hub (`ravensuite://…`: on Windows the installer registers the
+/// scheme, on macOS the app's Info.plist, on Linux `register_link_handler`). Any of them shows
+/// the window; an activation link also opens the Pro page.
 pub fn open_links(app: &AppHandle, urls: &[tauri::Url]) {
     if urls.is_empty() {
         return;
@@ -163,13 +235,46 @@ pub fn open_links(app: &AppHandle, urls: &[tauri::Url]) {
     }
 }
 
+/// Opens a folder in the file manager. On Linux through `xdg-open` with a clean environment
+/// (`platform::open_on_desktop`).
+pub fn open_path(app: &AppHandle, path: &std::path::Path) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    {
+        let _ = app;
+        platform::open_on_desktop(&path.to_string_lossy())
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        use tauri_plugin_opener::OpenerExt;
+        app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+    }
+}
+
+/// Opens a web address in the browser, as `open_path` does a folder.
+pub fn open_url(app: &AppHandle, url: &str) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    {
+        let _ = app;
+        platform::open_on_desktop(url)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        use tauri_plugin_opener::OpenerExt;
+        app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+    }
+}
+
 // ---- search shortcut --------------------------------------------------------------------------
 
-/// Registers `shortcut` (and nothing else) with Windows.
+/// Registers `shortcut` (and nothing else) with the system. Not on Wayland, which does not
+/// allow it (see `search_keys_unavailable`): the setting is kept for an X11 session.
 fn register_shortcut(app: &AppHandle, shortcut: Option<&str>) -> Result<(), String> {
     let manager = app.global_shortcut();
     let _ = manager.unregister_all();
     let Some(text) = shortcut else { return Ok(()) };
+    if search_keys_unavailable().is_some() {
+        return settings::check_shortcut(text);
+    }
     settings::check_shortcut(text)?;
     manager.register(text).map_err(|_| {
         format!("{} is already in use by another program. Choose another.", shortcut_label(text))
@@ -182,36 +287,95 @@ fn wanted_shortcuts(snapshot: &Snapshot) -> Vec<startmenu::Wanted> {
     snapshot
         .apps
         .iter()
-        .filter(|a| a.status == Status::Available && matches!(a.install_state, InstallState::Installed))
+        .filter(|a| a.status == Status::Available && a.not_yet_on.is_none())
+        .filter(|a| matches!(a.install_state, InstallState::Installed))
         .filter_map(|a| {
             Some(startmenu::Wanted {
                 id: a.id.clone(),
                 product: a.product.clone(),
                 description: a.tagline.clone(),
                 icon: PathBuf::from(&a.installed.as_ref()?.path),
+                accent: a.accent.clone(),
+                glyph: a.glyph.clone(),
             })
         })
         .collect()
 }
 
+/// The hub's own icon, for its app-menu entry on Linux (where no installer makes one).
+#[cfg(target_os = "linux")]
+const HUB_ICON: &[u8] = include_bytes!("../icons/128x128@2x.png");
+
 fn sync_start_menu(app: &AppHandle, snapshot: &Snapshot) {
     let Some(desktop) = app.try_state::<Desktop>() else { return };
-    if !system_integration() {
+    if !system_integration() || Os::current() == Os::Macos {
         return;
     }
-    let wanted = if desktop.settings().start_menu { wanted_shortcuts(snapshot) } else { Vec::new() };
+    let on = desktop.settings().start_menu;
+    let wanted = if on { wanted_shortcuts(snapshot) } else { Vec::new() };
     {
         let mut last = desktop.start_menu.lock().unwrap();
-        if last.as_ref() == Some(&wanted) {
+        if last.as_ref() == Some(&(on, wanted.clone())) {
             return;
         }
-        *last = Some(wanted.clone());
+        *last = Some((on, wanted.clone()));
     }
-    let Ok(hub) = std::env::current_exe() else { return };
+    let Some(hub) = platform::hub_program() else { return };
     // COM and file work, away from the caller (often the UI thread).
     std::thread::spawn(move || {
-        if let Err(e) = startmenu::sync(&paths::start_menu_dir(), &hub, &wanted) {
+        #[cfg(windows)]
+        let result = {
+            let _ = on;
+            startmenu::sync(&paths::start_menu_dir(), &hub, &wanted)
+        };
+        #[cfg(target_os = "linux")]
+        let result = startmenu::sync_desktop_entries(
+            &paths::start_menu_dir(),
+            &paths::local_dir().join("icons"),
+            &hub,
+            &wanted,
+            on.then_some(HUB_ICON),
+        );
+        #[cfg(target_os = "macos")]
+        let result: Result<(), String> = {
+            let _ = (on, hub, wanted);
+            Ok(())
+        };
+        if let Err(e) = result {
             eprintln!("Start menu: {e}");
+        }
+    });
+}
+
+/// Makes this copy of the hub the handler of `ravensuite://` links on Linux, at every start of
+/// a release build, so that the handler follows the AppImage if it moves: a hidden desktop
+/// entry, `raven-suite-handler.desktop`, made the default for the scheme with `xdg-mime`. (The
+/// deep-link plugin can do the same, but runs those tools with the AppImage's libraries.)
+#[cfg(target_os = "linux")]
+fn register_link_handler() {
+    if cfg!(debug_assertions) || paths::is_overridden() {
+        return;
+    }
+    let Some(hub) = platform::hub_program() else { return };
+    std::thread::spawn(move || {
+        let folder = paths::start_menu_dir();
+        let entry = startmenu::link_handler_entry(&hub);
+        let path = folder.join(startmenu::LINK_HANDLER);
+        if std::fs::read_to_string(&path).ok().as_deref() != Some(entry.as_str()) {
+            if let Err(e) = crate::fsutil::write_atomic(&path, entry.as_bytes()) {
+                eprintln!("ravensuite:// links: {e}");
+                return;
+            }
+        }
+        let run = |program: &str, args: &[&str]| {
+            let mut command = std::process::Command::new(program);
+            command.args(args).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+            platform::clean_command(&mut command);
+            command.status().is_ok_and(|s| s.success())
+        };
+        run("update-desktop-database", &[&folder.to_string_lossy()]);
+        if !run("xdg-mime", &["default", startmenu::LINK_HANDLER, "x-scheme-handler/ravensuite"]) {
+            eprintln!("ravensuite:// links: xdg-mime could not make Raven Suite their handler");
         }
     });
 }
@@ -235,9 +399,13 @@ pub fn startup(app: &AppHandle, args: &Args) -> tauri::Result<()> {
             eprintln!("{e}");
         }
     }
+    #[cfg(target_os = "linux")]
+    register_link_handler();
     let snapshot = app.state::<Hub>().snapshot();
     tray::create(app, &snapshot)?;
     sync_start_menu(app, &snapshot);
+    // Started hidden with no tray icon to show the window again (a Linux desktop without one):
+    // the hub stays in the background, and starting it again from the app menu shows it.
     handle_args(app, args);
     Ok(())
 }
@@ -268,7 +436,7 @@ pub fn update_settings(app: &AppHandle, new: Settings) -> Result<SettingsView, S
     if new.start_menu != old.start_menu {
         sync_start_menu(app, &app.state::<Hub>().snapshot());
     }
-    Ok(desktop.view())
+    Ok(desktop.view(app))
 }
 
 #[cfg(test)]
@@ -279,9 +447,11 @@ mod tests {
     use crate::installer::Source;
 
     #[test]
-    fn labels_the_windows_key() {
-        assert_eq!(shortcut_label("Ctrl+Alt+Space"), "Ctrl+Alt+Space");
-        assert_eq!(shortcut_label("Super+Shift+R"), "Win+Shift+R");
+    fn labels_the_keys_as_each_system_does() {
+        assert_eq!(shortcut_label_for(Os::Windows, "Ctrl+Alt+Space"), "Ctrl+Alt+Space");
+        assert_eq!(shortcut_label_for(Os::Windows, "Super+Shift+R"), "Win+Shift+R");
+        assert_eq!(shortcut_label_for(Os::Macos, "Super+Alt+R"), "Cmd+Option+R");
+        assert_eq!(shortcut_label_for(Os::Linux, "Super+Alt+R"), "Super+Alt+R");
     }
 
     #[test]
@@ -303,12 +473,15 @@ mod tests {
         };
         let mut soon = installed("connect", "Connect", r"C:\c.exe");
         soon.status = Status::ComingSoon;
+        let mut elsewhere = installed("later", "Later", r"C:\l.exe");
+        elsewhere.not_yet_on = Some("Linux".into());
         let mut missing = installed("gone", "Gone", r"C:\g.exe");
         missing.install_state = InstallState::Missing;
         let wanted = wanted_shortcuts(&snapshot(vec![
             installed("project", "Project", r"C:\p.exe"),
             app_view("read", "Read"),
             soon,
+            elsewhere,
             missing,
         ]));
         assert_eq!(
@@ -318,6 +491,8 @@ mod tests {
                 product: "Project product".into(),
                 description: "Project tagline".into(),
                 icon: PathBuf::from(r"C:\p.exe"),
+                accent: None,
+                glyph: None,
             }]
         );
     }

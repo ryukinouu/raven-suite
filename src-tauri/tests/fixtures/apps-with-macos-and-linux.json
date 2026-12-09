@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "revision": 9,
+  "resources": {
+    "psp-usb-link": "the PSP's USB connection"
+  },
+  "apps": [
+    {
+      "id": "project",
+      "name": "Project",
+      "product": "PSP-Projector",
+      "tagline": "Your PSP's screen and sound in a window on your PC, over the USB cable.",
+      "keywords": ["projector", "stream", "screen", "capture", "record", "discord", "share", "usb", "video", "audio"],
+      "status": "available",
+      "accent": "#38bdf8",
+      "glyph": "cast",
+      "release": {
+        "repo": "ryukinouu/raven-suite-releases",
+        "pick": { "prefix": "project-" },
+        "asset": "PSP-Projector.exe"
+      },
+      "instances": "app",
+      "window": { "class": "PSP-Projector.Window", "title": "PSP-Projector" },
+      "uses": ["psp-usb-link"],
+      "actions": [
+        { "id": "demo", "label": "Start with a test picture (demo mode)", "args": ["--demo"], "needs": "not-running" },
+        { "id": "log", "label": "Start with a log file", "args": ["--log"], "needs": "not-running" },
+        { "id": "screenshots", "label": "Open screenshots folder", "open": "{Pictures}\\PSP-Projector" },
+        { "id": "data", "label": "Open settings and log folder", "open": "{AppData}\\PSP-Projector" }
+      ],
+      "pro": [
+        {
+          "id": "project.upscaling",
+          "label": "Upscaling",
+          "description": "A sharper, cleaner picture when the window is bigger than the PSP's 480×272 screen, such as in full screen."
+        },
+        {
+          "id": "project.frame-generation",
+          "label": "Frame generation",
+          "description": "Smoother motion: in-between frames are generated on the PC, so a 30 fps stream can play at 60 fps."
+        }
+      ]
+    },
+    {
+      "id": "read",
+      "name": "Read",
+      "product": "PSP-Journal",
+      "tagline": "Download stories from Archive of Our Own and read them offline on your PSP.",
+      "keywords": ["journal", "ao3", "archive of our own", "fanfic", "fanfiction", "stories", "reader", "books", "download", "catalog", "ebook"],
+      "status": "available",
+      "accent": "#f0716a",
+      "glyph": "book",
+      "release": {
+        "repo": "ryukinouu/raven-suite-releases",
+        "pick": { "prefix": "read-" },
+        "asset": "PSP-Journal.exe",
+        "assets": { "macos": "PSP-Journal-macos.zip", "linux": "PSP-Journal-linux-x86_64" }
+      },
+      "instances": "hub",
+      "window": { "title": "PSP-Journal" },
+      "uses": [],
+      "actions": [
+        { "id": "data", "label": "Open settings folder", "open": "{AppData}\\PSP-Journal" }
+      ],
+      "pro": [
+        {
+          "id": "read.catalogs",
+          "label": "Catalogs",
+          "description": "Turn an AO3 tag, search or bookmarks link into a list of story summaries to browse and pick from on the PSP."
+        }
+      ]
+    },
+    {
+      "id": "connect",
+      "name": "Connect",
+      "product": "PSP-Connect",
+      "tagline": "Play your PSP's multiplayer games with friends over the internet, through the USB cable.",
+      "keywords": ["multiplayer", "online", "adhoc", "ad-hoc", "friends", "lobby", "play together", "netplay", "usb"],
+      "status": "available",
+      "accent": "#a78bfa",
+      "glyph": "players",
+      "release": {
+        "repo": "ryukinouu/raven-suite-releases",
+        "pick": { "prefix": "connect-" },
+        "asset": "PSP-Connect.exe"
+      },
+      "instances": "app",
+      "window": { "class": "PSP-Connect.Window", "title": "PSP-Connect" },
+      "uses": [],
+      "actions": [
+        { "id": "log", "label": "Open log folder", "open": "{LocalAppData}\\PSP-Connect" }
+      ],
+      "pro": []
+    },
+    {
+      "id": "manage",
+      "name": "Manage",
+      "product": "PSP-Manager",
+      "tagline": "See what is on your PSP, and add games, saves and plugins by dropping them in.",
+      "keywords": ["manager", "files", "file manager", "memory stick", "iso", "cso", "games", "saves", "plugins", "homebrew", "music", "copy", "transfer", "drag", "drop", "zip", "organize"],
+      "status": "available",
+      "accent": "#a3e635",
+      "glyph": "folder",
+      "release": {
+        "repo": "ryukinouu/raven-suite-releases",
+        "pick": { "prefix": "manage-" },
+        "asset": "PSP-Manager.exe",
+        "assets": { "macos": "PSP-Manager-macos.zip", "linux": "PSP-Manager-linux-x86_64.AppImage" }
+      },
+      "instances": "app",
+      "window": { "title": "PSP-Manager" },
+      "uses": [],
+      "actions": [
+        { "id": "data", "label": "Open settings folder", "open": "{AppData}\\PSP-Manager" }
+      ],
+      "pro": []
+    }
+  ]
+}

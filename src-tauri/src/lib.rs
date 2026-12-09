@@ -6,12 +6,14 @@ pub mod catalog;
 pub mod cli;
 mod commands;
 pub mod desktop;
+pub mod desktop_entry;
 pub mod entitlement;
 pub mod frame;
 pub mod fsutil;
 pub mod hub;
 pub mod installer;
 pub mod paths;
+pub mod platform;
 pub mod pro;
 pub mod processes;
 pub mod releases;
@@ -19,6 +21,7 @@ pub mod settings;
 pub mod startmenu;
 pub mod tray;
 pub mod update;
+#[cfg(windows)]
 pub mod win;
 
 use tauri::{Manager, WindowEvent};
@@ -26,8 +29,10 @@ use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_global_shortcut::ShortcutState;
 
 pub fn run() {
+    // Linux: WebKitGTK's switches, before any thread or window exists (platform.rs).
+    platform::prepare_webview();
     let args = cli::parse(std::env::args());
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         // First: a later start of the hub hands its command line to this one and exits. A
         // `ravensuite://` link is such a start, with the link as its one argument; the
         // deep-link plugin picks it out of the command line.
@@ -90,6 +95,13 @@ pub fn run() {
             commands::take_ui_requests,
             commands::install_hub_update,
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .expect("Raven Suite could not start");
+    app.run(|_app, _event| {
+        // macOS: a click on the Dock icon while the window is hidden shows it again.
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { .. } = _event {
+            desktop::show_main(_app);
+        }
+    });
 }

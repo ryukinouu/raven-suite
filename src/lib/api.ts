@@ -34,7 +34,8 @@ export const activatePro = (key: string) => invoke<void>('activate_pro', { key }
 export const renewPro = () => invoke<void>('renew_pro')
 /** Takes Pro off this PC: its entitlement and the licence key are deleted. */
 export const removePro = () => invoke<void>('remove_pro')
-/** Installs the newer hub; on success Raven Suite closes and the installer opens the new one. */
+/** Installs the newer hub; on success Raven Suite closes, and the installer (Windows) or the hub
+ *  itself (macOS, Linux) opens the new one. */
 export const installHubUpdate = () => invoke<void>('install_hub_update')
 export const getSettings = () => invoke<SettingsView>('get_settings')
 export const setSettings = (s: Settings) =>

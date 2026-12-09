@@ -2,7 +2,7 @@
   // An app on the Home page: its artwork, what it is, and its main button. Clicking anywhere
   // else on the card opens the app's page, where everything else is.
   import type { AppView, Progress } from './types.ts'
-  import { formatSize, primaryFor, shortMeta } from './format.ts'
+  import { formatSize, offered, primaryFor, shortMeta } from './format.ts'
   import { go } from './nav.svelte.ts'
   import * as run from './run.ts'
   import AppIcon from './AppIcon.svelte'
@@ -12,7 +12,7 @@
   let { app, progress }: { app: AppView; progress?: Progress } = $props()
 
   const primary = $derived(primaryFor(app))
-  const available = $derived(app.status === 'available')
+  const available = $derived(offered(app))
   const installed = $derived(app.installState === 'installed')
   const pct = $derived(
     progress && progress.total > 0 ? Math.min(100, Math.round((progress.received / progress.total) * 100)) : 0,

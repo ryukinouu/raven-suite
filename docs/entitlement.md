@@ -17,8 +17,15 @@ also what it is when it was installed without the hub.
 
 ## The file
 
-`%APPDATA%\Raven Suite\entitlement.json` (the roaming application data folder,
-`FOLDERID_RoamingAppData`), UTF-8 JSON:
+`entitlement.json` in the folder `Raven Suite` of the user's configuration folder, UTF-8 JSON:
+
+| System | The file |
+|---|---|
+| Windows | `%APPDATA%\Raven Suite\entitlement.json` (the roaming application data folder, `FOLDERID_RoamingAppData`) |
+| macOS | `~/Library/Application Support/Raven Suite/entitlement.json` |
+| Linux | `$XDG_CONFIG_HOME/Raven Suite/entitlement.json`, where `$XDG_CONFIG_HOME` is `~/.config` when it is unset, empty or not an absolute path |
+
+(These are what Rust's `dirs::config_dir()` gives, with `Raven Suite` added.)
 
 ```json
 {
@@ -104,9 +111,20 @@ licence service.
 ## The device ID
 
 The first 16 bytes, as 32 lowercase hex characters, of SHA-256 over the UTF-8 text
-`raven-suite-device:` followed by the machine GUID in lowercase.
+`raven-suite-device:` followed by the machine's ID in lowercase, with any surrounding
+whitespace removed. Each system has its own machine ID:
 
-The machine GUID is the text value `MachineGuid` under
+| System | The machine ID |
+|---|---|
+| Windows | The machine GUID (below) |
+| macOS | The `IOPlatformUUID` property of the `IOPlatformExpertDevice` in the I/O Registry: what `ioreg -rd1 -c IOPlatformExpertDevice` prints as `"IOPlatformUUID" = "…"`, or `IORegistryEntryCreateCFProperty` reads |
+| Linux | The contents of `/etc/machine-id`, or of `/var/lib/dbus/machine-id` when the first is missing or empty |
+
+Examples: the Linux machine ID `b08dfa6083e7567a1921a715000001fb` gives the device ID
+`3792f1131b82015fdd3da045a919050b`; the Mac platform UUID
+`A5F4C9B2-3D6E-4F70-8A12-B3C4D5E6F708` gives `988e10489a9c89c0e2c203959148dde3`.
+
+On Windows, the machine GUID is the text value `MachineGuid` under
 `HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography`. Read it from the registry's **64-bit
 view** (`KEY_WOW64_64KEY`, or `RRF_SUBKEY_WOW6464KEY` with `RegGetValueW`): a 32-bit program
 that does not ask for that view is sent to another part of the registry, where the value is

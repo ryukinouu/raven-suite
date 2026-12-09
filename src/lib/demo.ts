@@ -11,6 +11,9 @@
 // VITE_PRO_OPEN=1 (see api.ts). There, a licence key with REFUND in it acts refunded, one with
 // OFFLINE has no connection, one with WRONG is unknown, and any other key works.
 // ?link=KEY acts as if the hub had been opened by the link ravensuite://activate?key=KEY.
+// ?platform= picks the system the pretend hub runs on: windows (the default), macos or linux.
+// There, apps without a program for it in the catalog (release.assets) are coming later;
+// ?wayland and ?notray act out a Linux desktop without search keys or tray icons.
 // tools/site-shots.mjs makes the website's pictures from these.
 
 import catalog from '../../catalog/apps.json'
@@ -18,6 +21,7 @@ import { go, openPalette } from './nav.svelte.ts'
 import type {
   AppView,
   LaunchOutcome,
+  Platform,
   Progress,
   ProView,
   Settings,
@@ -30,6 +34,8 @@ type Entry = (typeof catalog.apps)[number]
 
 const params = new URLSearchParams(location.search)
 const scene = params.get('scene') ?? 'home'
+const platform: Platform = (['windows', 'macos', 'linux'] as const).find((p) => p === params.get('platform')) ?? 'windows'
+const SYSTEM_NAMES: Record<Platform, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' }
 const resources: Record<string, string> = catalog.resources
 
 const LATEST: Record<string, AppView['latest']> = {
@@ -97,6 +103,26 @@ function view(entry: Entry): AppView {
     running: false,
     busy: false,
     needsHub: null,
+    notYetOn: notYetOn(entry),
+  }
+}
+
+/** The system's name, when the app is available but has no program for it in the catalog. */
+function notYetOn(entry: Entry): string | null {
+  if (platform === 'windows' || entry.status !== 'available') return null
+  const assets = (entry.release as { assets?: Record<string, string> }).assets
+  return assets?.[platform] ? null : SYSTEM_NAMES[platform]
+}
+
+/** Where the hub would have put the app's program. */
+function programPath(app: AppView): string {
+  switch (platform) {
+    case 'macos':
+      return `/Users/you/Library/Application Support/Raven Suite/apps/${app.id}/${app.product}.app`
+    case 'linux':
+      return `/home/you/.local/share/Raven Suite/apps/${app.id}/${app.product}-linux-x86_64`
+    default:
+      return `C:\\Users\\you\\AppData\\Local\\Raven Suite\\apps\\${app.id}\\${app.product}.exe`
   }
 }
 
@@ -105,7 +131,7 @@ function installed(app: AppView, earlier?: { version: string; publishedAt: strin
   app.installState = 'installed'
   app.installed = {
     source: 'downloaded',
-    path: `C:\\Users\\you\\AppData\\Local\\Raven Suite\\apps\\${app.id}\\${app.product}.exe`,
+    path: programPath(app),
     tag: earlier ? `${app.id}-${earlier.version}` : (app.latest?.tag ?? null),
     version: earlier?.version ?? app.latest?.version ?? null,
     publishedAt: earlier?.publishedAt ?? app.latest?.publishedAt ?? null,
@@ -144,11 +170,12 @@ const PRO_SCENES: Record<string, () => ProView> = {
 }
 
 const snapshot: Snapshot = {
-  hubVersion: '0.3.1',
+  hubVersion: '0.4.0',
   hubUpdate: scene === 'hub-update' ? { version: '0.3.0', notes: 'A sample update.' } : null,
   catalog: { source: 'online', revision: catalog.revision },
   apps: catalog.apps.map(view),
   pro: (PRO_SCENES[params.get('pro') ?? ''] ?? (() => proView('none')))(),
+  platform,
 }
 const app = (id: string) => {
   const found = snapshot.apps.find((a) => a.id === id)
@@ -157,9 +184,10 @@ const app = (id: string) => {
 }
 
 if (scene !== 'fresh') {
-  installed(app('project'))
-  installed(app('read'), scene === 'home' ? { version: 'v1.0.0', publishedAt: '2026-12-03T18:10:00Z' } : undefined)
-  if (scene === 'home') app('project').running = true
+  if (!app('project').notYetOn) installed(app('project'))
+  if (!app('read').notYetOn)
+    installed(app('read'), scene === 'home' ? { version: 'v1.0.0', publishedAt: '2026-12-03T18:10:00Z' } : undefined)
+  if (scene === 'home' && !app('project').notYetOn) app('project').running = true
   if (scene === 'installing') {
     app('read').installState = 'not-installed'
     app('read').installed = null
@@ -168,7 +196,18 @@ if (scene !== 'fresh') {
 }
 
 let settings: Settings = { keepInTray: true, startWithWindows: false, searchShortcut: 'Ctrl+Alt+R', startMenu: true }
-const settingsView = (): SettingsView => ({ ...settings, shortcutError: null, systemIntegration: true })
+const wayland = platform === 'linux' && params.has('wayland')
+const settingsView = (): SettingsView => ({
+  ...settings,
+  shortcutError: null,
+  systemIntegration: true,
+  platform,
+  tray: !(platform === 'linux' && params.has('notray')),
+  searchKeysUnavailable: wayland
+    ? 'Wayland desktops do not let programs set keys for the whole desktop. Add a shortcut in your desktop\'s keyboard settings that runs the command below.'
+    : null,
+  searchCommand: wayland ? '/home/you/Applications/RavenSuite-linux-x86_64.AppImage --search' : null,
+})
 
 const listeners = new Map<string, Set<(payload: never) => void>>()
 function emit(event: string, payload: unknown) {
@@ -239,7 +278,8 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
       case 'locate_app':
         installed(app(id))
         app(id).installed!.source = 'located'
-        app(id).installed!.path = `D:\\Tools\\${app(id).product}.exe`
+        app(id).installed!.path =
+          platform === 'windows' ? `D:\\Tools\\${app(id).product}.exe` : `/home/you/Tools/${app(id).product}`
         changed()
         return true
       case 'remove_app':

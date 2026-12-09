@@ -1,5 +1,8 @@
-// Recording the search shortcut from a key press, in the form the core registers with Windows
-// (`Ctrl+Alt+Space`, the Windows key written `Super`), and showing it (`Win` for `Super`).
+// Recording the search shortcut from a key press, in the form the core registers with the system
+// (`Ctrl+Alt+Space`, the Windows key or a Mac's Command key written `Super`), and showing it as
+// the system names the keys (`Win` or `Cmd` for `Super`, `Option` for a Mac's Alt).
+
+import type { Platform } from './types.ts'
 
 export interface KeyPress {
   ctrlKey: boolean
@@ -37,20 +40,32 @@ export function keyName(code: string): string | null {
   return null
 }
 
-export function record(press: KeyPress): Recorded {
+const HOLD: Record<Platform, string> = {
+  windows: 'Hold Ctrl, Alt or the Windows key as well, so that typing never sets it off.',
+  macos: 'Hold Control, Option or Command as well, so that typing never sets it off.',
+  linux: 'Hold Ctrl, Alt or the Super key as well, so that typing never sets it off.',
+}
+
+export function record(press: KeyPress, platform: Platform = 'windows'): Recorded {
   if (MODIFIER.test(press.code)) return { kind: 'waiting' }
   const key = keyName(press.code)
   if (!key) return { kind: 'refused', reason: "That key can't be part of a shortcut." }
   if (!press.ctrlKey && !press.altKey && !press.metaKey) {
-    return { kind: 'refused', reason: 'Hold Ctrl, Alt or the Windows key as well, so that typing never sets it off.' }
+    return { kind: 'refused', reason: HOLD[platform] }
   }
   const parts = [press.ctrlKey && 'Ctrl', press.altKey && 'Alt', press.shiftKey && 'Shift', press.metaKey && 'Super', key]
   return { kind: 'shortcut', shortcut: parts.filter(Boolean).join('+') }
 }
 
-/** How a shortcut is shown: `Super` is the Windows key. */
-export const shortcutLabel = (shortcut: string) =>
+const KEY_NAMES: Record<Platform, Record<string, string>> = {
+  windows: { Super: 'Win' },
+  macos: { Super: 'Cmd', Alt: 'Option' },
+  linux: {},
+}
+
+/** How a shortcut is shown: `Super` is the Windows key, or Command on a Mac. */
+export const shortcutLabel = (shortcut: string, platform: Platform = 'windows') =>
   shortcut
     .split('+')
-    .map((part) => (part === 'Super' ? 'Win' : part))
+    .map((part) => KEY_NAMES[platform][part] ?? part)
     .join('+')

@@ -12,9 +12,10 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::catalog::{self, Action, ActionKind, AppEntry, Catalog, CatalogSource, Status};
+use crate::catalog::{self, Action, ActionKind, AppEntry, Catalog, CatalogSource, Instances, Status};
 use crate::installer::{self, InstallRecord, Source};
 use crate::paths;
+use crate::platform::Os;
 use crate::pro::{Pro, ProView};
 use crate::processes;
 use crate::releases::{self, Github, Release};
@@ -52,6 +53,8 @@ pub struct Hub {
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
     pub hub_version: String,
+    /// The system the hub runs on: `windows`, `macos` or `linux`.
+    pub platform: Os,
     /// A newer Raven Suite, ready to install.
     pub hub_update: Option<crate::update::HubUpdate>,
     pub catalog: CatalogInfo,
@@ -85,6 +88,9 @@ pub struct AppView {
     pub tagline: String,
     pub keywords: Vec<String>,
     pub status: Status,
+    /// The name of this system (`macOS`, `Linux`) when the app is available but has no program
+    /// for it yet: it is coming here later. It then has no actions.
+    pub not_yet_on: Option<String>,
     pub accent: Option<String>,
     pub glyph: Option<String>,
     pub repo_url: String,
@@ -223,7 +229,7 @@ impl Hub {
                 let record = records.get(&app.id);
                 let rel = releases.get(&app.id).cloned().unwrap_or_default();
                 let install_state = match record {
-                    Some(r) if r.path.is_file() => InstallState::Installed,
+                    Some(r) if installer::present(&r.path) => InstallState::Installed,
                     Some(_) => InstallState::Missing,
                     None => InstallState::NotInstalled,
                 };
@@ -234,12 +240,14 @@ impl Hub {
                     tagline: app.tagline.clone(),
                     keywords: app.keywords.clone(),
                     status: app.status,
+                    not_yet_on: app.not_yet_on().map(|os| os.name().to_string()),
                     accent: app.accent.clone(),
                     glyph: app.glyph.clone(),
                     repo_url: app.repo_url(),
                     actions: app
                         .actions
                         .iter()
+                        .filter(|_| app.not_yet_on().is_none())
                         .map(|a| ActionView {
                             id: a.id.clone(),
                             label: a.label.clone(),
@@ -284,6 +292,7 @@ impl Hub {
             .collect();
         Snapshot {
             hub_version: HUB_VERSION.to_string(),
+            platform: Os::current(),
             hub_update: self.hub_update.lock().unwrap().clone(),
             catalog: CatalogInfo { source, revision: catalog.revision },
             apps,
@@ -368,7 +377,7 @@ impl Hub {
         }
     }
 
-    /// Asks GitHub for the latest release of every available app.
+    /// Asks GitHub for the latest release of every app that can be installed here.
     pub async fn check_releases(&self, handle: &AppHandle) {
         let apps: Vec<AppEntry> = self
             .catalog
@@ -377,7 +386,7 @@ impl Hub {
             .0
             .apps
             .iter()
-            .filter(|a| a.status == Status::Available)
+            .filter(|a| a.available_here())
             .cloned()
             .collect();
         for app in apps {
@@ -411,6 +420,17 @@ impl Hub {
         self.pro.remove().await.map_err(|e| e.to_string())
     }
 
+    /// An error for an app that cannot be installed or used on this system (yet).
+    fn ensure_offered(app: &AppEntry) -> Result<(), String> {
+        if let Some(os) = app.not_yet_on() {
+            return Err(format!("{} is not available on {} yet. It is coming later.", app.name, os.name()));
+        }
+        if app.status != Status::Available {
+            return Err(format!("{} cannot be installed yet.", app.name));
+        }
+        Ok(())
+    }
+
     fn ensure_closed(&self, app: &AppEntry) -> Result<(), String> {
         self.scan_running();
         if self.pids(&app.id).is_empty() {
@@ -423,9 +443,7 @@ impl Hub {
     /// Downloads and installs (or updates) an app from its release.
     pub async fn install(&self, handle: &AppHandle, id: &str) -> Result<(), String> {
         let app = self.app(id)?;
-        if app.status != Status::Available {
-            return Err(format!("{} cannot be installed yet.", app.name));
-        }
+        Self::ensure_offered(&app)?;
         if let Some(min) = app.needs_newer_hub(HUB_VERSION) {
             return Err(format!("{} needs Raven Suite {min} or newer.", app.name));
         }
@@ -449,7 +467,7 @@ impl Hub {
             (None, None) => return Err("No release found.".into()),
         };
         let asset = release.asset.clone().ok_or_else(|| {
-            format!("The release {} has no {} to download.", release.tag, app.release.asset)
+            format!("The release {} has no {} to download.", release.tag, app.asset().unwrap_or("program"))
         })?;
 
         let progress_handle = handle.clone();
@@ -474,30 +492,45 @@ impl Hub {
         }
         // The new program may have a new icon. Windows goes on showing the old one, in
         // Explorer and on the app's Start-menu shortcut, until it is told to look again.
-        let program = record.path.clone();
-        let shortcut = crate::desktop::system_integration()
-            .then(|| paths::start_menu_dir().join(crate::startmenu::file_name(&app.product)));
-        std::thread::spawn(move || crate::startmenu::icon_changed(&program, shortcut.as_deref()));
+        #[cfg(windows)]
+        {
+            let program = record.path.clone();
+            let shortcut = crate::desktop::system_integration()
+                .then(|| paths::start_menu_dir().join(crate::startmenu::file_name(&app.product)));
+            std::thread::spawn(move || crate::startmenu::icon_changed(&program, shortcut.as_deref()));
+        }
         Ok(())
     }
 
     /// Records a copy of the app the user already has, identifying its version by checksum.
     pub async fn locate(&self, id: &str, path: PathBuf) -> Result<(), String> {
         let app = self.app(id)?;
+        Self::ensure_offered(&app)?;
         self.ensure_closed(&app)?;
         let hash_path = path.clone();
-        let sha256 = tauri::async_runtime::spawn_blocking(move || installer::hash_file(&hash_path))
+        let sha256 = tauri::async_runtime::spawn_blocking(move || installer::fingerprint(&hash_path))
             .await
             .map_err(|e| e.to_string())?
             .map_err(|e| format!("Could not read {}: {e}", path.display()))?;
-        let known = self.github.all_releases(&app).await.ok();
-        let release = known.as_deref().and_then(|list| releases::identify(list, &sha256));
+        let known = self.github.all_releases(&app).await.ok().unwrap_or_default();
+        // By checksum; a Mac app (a folder) by the version its Info.plist gives, standing for
+        // that release's download.
+        let found = releases::identify(&known, &sha256).map(|r| (r, sha256.clone())).or_else(|| {
+            let version = installer::bundle_version(&path)?;
+            let asset = app.asset()?;
+            let release = known.iter().find(|r| {
+                let shown = app.version_of(&r.tag_name);
+                (shown == version || shown == format!("v{version}")) && !r.draft && !r.prerelease
+            })?;
+            let digest = release.to_release(asset).asset?.sha256?;
+            Some((release, digest))
+        });
         let record = InstallRecord {
             source: Source::Located,
             path,
-            tag: release.map(|r| r.tag_name.clone()),
-            published_at: release.and_then(|r| r.published_at.clone()),
-            sha256,
+            tag: found.as_ref().map(|(r, _)| r.tag_name.clone()),
+            published_at: found.as_ref().and_then(|(r, _)| r.published_at.clone()),
+            sha256: found.map(|(_, sha)| sha).unwrap_or(sha256),
             installed_at: crate::fsutil::now_unix(),
         };
         installer::save(&app.id, &record).map_err(|e| format!("Could not save the record: {e}"))?;
@@ -537,20 +570,18 @@ impl Hub {
             None => None,
         };
 
+        Self::ensure_offered(&app)?;
         if let Some(action) = action.as_ref().filter(|a| a.kind() == Some(ActionKind::Open)) {
             let folder = open_target(action)?;
             if !folder.exists() {
                 return Err(format!("{} doesn't exist yet.", folder.display()));
             }
-            handle
-                .opener()
-                .open_path(folder.to_string_lossy(), None::<&str>)
-                .map_err(|e| e.to_string())?;
+            crate::desktop::open_path(handle, &folder)?;
             return Ok(LaunchOutcome::Opened);
         }
 
         let record = self.record(id).ok_or_else(|| format!("{} is not installed.", app.name))?;
-        if !record.path.is_file() {
+        if !installer::present(&record.path) {
             return Err(format!(
                 "{}'s program is missing ({}). Install it again.",
                 app.name,
@@ -568,8 +599,18 @@ impl Hub {
                     app.name
                 ));
             }
-            processes::focus(&pids, &app.window);
-            return Ok(LaunchOutcome::Focused);
+            if processes::focus(&pids, &app.window, &record.path) || cfg!(windows) {
+                return Ok(LaunchOutcome::Focused);
+            }
+            // Linux, where a program cannot bring another's window forward without help the
+            // desktop may not offer. An app that keeps itself to one copy shows its window when
+            // it is started again; with another, all that can be done is say so.
+            if Os::current() == Os::Linux && app.instances == Instances::App {
+                processes::launch(&record.path, &[])
+                    .map_err(|e| format!("Could not start {}: {e}", app.name))?;
+                return Ok(LaunchOutcome::Focused);
+            }
+            return Err(format!("{} is already open: switch to its window.", app.name));
         }
 
         if !force {
@@ -608,7 +649,8 @@ impl Hub {
         if pids.is_empty() {
             return Ok(());
         }
-        if !processes::close(&pids, &app.window) {
+        let program = self.record(id).map(|r| r.path).unwrap_or_default();
+        if !processes::close(&pids, &app.window, &program) {
             return Err(format!(
                 "{} has no window to close. If it is still starting, try again in a moment.",
                 app.name
@@ -633,7 +675,7 @@ impl Hub {
             .get(id)
             .and_then(|s| s.release.as_ref().map(|r| r.html_url.clone()))
             .unwrap_or_else(|| format!("{}/releases", app.repo_url()));
-        handle.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+        crate::desktop::open_url(handle, &url)
     }
 }
 
@@ -666,6 +708,7 @@ pub mod testing {
             tagline: String::new(),
             keywords: vec![],
             status: Status::Available,
+            not_yet_on: None,
             accent: None,
             glyph: None,
             repo_url: String::new(),
@@ -688,6 +731,7 @@ pub mod testing {
     pub fn snapshot(apps: Vec<AppView>) -> Snapshot {
         Snapshot {
             hub_version: HUB_VERSION.into(),
+            platform: Os::current(),
             hub_update: None,
             catalog: CatalogInfo { source: CatalogSource::Bundled, revision: 1 },
             apps,

@@ -93,6 +93,10 @@ test('made for another PC', () => {
 test('a wrong clock, a damaged file, a key without an entitlement', () => {
   assert.match(summary({ status: 'clock' }).detail, /^Your licence key was last checked on Dec 9, 2026, which is later than today/)
   assert.equal(summary({ status: 'clock' }).retry, 'Try again')
+  assert.match(summary({ status: 'clock' }).detail, /Set the date and time in Windows, and Pro works again\.$/)
+  const elsewhere = (platform: 'macos' | 'linux') => proSummary({ ...noPro, status: 'clock', hasKey: true }, 'en-US', platform)
+  assert.match(elsewhere('macos').detail, /Set the date and time in System Settings, and Pro works again\.$/)
+  assert.match(elsewhere('linux').detail, /Set the date and time in your system's settings, and Pro works again\.$/)
   assert.equal(summary({ status: 'unreadable', issued: null, expires: null }).retry, 'Repair now')
   assert.match(summary({ status: 'unreadable', hasKey: false }).detail, /^Enter your licence key/)
   const waiting = summary({ status: 'none', issued: null, expires: null })

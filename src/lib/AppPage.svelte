@@ -1,7 +1,8 @@
 <script lang="ts">
   // One app's page: start it, run its actions, see its version and what supporters get with Pro, manage it.
-  import type { AppView, Progress, ProView } from './types.ts'
-  import { formatDate, formatSize, primaryFor, versionLabel } from './format.ts'
+  import type { AppView, Platform, Progress, ProView } from './types.ts'
+  import { formatDate, formatSize, offered, primaryFor, versionLabel } from './format.ts'
+  import { copyToLocate } from './platform.ts'
   import { supporter, unlocked } from './proStatus.ts'
   import { go } from './nav.svelte.ts'
   import * as run from './run.ts'
@@ -9,10 +10,15 @@
   import Icon from './Icon.svelte'
   import StatusPill from './StatusPill.svelte'
 
-  let { app, pro, progress }: { app: AppView; pro: ProView; progress?: Progress } = $props()
+  let {
+    app,
+    pro,
+    platform = 'windows',
+    progress,
+  }: { app: AppView; pro: ProView; platform?: Platform; progress?: Progress } = $props()
 
   const primary = $derived(primaryFor(app))
-  const available = $derived(app.status === 'available')
+  const available = $derived(offered(app))
   const installed = $derived(app.installState === 'installed')
   const pct = $derived(
     progress && progress.total > 0 ? Math.min(100, Math.round((progress.received / progress.total) * 100)) : 0,
@@ -65,7 +71,15 @@
     {/if}
   </header>
 
-  {#if !available}
+  {#if app.notYetOn}
+    <div class="notice">
+      <Icon name="info" size={18} />
+      <p>
+        {app.name} is not available on {app.notYetOn} yet. It is coming later, and will show up here, ready to
+        install, as soon as it is.
+      </p>
+    </div>
+  {:else if !available}
     <div class="notice">
       <Icon name="info" size={18} />
       <p>{app.name} is in development. It will show up here, ready to install, as soon as it is released.</p>
@@ -193,7 +207,7 @@
       <div class="row">
         <div class="text">
           <strong>Use a copy I already have</strong>
-          <span>Point Raven Suite at a {app.product}.exe on this PC instead of downloading one.</span>
+          <span>Point Raven Suite at {copyToLocate(platform, app.product)} instead of downloading one.</span>
         </div>
         <button class="btn btn-ghost btn-s" disabled={app.busy || app.running} onclick={() => run.locate(app)}>
           <Icon name="file" size={14} />Choose file…

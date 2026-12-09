@@ -33,7 +33,7 @@ pub struct Release {
     pub published_at: Option<String>,
     pub prerelease: bool,
     pub html_url: String,
-    /// `None` if the release has no file of the catalog's asset name.
+    /// `None` if the release has no file of the catalog's asset name (for this system).
     pub asset: Option<Asset>,
 }
 
@@ -155,7 +155,8 @@ impl Github {
         Self { client, cache_dir }
     }
 
-    /// The release the catalog says to install for this app.
+    /// The release the catalog says to install for this app, with this system's program picked
+    /// out of it.
     pub async fn release(&self, app: &AppEntry) -> Result<Fetched<Release>, FetchError> {
         let repo = &app.release.repo;
         let api = api();
@@ -165,7 +166,7 @@ impl Github {
                 let releases: Vec<GhRelease> = serde_json::from_value(list.value)
                     .map_err(|e| FetchError::Parse(e.to_string()))?;
                 let gh = newest_with_prefix(&releases, prefix).ok_or(FetchError::NotFound)?;
-                return Ok(Fetched { value: gh.to_release(&app.release.asset), stale: list.stale });
+                return Ok(Fetched { value: gh.to_release(app.asset().unwrap_or_default()), stale: list.stale });
             }
             Pick::Named(_) => (format!("{api}/repos/{repo}/releases/latest"), format!("release-{}", app.id)),
             Pick::Tag { tag } => {
@@ -175,7 +176,7 @@ impl Github {
         let got = self.get_cached(&url, &key).await?;
         let gh: GhRelease =
             serde_json::from_value(got.value).map_err(|e| FetchError::Parse(e.to_string()))?;
-        Ok(Fetched { value: gh.to_release(&app.release.asset), stale: got.stale })
+        Ok(Fetched { value: gh.to_release(app.asset().unwrap_or_default()), stale: got.stale })
     }
 
     /// Up to the 100 newest releases of the app's repository.

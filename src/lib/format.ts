@@ -17,6 +17,9 @@ export function versionLabel(tag: string | null, publishedAt: string | null, loc
   return tag
 }
 
+/** Whether the app can be installed and used here: released, with a program for this system. */
+export const offered = (app: AppView): boolean => app.status === 'available' && !app.notYetOn
+
 export function formatSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -35,6 +38,13 @@ export interface Primary {
 /** The card's main button. */
 export function primaryFor(app: AppView): Primary {
   if (app.status !== 'available') return { kind: 'none', label: 'Coming soon', disabled: true }
+  if (app.notYetOn)
+    return {
+      kind: 'none',
+      label: 'Coming later',
+      disabled: true,
+      hint: `${app.name} is not available on ${app.notYetOn} yet.`,
+    }
   if (app.needsHub)
     return {
       kind: 'none',
@@ -68,6 +78,7 @@ export type Tone = 'running' | 'update' | 'installed' | 'idle' | 'soon' | 'warn'
 
 export function statusFor(app: AppView): { label: string; tone: Tone } {
   if (app.status !== 'available') return { label: 'Coming soon', tone: 'soon' }
+  if (app.notYetOn) return { label: `Not on ${app.notYetOn} yet`, tone: 'soon' }
   if (app.busy) return { label: 'Installing', tone: 'idle' }
   if (app.running) return { label: 'Running', tone: 'running' }
   if (app.installState === 'missing') return { label: 'Missing', tone: 'warn' }
@@ -81,6 +92,7 @@ export function statusFor(app: AppView): { label: string; tone: Tone } {
 /** The small line under the tagline: version, where it came from, what is newer. */
 export function metaLine(app: AppView, locale?: string): string {
   if (app.status !== 'available') return 'In development'
+  if (app.notYetOn) return `Coming to ${app.notYetOn} later`
   const parts: string[] = []
   if (app.installed) {
     parts.push(versionLabel(app.installed.version, app.installed.publishedAt, locale))
@@ -100,6 +112,7 @@ export function metaLine(app: AppView, locale?: string): string {
 /** The few words a card has room for: the version in use, or the one that would be installed. */
 export function shortMeta(app: AppView, locale?: string): string {
   if (app.status !== 'available') return 'In development'
+  if (app.notYetOn) return `Coming to ${app.notYetOn} later`
   if (app.installed) return versionLabel(app.installed.version, app.installed.publishedAt, locale)
   if (app.latest) {
     const version = versionLabel(app.latest.version, app.latest.publishedAt, locale)
@@ -126,7 +139,7 @@ const listOf = (names: string[]) =>
 
 /** What to say after "Check for updates": what is new, that nothing is, or why it is not known. */
 export function checkSummary(snapshot: Snapshot): { text: string; tone: 'info' | 'error' } {
-  const available = snapshot.apps.filter((a) => a.status === 'available')
+  const available = snapshot.apps.filter(offered)
   const failed = available.find((a) => a.releaseError)
   if (failed?.releaseError) return { text: failed.releaseError, tone: 'error' }
   const news: string[] = []
