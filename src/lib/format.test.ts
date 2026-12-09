@@ -99,7 +99,7 @@ test('search result verbs', () => {
   assert.deepEqual(hitVerb({ app: installed(), action: demo, score: 1 }), { label: 'Start', disabled: false })
   assert.equal(hitVerb({ app: installed({ running: true }), action: demo, score: 1 }).disabled, true)
   assert.deepEqual(hitVerb({ app: project, action: folder, score: 1 }), { label: 'Open', disabled: false })
-  assert.equal(hitVerb({ app: installed({ running: true }), score: 1 }).label, 'Show')
+  assert.equal(hitVerb({ app: installed({ running: true }), score: 1 }).label, 'Open')
 })
 
 test('the short line on a card', () => {

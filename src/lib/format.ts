@@ -56,7 +56,7 @@ export function primaryFor(app: AppView): Primary {
   switch (app.installState) {
     case 'installed':
       return app.running
-        ? { kind: 'show', label: 'Show', disabled: false, hint: `Bring ${app.name}'s window to the front` }
+        ? { kind: 'show', label: 'Open', disabled: false, hint: `Bring ${app.name}'s window to the front` }
         : { kind: 'launch', label: 'Launch', disabled: false }
     case 'missing':
       return { kind: 'reinstall', label: 'Reinstall', disabled: false, hint: 'The program file is gone.' }

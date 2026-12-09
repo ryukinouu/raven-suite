@@ -36,7 +36,7 @@ pub fn items(snapshot: &Snapshot) -> Vec<Item> {
         .filter(|a| a.status == Status::Available && matches!(a.install_state, InstallState::Installed))
         .map(|a| Item::App {
             id: a.id.clone(),
-            label: format!("{} {}", if a.running { "Show" } else { "Launch" }, a.name),
+            label: format!("{} {}", if a.running { "Open" } else { "Launch" }, a.name),
         })
         .collect();
     let mut out = vec![Item::Open];
@@ -215,7 +215,7 @@ mod tests {
             vec![
                 Item::Open,
                 Item::Separator,
-                Item::App { id: "project".into(), label: "Show Project".into() },
+                Item::App { id: "project".into(), label: "Open Project".into() },
                 Item::App { id: "read".into(), label: "Launch Read".into() },
                 Item::Separator,
                 Item::Quit,

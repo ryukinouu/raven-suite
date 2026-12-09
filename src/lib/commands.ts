@@ -34,8 +34,21 @@ export const COMMANDS: Command[] = [
   {
     id: 'settings',
     label: 'Settings',
-    hint: 'Search keys, start-up, Start menu',
-    keywords: ['options', 'preferences', 'shortcut', 'hotkey', 'startup', 'tray', 'notification area', 'start menu'],
+    hint: 'Search keys, start-up and more',
+    keywords: [
+      'options',
+      'preferences',
+      'shortcut',
+      'hotkey',
+      'startup',
+      'sign-in',
+      'login',
+      'tray',
+      'notification area',
+      'menu bar',
+      'start menu',
+      'app menu',
+    ],
     icon: 'settings',
   },
 ]
