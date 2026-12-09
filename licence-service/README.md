@@ -11,7 +11,14 @@ they carry. It stores nothing. The format and the answers are in
 | `src/service.js` | The service: the request, the key check with Gumroad, the signature |
 | `src/index.js` | The Worker around it |
 | `test/activate.test.js` | Tests, in Node, with Gumroad acted out and a key pair of their own |
-| `wrangler.toml` | The Worker's name and its one setting, `PRODUCT_ID` (the Gumroad product; not a secret) |
+| `wrangler.toml` | The Worker's name, its one setting, `PRODUCT_ID` (the Gumroad product; not a secret), and its rate limits |
+
+It answers at most 10 requests a minute from one internet address and checks one licence key at
+most 5 times a minute, wherever the requests come from; past that it answers `429
+too-many-requests` without asking Gumroad. The limits are Cloudflare's rate limiting binding
+(`[[ratelimits]]` in `wrangler.toml`, Wrangler 4.36 or later): counted roughly, and separately
+in each Cloudflare location. A fault in them lets requests through rather than turn supporters
+away. Renewals come from each hub about once every few days, so the limits are far from them.
 
 The Pro features it signs for are the `pro` lists of [`catalog/apps.json`](../catalog/apps.json),
 read when the Worker is built, so a new Pro feature needs a new deployment.

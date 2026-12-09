@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { generateKeyPairSync, verify } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import * as entry from '../src/index.js'
-import { FEATURES, GUMROAD_VERIFY, LIFETIME, handle } from '../src/service.js'
+import { FEATURES, GUMROAD_VERIFY, LIFETIME, WAIT, handle } from '../src/service.js'
 
 const pair = generateKeyPairSync('ed25519')
 const env = {
@@ -265,4 +265,83 @@ test('the Worker answers through the same code, and its file exports nothing els
   const response = await entry.default.fetch(post('not json'), env)
   assert.equal(response.status, 400)
   assert.deepEqual(await response.json(), { error: 'bad-request' })
+})
+
+/** A stand-in for a rate limit: lets `allow` requests through per key, and keeps the keys asked. */
+function limit(allow) {
+  const counted = new Map()
+  const keys = []
+  return {
+    keys,
+    async limit({ key }) {
+      keys.push(key)
+      counted.set(key, (counted.get(key) ?? 0) + 1)
+      return { success: counted.get(key) <= allow }
+    },
+  }
+}
+
+/** Sends one activation from an internet address, with Gumroad saying the key is good. */
+async function from(address, settings, key = 'A1B2C3D4-E5F60718-293A4B5C-6D7E8F90') {
+  const store = gumroad(sold())
+  const response = await handle(post({ key, device: DEVICE }, { 'CF-Connecting-IP': address }), settings, {
+    fetch: store.fetch,
+    now,
+  })
+  return { status: response.status, body: await response.json(), calls: store.calls, response }
+}
+
+test('too many requests from one address are refused before Gumroad is asked', async () => {
+  const settings = { ...env, BY_ADDRESS: limit(2) }
+  assert.equal((await from('203.0.113.7', settings)).status, 200)
+  assert.equal((await from('203.0.113.7', settings)).status, 200)
+  const third = await from('203.0.113.7', settings)
+  assert.equal(third.status, 429)
+  assert.deepEqual(third.body, { error: 'too-many-requests' })
+  assert.equal(third.response.headers.get('Retry-After'), String(WAIT))
+  assert.equal(third.calls.length, 0, 'Gumroad is not asked')
+  assert.equal((await from('198.51.100.20', settings)).status, 200, 'another address is not held up')
+  assert.deepEqual(settings.BY_ADDRESS.keys.slice(0, 3), ['203.0.113.7', '203.0.113.7', '203.0.113.7'])
+})
+
+test('malformed requests count against their address too', async () => {
+  const settings = { ...env, BY_ADDRESS: limit(1) }
+  const send = (body) => handle(post(body, { 'CF-Connecting-IP': '203.0.113.7' }), settings, gumroad(sold()))
+  assert.equal((await send('not json')).status, 400)
+  assert.equal((await send('not json')).status, 429)
+})
+
+test('one key is checked only so often, from whatever address', async () => {
+  const settings = { ...env, BY_KEY: limit(2) }
+  const key = 'A1B2C3D4-E5F60718-293A4B5C-6D7E8F90'
+  assert.equal((await from('203.0.113.1', settings, key)).status, 200)
+  assert.equal((await from('203.0.113.2', settings, key)).status, 200)
+  const third = await from('203.0.113.3', settings, key)
+  assert.equal(third.status, 429)
+  assert.deepEqual(third.body, { error: 'too-many-requests' })
+  assert.equal(third.calls.length, 0, 'Gumroad is not asked')
+  assert.equal((await from('203.0.113.3', settings, 'B1B2C3D4-E5F60718-293A4B5C-6D7E8F90')).status, 200, 'another key')
+  // The limit counts by the key's SHA-256, never the key itself.
+  const [counted] = settings.BY_KEY.keys
+  assert.match(counted, /^[0-9a-f]{64}$/)
+  assert.ok(!counted.includes(key.toLowerCase()) && !counted.includes(key))
+})
+
+test('a rate limit that fails lets requests through', async () => {
+  const broken = { limit: async () => { throw new Error('the limit cannot be asked') } }
+  const { status } = await from('203.0.113.7', { ...env, BY_ADDRESS: broken, BY_KEY: broken })
+  assert.equal(status, 200)
+})
+
+test('wrangler.toml sets the two limits the service counts by', () => {
+  const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8')
+  const limits = [...toml.matchAll(/\[\[ratelimits\]\]\s*name = "(\w+)"\s*namespace_id = "(\d+)"\s*simple = \{ limit = (\d+), period = (\d+) \}/g)]
+  assert.deepEqual(
+    limits.map(([, name, , allow, period]) => [name, Number(allow), Number(period)]),
+    [
+      ['BY_ADDRESS', 10, WAIT],
+      ['BY_KEY', 5, WAIT],
+    ],
+  )
+  assert.notEqual(limits[0][2], limits[1][2], 'each limit has its own namespace')
 })

@@ -199,6 +199,7 @@ checks the key with Gumroad, where Pro is bought, and answers:
 | `400` `{ "error": "bad-request" }` | Not a request this service takes |
 | `403` `{ "error": "invalid-key" }` | Gumroad does not know the key for this product, or the key was disabled |
 | `403` `{ "error": "refunded" }` | The purchase was refunded, charged back, or is disputed |
+| `429` `{ "error": "too-many-requests" }` | Too many requests from this internet address (10 a minute) or for this key (5 a minute). Nothing is known about the key; `Retry-After` says how many seconds to wait |
 | `502` `{ "error": "store-unreachable" }` | Gumroad could not be asked. Nothing is known about the key |
 
 Any other answer (such as `500` `{ "error": "misconfigured" }` while the service has no signing

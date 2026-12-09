@@ -10,6 +10,8 @@
 // Settings (wrangler.toml and `wrangler secret put`):
 //   PRODUCT_ID    the Gumroad product's ID (not a secret: the key check sends it)
 //   SIGNING_KEY   the Ed25519 private key, as PKCS8 PEM text (a secret)
+//   BY_ADDRESS    rate limit by the asking internet address (a binding); without it, none
+//   BY_KEY        rate limit by licence key (a binding); without it, none
 //
 // index.js is the Cloudflare Worker around this; the tests and tools/fake-licence.mjs run it
 // in Node.
@@ -21,6 +23,9 @@ export const GUMROAD_VERIFY = 'https://api.gumroad.com/v2/licenses/verify'
 /** How long an entitlement is good for, in seconds. The hub renews it long before that. */
 export const LIFETIME = 30 * 24 * 60 * 60
 
+/** How long a client is asked to wait after too many requests, in seconds: the limits' period. */
+export const WAIT = 60
+
 /** Every Pro feature of the suite: the ids of the catalog's `pro` lists. */
 export const FEATURES = catalog.apps.flatMap((app) => (app.pro ?? []).map((feature) => feature.id))
 
@@ -29,7 +34,7 @@ export const FEATURES = catalog.apps.flatMap((app) => (app.pro ?? []).map((featu
  * own `fetch`, in place of Gumroad, and their own clock.
  *
  * @param {Request} request
- * @param {{ PRODUCT_ID?: string, SIGNING_KEY?: string }} env
+ * @param {{ PRODUCT_ID?: string, SIGNING_KEY?: string, BY_ADDRESS?: Limit, BY_KEY?: Limit }} env
  * @param {{ fetch?: typeof fetch, now?: () => number }} [stand]
  * @returns {Promise<Response>}
  */
@@ -41,8 +46,10 @@ export async function handle(request, env, stand = {}) {
   if (pathname !== '/v1/activate') return refuse(404, 'not-found')
   if (request.method !== 'POST') return refuse(405, 'method-not-allowed', { Allow: 'POST' })
 
+  if (!(await allowed(env.BY_ADDRESS, request.headers.get('CF-Connecting-IP')))) return tooMany()
   const asked = await read(request)
   if (!asked) return refuse(400, 'bad-request')
+  if (!(await allowed(env.BY_KEY, await digest(asked.key)))) return tooMany()
   if (!env.PRODUCT_ID || !env.SIGNING_KEY) return misconfigured('PRODUCT_ID or SIGNING_KEY is not set')
 
   let verdict
@@ -77,6 +84,34 @@ function answer(status, body, headers = {}) {
 }
 
 const refuse = (status, error, headers) => answer(status, { error }, headers)
+
+const tooMany = () => refuse(429, 'too-many-requests', { 'Retry-After': String(WAIT) })
+
+/** @typedef {{ limit: (options: { key: string }) => Promise<{ success: boolean }> }} Limit */
+
+/**
+ * Whether a rate limit lets one more request through for this key. Yes without a limit or
+ * without a key to count by, and yes when the limit cannot be asked: a fault in it must never
+ * lock supporters out.
+ *
+ * @param {Limit | undefined} limit
+ * @param {string | null} key
+ */
+async function allowed(limit, key) {
+  if (!limit || !key) return true
+  try {
+    const { success } = await limit.limit({ key })
+    return success !== false
+  } catch {
+    return true
+  }
+}
+
+/** A licence key's SHA-256 in hex: what it is counted by, so that the key itself is not handed on. */
+async function digest(text) {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
 
 /** The service itself is set up wrongly. The reason goes to the Worker's log, never a key. */
 function misconfigured(why) {

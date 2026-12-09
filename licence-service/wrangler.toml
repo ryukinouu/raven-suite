@@ -12,3 +12,17 @@ PRODUCT_ID = "AEko8RIWG1dEg3weIva1aA=="
 
 # SIGNING_KEY, the Ed25519 private key as PKCS8 PEM text, is a secret and is never written here:
 #   npx wrangler secret put SIGNING_KEY < path\to\the-signing-key.pem
+
+# Rate limits (Cloudflare's rate limiting binding; counted roughly, per Cloudflare location).
+# Too many requests are answered 429 "too-many-requests" before Gumroad is asked.
+# By address: requests from one internet address in a minute, so keys cannot be tried in bulk.
+[[ratelimits]]
+name = "BY_ADDRESS"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+# By key: checks of one licence key in a minute, from any address.
+[[ratelimits]]
+name = "BY_KEY"
+namespace_id = "1002"
+simple = { limit = 5, period = 60 }
