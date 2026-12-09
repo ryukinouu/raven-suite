@@ -144,7 +144,7 @@ const PRO_SCENES: Record<string, () => ProView> = {
 }
 
 const snapshot: Snapshot = {
-  hubVersion: '0.3.0',
+  hubVersion: '0.3.1',
   hubUpdate: scene === 'hub-update' ? { version: '0.3.0', notes: 'A sample update.' } : null,
   catalog: { source: 'online', revision: catalog.revision },
   apps: catalog.apps.map(view),

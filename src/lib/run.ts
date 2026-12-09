@@ -193,7 +193,7 @@ export async function renewPro() {
   busy.pro = true
   try {
     await api.renewPro()
-    toast('Pro is renewed.')
+    toast('Your licence key is checked: Pro is on.')
   } catch (e) {
     toast(errorText(e), 'error')
   } finally {

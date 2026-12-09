@@ -5,7 +5,7 @@
   import type { Snapshot } from './types.ts'
   import { proOpen } from './api.ts'
   import { PRO } from './pro.ts'
-  import { proSummary, unlocked } from './proStatus.ts'
+  import { proSummary, supporter, unlocked } from './proStatus.ts'
   import { go } from './nav.svelte.ts'
   import * as run from './run.ts'
   import { busy, proForm } from './ui.svelte.ts'
@@ -17,6 +17,7 @@
   const apps = $derived(snapshot.apps.filter((a) => a.pro.length > 0))
   const pro = $derived(snapshot.pro)
   const active = $derived(pro.status === 'active')
+  const thanked = $derived(supporter(pro))
   const summary = $derived(proSummary(pro))
 
   function activate(e: SubmitEvent) {
@@ -37,9 +38,11 @@
       </p>
     </div>
     <div class="offer">
-      {#if active}
+      {#if thanked}
         <p class="price">Thank you</p>
-        <p class="terms">You support Raven Suite, and Pro is active on this PC.</p>
+        <p class="terms">
+          {active ? 'You support Raven Suite, and Pro is active on this PC.' : 'You support Raven Suite. Pro on this PC needs a look: see below.'}
+        </p>
       {:else}
         <p class="price">{PRO.price}</p>
         <p class="terms">One payment. Not a subscription.</p>
@@ -82,7 +85,7 @@
         <div class="row">
           <div class="text">
             <strong>Licence key</strong>
-            <span>{pro.keyHint ? `The key ending in ${pro.keyHint}.` : 'Stored on this PC.'} Raven Suite keeps it to renew Pro.</span>
+            <span>{pro.keyHint ? `The key ending in ${pro.keyHint}.` : 'Stored on this PC.'} Raven Suite keeps it to check now and then that Pro is still yours.</span>
           </div>
         </div>
       {:else}

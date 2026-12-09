@@ -2,7 +2,7 @@
   // One app's page: start it, run its actions, see its version and what supporters get with Pro, manage it.
   import type { AppView, Progress, ProView } from './types.ts'
   import { formatDate, formatSize, primaryFor, versionLabel } from './format.ts'
-  import { unlocked } from './proStatus.ts'
+  import { supporter, unlocked } from './proStatus.ts'
   import { go } from './nav.svelte.ts'
   import * as run from './run.ts'
   import AppIcon from './AppIcon.svelte'
@@ -144,7 +144,7 @@
       {/each}
       <button class="row more" onclick={() => go({ name: 'pro' })}>
         <span class="text">
-          <span>{pro.status === 'active' ? 'Pro is active on this PC' : 'Support Raven Suite and get Pro'}</span>
+          <span>{pro.status === 'active' ? 'Pro is active on this PC' : supporter(pro) ? 'Pro on this PC needs a look' : 'Support Raven Suite and get Pro'}</span>
         </span>
         <Icon name="chevron-right" size={15} />
       </button>

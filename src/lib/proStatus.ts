@@ -7,6 +7,20 @@ import type { ProView } from './types.ts'
 export const unlocked = (pro: ProView, featureId: string): boolean =>
   pro.status === 'active' && pro.features.includes(featureId)
 
+/**
+ * Whether this PC's user is a supporter: Pro is on, or a licence key is stored (it was bought,
+ * and only needs a check or a repair here). A supporter is thanked, never asked to pay again.
+ */
+export const supporter = (pro: ProView): boolean => pro.status === 'active' || pro.hasKey
+
+/** The sidebar card's line under "Raven Suite Pro". */
+export const proLine = (pro: ProView): string =>
+  pro.status === 'active'
+    ? 'Active on this PC. Thank you!'
+    : pro.hasKey
+      ? 'Needs a look on this PC.'
+      : 'Support the project and get extras.'
+
 /** The end of a licence key: enough to tell which key is meant without showing it. */
 export const keyEnding = (key: string): string => key.trim().slice(-4)
 
@@ -27,24 +41,28 @@ export interface ProSummary {
 export function proSummary(pro: ProView, locale?: string): ProSummary {
   const needsKey = 'Enter your licence key below to switch it on here.'
   switch (pro.status) {
+    // Pro is bought once and is the supporter's for good. What runs out after 30 days is only
+    // the proof on this PC, which Raven Suite gets again from the licence service by itself:
+    // a date is shown only when that has stopped working, as the day to put it right by.
     case 'active':
       return {
         tone: 'active',
-        title: 'Pro is active on this PC',
-        detail:
-          pro.renewError || !pro.hasKey
-            ? `It works until ${day(pro.expires, locale)}.`
-            : `It works until ${day(pro.expires, locale)}, with or without a connection. Raven Suite renews it by itself whenever this PC is online, so that date keeps moving on. Last renewed ${day(pro.issued, locale)}.`,
-        retry: pro.hasKey ? 'Renew now' : null,
+        title: 'Pro is yours on this PC',
+        detail: !pro.hasKey
+          ? `Your licence key is not stored on this PC, so Raven Suite cannot check it. Enter it below to keep Pro switched on after ${day(pro.expires, locale)}.`
+          : pro.renewError
+            ? `Raven Suite could not check your licence key just now. Pro stays on meanwhile; if no check goes through by ${day(pro.expires, locale)}, it pauses until one does.`
+            : `Pro was a single payment and stays switched on: there is nothing to renew. Raven Suite checks your licence key now and then by itself while this PC is online, last on ${day(pro.issued, locale)}.`,
+        retry: pro.hasKey ? 'Check now' : null,
       }
     case 'expired':
       return {
         tone: 'warn',
-        title: 'Pro has run out on this PC',
+        title: 'Pro is paused on this PC',
         detail: pro.hasKey
-          ? `It was last renewed on ${day(pro.issued, locale)} and lasted until ${day(pro.expires, locale)}. Connect this PC to the internet and renew it.`
-          : `It lasted until ${day(pro.expires, locale)}. ${needsKey}`,
-        retry: pro.hasKey ? 'Renew now' : null,
+          ? `Raven Suite checks your licence key now and then while this PC is online, and could not for 30 days: the last check was on ${day(pro.issued, locale)}. Connect this PC to the internet and check now, and Pro is back at once.`
+          : `Pro pauses when your licence key has not been checked for 30 days, and the key is not stored on this PC. Enter it below to switch Pro back on.`,
+        retry: pro.hasKey ? 'Check now' : null,
       }
     case 'other-device':
       return {
@@ -59,7 +77,7 @@ export function proSummary(pro: ProView, locale?: string): ProSummary {
       return {
         tone: 'warn',
         title: "This PC's date looks wrong",
-        detail: `Pro was last renewed on ${day(pro.issued, locale)}, which is later than today by this PC's clock. Set the date and time in Windows, and Pro works again.`,
+        detail: `Your licence key was last checked on ${day(pro.issued, locale)}, which is later than today by this PC's clock. Set the date and time in Windows, and Pro works again.`,
         retry: pro.hasKey ? 'Try again' : null,
       }
     case 'unreadable':

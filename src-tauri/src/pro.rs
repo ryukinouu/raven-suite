@@ -58,7 +58,7 @@ pub enum ProError {
     NotOpen,
     #[error("Enter your licence key first.")]
     NoKey,
-    #[error("There is no licence key on this PC to renew Pro with.")]
+    #[error("There is no licence key on this PC to check Pro with.")]
     NothingToRenew,
     #[error("That does not look like a licence key. Copy it from your receipt and try again.")]
     KeyFormat,
@@ -90,9 +90,9 @@ impl ProError {
     pub fn renewal_text(&self) -> String {
         match self {
             ProError::InvalidKey => {
-                "The licence key on this PC is no longer accepted, so Pro is not being renewed.".into()
+                "The licence key on this PC is no longer accepted, so Pro will switch off here.".into()
             }
-            ProError::Refunded => "The purchase was refunded, so Pro is not being renewed.".into(),
+            ProError::Refunded => "The purchase was refunded, so Pro will switch off here.".into(),
             other => other.to_string(),
         }
     }
@@ -940,7 +940,7 @@ mod tests {
         let view = pro.view(t5);
         assert_eq!(view.status, ProStatus::Active);
         assert_eq!(view.issued, Some(t4));
-        assert_eq!(view.renew_error.as_deref(), Some("The purchase was refunded, so Pro is not being renewed."));
+        assert_eq!(view.renew_error.as_deref(), Some("The purchase was refunded, so Pro will switch off here."));
         assert_eq!(pro.view(t4 + 30 * DAY).status, ProStatus::Expired);
 
         // ---- a hub with the real key built in does not trust this service ---------------------
