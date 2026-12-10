@@ -167,13 +167,20 @@ jobs:
           cp "src-tauri/target/release/bundle/nsis/Raven Suite_${VERSION}_x64-setup.exe" out/RavenSuite-Setup.exe
           cp "src-tauri/target/release/bundle/nsis/Raven Suite_${VERSION}_x64-setup.exe.sig" out/RavenSuite-Setup.exe.sig
 
-      # The installer and the program in it carry the code signature, and the update's signature
-      # matches the signed installer (what installed hubs check before they update).
+      # The installer, and the program and the uninstaller it installs, carry the code signature,
+      # and the update's signature matches the signed installer (what installed hubs check before
+      # they update). The program is looked at where the installer puts it: once the installer is
+      # made, Tauri puts back the program in target/ as it was before it was signed.
       - name: Check the signatures (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $files = @(Get-Item out/RavenSuite-Setup.exe) + @(Get-ChildItem src-tauri/target/release -Filter *.exe)
+          $dir = Join-Path $env:RUNNER_TEMP 'hub-installed'
+          $setup = Start-Process out/RavenSuite-Setup.exe -ArgumentList '/S', "/D=$dir" -PassThru
+          if (-not $setup.WaitForExit(300000)) { $setup.Kill(); throw 'The installer did not finish in five minutes.' }
+          $installed = @(Get-ChildItem $dir -Recurse -Filter *.exe)
+          if ($installed.Count -lt 2) { throw "The installer did not put the program and its uninstaller in $dir." }
+          $files = @(Get-Item out/RavenSuite-Setup.exe) + $installed
           foreach ($f in $files) {
             $sig = Get-AuthenticodeSignature $f.FullName
             if ($sig.Status -ne 'Valid') { throw "$($f.Name) is not signed: $($sig.StatusMessage)" }
