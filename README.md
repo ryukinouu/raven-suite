@@ -102,7 +102,7 @@ On Linux, some of it depends on the desktop:
 
 ## Raven Suite Pro
 
-Raven Suite and its apps are free. Pro is how to support the project: one payment of $10 or
+Raven Suite and its apps are free. Pro is how to support the project: one payment of $5 or
 more that keeps it going and helps bring Raven Suite to other consoles in the future. As thanks,
 it unlocks extra features in the apps: upscaling and frame generation in Project, catalogs in Read
 (the `pro` lists in [`catalog/apps.json`](catalog/apps.json)).

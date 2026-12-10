@@ -1,5 +1,5 @@
 // Where Raven Suite Pro is bought: the address of its Gumroad page (a product priced
-// "$10 or more", with licence keys turned on).
+// "$5 or more", with licence keys turned on).
 //
 // While this is empty the page says Pro is coming soon. Put the address here, and the Pro
 // button becomes "Become a supporter" and opens it. Turn Pro on in the hub at the same time
