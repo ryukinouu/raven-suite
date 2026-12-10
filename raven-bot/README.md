@@ -61,7 +61,7 @@ Once, in this order. Nothing here needs Developer Mode or any ID but the applica
    | Ticket | Tag names that fit |
    |---|---|
    | Kind | `Problem` or `Bug`, `Question`, `Supporter` or `Pro` or `Raven Suite Pro`, `Idea` or `Suggestion` |
-   | App | `Raven Suite` or `Hub`, `Project`, `Read`, `Connect`, `Manage`, `Calibrate`, `Control`, `Other` (or the apps' full names, such as `PSP-Projector`) |
+   | App | `Raven Suite` or `Hub`, `Project`, `Read`, `Connect`, `Manage`, `Recalibrate`, `Control`, `Other` (or the apps' full names, such as `PSP-Projector`) |
 
    Tags only moderators may set are left alone. If the forum requires a tag on every post, it
    needs at least one of these.
@@ -206,7 +206,7 @@ the installed apps' versions and the logs of these files, when they exist, each 
 | Project (Windows) | `%APPDATA%\PSP-Projector\log.txt`, written when it is started with "Start with a log file"; `driver-setup-log.txt` beside it, from its USB driver setup |
 | Connect (Windows) | `%LOCALAPPDATA%\PSP-Connect\PSP-Connect.log`, always written; `server\server.log` beside it, when this PC hosts or plays |
 | Control (Windows) | `%LOCALAPPDATA%\PSP-Controller\log.txt`, always written |
-| Raven Suite, Read, Manage, Calibrate | none: they keep no log file |
+| Raven Suite, Read, Manage, Recalibrate | none: they keep no log file |
 
 Project, Connect and Control run only on Windows, so on macOS and Linux a ticket carries no logs. Before
 sending, the hub replaces the user's name and home folder with `<user>` and `<home>` and leaves

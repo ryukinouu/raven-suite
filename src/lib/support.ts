@@ -115,7 +115,7 @@ const APP_LABELS: Record<TicketApp, string> = {
   read: 'Read',
   connect: 'Connect',
   manage: 'Manage',
-  calibrate: 'Calibrate',
+  calibrate: 'Recalibrate',
   control: 'Control',
   other: 'Something else',
 }

@@ -601,7 +601,7 @@ mod tests {
 
     #[test]
     fn apps_without_a_program_for_this_system_are_not_offered_here() {
-        // The catalog as it is today: Read and Manage on every system, Project, Connect, Calibrate
+        // The catalog as it is today: Read and Manage on every system, Project, Connect, Recalibrate
         // and Control on Windows only.
         for os in [Os::Macos, Os::Linux] {
             let c = parse_for(BUNDLED, os).unwrap();

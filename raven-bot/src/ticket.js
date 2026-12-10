@@ -11,7 +11,7 @@ export const APPS = {
   read: { label: 'Read', product: 'PSP-Journal', names: ['read', 'psp-journal'] },
   connect: { label: 'Connect', product: 'PSP-Connect', names: ['connect', 'psp-connect'] },
   manage: { label: 'Manage', product: 'PSP-Manager', names: ['manage', 'psp-manager'] },
-  calibrate: { label: 'Calibrate', product: 'PSP-Recalibrate', names: ['calibrate', 'psp-recalibrate'] },
+  calibrate: { label: 'Recalibrate', product: 'PSP-Recalibrate', names: ['recalibrate', 'calibrate', 'psp-recalibrate'] },
   control: { label: 'Control', product: 'PSP-Controller', names: ['control', 'psp-controller'] },
   other: { label: 'Other', product: null, names: ['other'] },
 }

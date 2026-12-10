@@ -20,7 +20,7 @@
 //! | Connect (Windows) | `%LOCALAPPDATA%\PSP-Connect\server\server.log` | when it hosts, or plays on this PC |
 //! | Control (Windows) | `%LOCALAPPDATA%\PSP-Controller\log.txt` | always |
 //!
-//! The hub itself, Read (PSP-Journal), Manage (PSP-Manager) and Calibrate (PSP-Recalibrate) keep no
+//! The hub itself, Read (PSP-Journal), Manage (PSP-Manager) and Recalibrate (PSP-Recalibrate) keep no
 //! log file on any system, and Project, Connect and Control exist only on Windows, so on macOS and
 //! Linux there is nothing to add.
 //! Only these files are ever read: never the hub's `licence.json` or `entitlement.json`, nor

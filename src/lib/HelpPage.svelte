@@ -197,7 +197,7 @@
           <div class="row quiet">
             <Icon name="info" size={16} />
             <span>
-              None of your apps has written a log on this PC. Raven Suite, Read, Manage and Calibrate keep none; Project writes one
+              None of your apps has written a log on this PC. Raven Suite, Read, Manage and Recalibrate keep none; Project writes one
               when started with "Start with a log file".
             </span>
           </div>

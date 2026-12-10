@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 11,
+  "revision": 12,
   "resources": {
     "psp-usb-link": "the PSP's USB connection",
     "psp-usb-whole": "the PSP's USB connection"
@@ -118,7 +118,7 @@
     },
     {
       "id": "calibrate",
-      "name": "Calibrate",
+      "name": "Recalibrate",
       "product": "PSP-Recalibrate",
       "tagline": "Fix a drifting analog stick: a plugin corrects it in every game, with no computer needed after setup.",
       "keywords": ["recalibrate", "calibration", "stick", "analog", "drift", "joystick", "nub", "dead zone", "deadzone", "controls", "plugin", "fix", "repair"],
