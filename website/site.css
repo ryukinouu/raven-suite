@@ -710,6 +710,51 @@ details code {
   font-size: 12.5px;
 }
 
+/* ---- other pages (privacy.html) ------------------------------------------------------------ */
+
+.doc {
+  padding: 64px 0 96px;
+}
+.doc h1 {
+  font-size: clamp(2.2rem, 5vw, 3rem);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.doc h2 {
+  margin-top: 46px;
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
+}
+.doc h3 {
+  margin-top: 26px;
+  font-size: 1.08rem;
+}
+.doc p,
+.doc .points-list {
+  margin-top: 10px;
+  color: var(--text-2);
+}
+.doc .updated {
+  color: var(--text-3);
+  font-size: 14px;
+}
+.doc .ticks {
+  margin-top: 28px;
+}
+.doc a {
+  color: var(--violet-light);
+}
+.points-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 1.2em;
+}
+.points-list strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
 /* ---- smaller screens ------------------------------------------------------------------------ */
 
 @media (max-width: 900px) {
