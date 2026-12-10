@@ -11,7 +11,7 @@ use raven_suite_lib::catalog;
 use raven_suite_lib::platform::Os;
 use serde_json::Value;
 
-const TODAY: &str = include_str!("../../catalog/apps.json");
+const CATALOG: &str = include_str!("../../catalog/apps.json");
 /// The catalog once PSP-Journal and PSP-Manager publish their macOS and Linux builds.
 const PROPOSED: &str = include_str!("fixtures/apps-with-macos-and-linux.json");
 
@@ -40,7 +40,7 @@ fn same_on_windows(text: &str) {
 
 #[test]
 fn old_hubs_read_todays_catalog_as_before() {
-    same_on_windows(TODAY);
+    same_on_windows(CATALOG);
 }
 
 #[test]
@@ -48,7 +48,7 @@ fn old_hubs_read_the_catalog_with_macos_and_linux_programs_as_before() {
     same_on_windows(PROPOSED);
 }
 
-/// The proposed catalog is today's with programs for macOS and Linux and a new revision, and
+/// The proposed catalog is catalog/apps.json with programs for macOS and Linux and a new revision, and
 /// nothing else changed. (Once catalog/apps.json has them too, this still holds.)
 #[test]
 fn the_proposal_only_adds_programs() {
@@ -60,9 +60,9 @@ fn the_proposal_only_adds_programs() {
         }
         root
     }
-    assert_eq!(without_assets(TODAY), without_assets(PROPOSED));
+    assert_eq!(without_assets(CATALOG), without_assets(PROPOSED));
     let revision = |text: &str| serde_json::from_str::<Value>(text).unwrap()["revision"].as_u64().unwrap();
-    assert!(revision(PROPOSED) > revision(TODAY) || TODAY == PROPOSED, "raise the revision");
+    assert!(revision(PROPOSED) > revision(CATALOG) || CATALOG == PROPOSED, "raise the revision");
 }
 
 /// The fields this hub added, in any form, never make an old hub skip an entry or an action.

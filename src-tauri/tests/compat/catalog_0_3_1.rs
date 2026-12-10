@@ -1,6 +1,6 @@
 //! The catalog reader of Raven Suite 0.3.1 (src-tauri/src/catalog.rs at the tag v0.3.1), with only
 //! the parts that read a catalog: the copy compiled in, the download and the tests are left out.
-//! tests/old_hubs.rs reads today's catalog with it, as every hub installed before 0.4.0 does.
+//! tests/old_hubs.rs reads catalog/apps.json with it, as every hub installed before 0.4.0 does.
 //! Do not change it.
 
 use std::collections::BTreeMap;

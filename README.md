@@ -35,7 +35,7 @@ hub has been started on X11 and on Wayland in containers, but no more. Reports a
 those systems the hub installs Read and Manage; Connect and then Project follow later, and until
 then the hub shows them as not on macOS or Linux yet.
 
-## What it does today
+## What it does
 
 - Installs an app from its release, after checking the download against the SHA-256 GitHub
   publishes for it, or uses a copy you already have (its version is recognised by checksum).
