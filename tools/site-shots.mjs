@@ -2,8 +2,12 @@
 // browser preview with its sample data, at twice the window's size, taken with Microsoft Edge.
 //   npm run site:shots
 // Run it after changing how the hub looks. EDGE names Edge's program if it is somewhere unusual.
+// It also marks the link preview's picture (og:image in website/index.html) with the new
+// picture's checksum: Discord and the like keep a picture by its address, so a new address is
+// what makes them show the new one.
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -71,5 +75,21 @@ try {
 } finally {
   await server.close()
   rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+}
+
+// The link preview's picture: hub-home.png, with ?v= its checksum's start.
+const home = fileURLToPath(new URL('../website/assets/hub-home.png', import.meta.url))
+if (existsSync(home)) {
+  const page = fileURLToPath(new URL('../website/index.html', import.meta.url))
+  const v = createHash('sha256').update(readFileSync(home)).digest('hex').slice(0, 10)
+  const html = readFileSync(page, 'utf8')
+  const marked = html.replace(/(<meta property="og:image" content="[^"?]*hub-home\.png)(\?v=[0-9a-f]*)?"/, `$1?v=${v}"`)
+  if (marked === html && !html.includes(`hub-home.png?v=${v}"`)) {
+    console.error('website/index.html has no og:image for hub-home.png to mark.')
+    failed = true
+  } else if (marked !== html) {
+    writeFileSync(page, marked)
+    console.log(`website/index.html: og:image marked ?v=${v}`)
+  }
 }
 process.exit(failed ? 1 : 0)
