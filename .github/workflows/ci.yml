@@ -82,6 +82,12 @@ jobs:
           - name: macOS
             os: macos-latest
     runs-on: ${{ matrix.os }}
+    # The Windows build signs the hub with Raven Suite's code signing certificate: the "signing"
+    # environment holds the sign-in, which Azure accepts for main and v* tags of this repository.
+    environment: signing
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -118,6 +124,37 @@ jobs:
             exit 1
           fi
 
+      # Windows: the program, its uninstaller and the installer are code-signed with Raven Suite's
+      # certificate (Azure Artifact Signing) while Tauri builds them, by tools/sign-windows.ps1,
+      # before Tauri signs the update, so the update is the signed installer.
+      - uses: azure/login@v3
+        if: runner.os == 'Windows'
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Artifact Signing client (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = '1.0.151'
+          $pkg = Join-Path $env:RUNNER_TEMP 'artifact-signing-client.zip'
+          Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/microsoft.artifactsigning.client/$version/microsoft.artifactsigning.client.$version.nupkg" -OutFile $pkg
+          $hash = (Get-FileHash $pkg -Algorithm SHA256).Hash
+          if ($hash -ne '35375A4BC4E1102DA729FC3D8D9925F774C3BAAE6B8B7FF6398D948CA9AB0D8A') { throw "Unexpected Artifact Signing client: $hash" }
+          $dir = Join-Path $env:RUNNER_TEMP 'artifact-signing'
+          Expand-Archive $pkg $dir
+          $metadata = Join-Path $dir 'metadata.json'
+          @{ Endpoint = 'https://eus.codesigning.azure.net/'; CodeSigningAccountName = 'ravensuite'; CertificateProfileName = 'ravensuite' } |
+            ConvertTo-Json | Set-Content -Encoding utf8 $metadata
+          $config = Join-Path $env:RUNNER_TEMP 'tauri-signing.json'
+          $script = Join-Path $env:GITHUB_WORKSPACE 'tools\sign-windows.ps1'
+          @{ bundle = @{ windows = @{ signCommand = @{ cmd = 'pwsh'; args = @('-NoProfile', '-File', $script, '%1') } } } } |
+            ConvertTo-Json -Depth 6 | Set-Content -Encoding utf8 $config
+          "ARTIFACT_SIGNING_DLIB=$(Join-Path $dir 'bin\x64\Azure.CodeSigning.Dlib.dll')" >> $env:GITHUB_ENV
+          "ARTIFACT_SIGNING_METADATA=$metadata" >> $env:GITHUB_ENV
+          "TAURI_SIGNING_CONFIG=$config" >> $env:GITHUB_ENV
+
       - name: Build the installer (Windows)
         if: runner.os == 'Windows'
         shell: bash
@@ -125,10 +162,25 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          npx tauri build --bundles nsis
+          npx tauri build --bundles nsis --config "$TAURI_SIGNING_CONFIG"
           mkdir out
           cp "src-tauri/target/release/bundle/nsis/Raven Suite_${VERSION}_x64-setup.exe" out/RavenSuite-Setup.exe
           cp "src-tauri/target/release/bundle/nsis/Raven Suite_${VERSION}_x64-setup.exe.sig" out/RavenSuite-Setup.exe.sig
+
+      # The installer and the program in it carry the code signature, and the update's signature
+      # matches the signed installer (what installed hubs check before they update).
+      - name: Check the signatures (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $files = @(Get-Item out/RavenSuite-Setup.exe) + @(Get-ChildItem src-tauri/target/release -Filter *.exe)
+          foreach ($f in $files) {
+            $sig = Get-AuthenticodeSignature $f.FullName
+            if ($sig.Status -ne 'Valid') { throw "$($f.Name) is not signed: $($sig.StatusMessage)" }
+            "$($f.Name): signed by $($sig.SignerCertificate.Subject)"
+          }
+          node tools/verify-update.mjs out/RavenSuite-Setup.exe
+          if ($LASTEXITCODE -ne 0) { throw 'The update signature does not match the signed installer.' }
 
       # The AppImage is also the update: the updater replaces the file the hub runs from.
       # The Wayland libraries stay out of it: they must be the system's own, the same version as
