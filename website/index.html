@@ -57,6 +57,21 @@
         <path d="M8.2 10.9l7.6-3.8" />
         <path d="M8.2 13.1l7.6 3.8" />
       </symbol>
+      <symbol id="i-stick" viewBox="0 0 24 24">
+        <path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18" />
+        <path d="M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6" />
+        <path d="M12 3v2.5" />
+        <path d="M12 18.5V21" />
+        <path d="M3 12h2.5" />
+        <path d="M18.5 12H21" />
+      </symbol>
+      <symbol id="i-gamepad" viewBox="0 0 24 24">
+        <path d="M7.5 6.5h9c2.4 0 4.1 1.6 4.6 4l.8 4.4a2.4 2.4 0 0 1-4.2 2L16 15H8l-1.7 1.9a2.4 2.4 0 0 1-4.2-2l.8-4.4c.5-2.4 2.2-4 4.6-4z" />
+        <path d="M7.5 9v3.6" />
+        <path d="M5.7 10.8h3.6" />
+        <path d="M15.6 9.6h.01" />
+        <path d="M17.6 11.8h.01" />
+      </symbol>
     </svg>
 
     <header class="nav">
@@ -115,7 +130,7 @@
 
       <section id="apps" class="section">
         <div class="wrap">
-          <h2>Four apps, one PSP</h2>
+          <h2>Six apps, one PSP</h2>
           <p class="section-lead">
             Each app is a program of its own, and works without the hub. Raven Suite keeps them in one place, installed
             and up to date.
@@ -152,7 +167,7 @@
                 <ul class="ticks">
                   <li><svg class="icon"><use href="#i-check" /></svg>Paste story links; it converts them and copies them to the PSP</li>
                   <li><svg class="icon"><use href="#i-check" /></svg>A reader made for the PSP's screen, with smooth scrolling</li>
-                  <li><svg class="icon"><use href="#i-check" /></svg>Library, chapters, bookmarks, dark and light themes</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Library, chapters, bookmarks, eight themes and six fonts</li>
                   <li><svg class="icon"><use href="#i-check" /></svg>Installs the reader on the PSP for you</li>
                 </ul>
               </div>
@@ -199,11 +214,53 @@
                 </ul>
               </div>
             </article>
+
+            <article class="app" style="--accent: #fbbf24">
+              <div class="art">
+                <svg class="watermark" aria-hidden="true"><use href="#i-stick" /></svg>
+                <span class="tile" aria-hidden="true"><svg><use href="#i-stick" /></svg></span>
+                <span class="pill early-pill">Early release</span>
+              </div>
+              <div class="app-body">
+                <h3>Calibrate</h3>
+                <p class="product">PSP-Recalibrate <span class="systems" data-systems="windows">· Windows</span></p>
+                <p class="tagline">Fix a drifting analog stick: a plugin corrects it in every game, with no computer needed after setup.</p>
+                <ul class="ticks">
+                  <li><svg class="icon"><use href="#i-check" /></svg>Measures your stick on the PSP in about two minutes</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Catches the stick when it stays off-centre after you let go, from any side</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Works in every game, with no cable once it is set up</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Re-centre in a game by holding L + R + Triangle; hold L at start to skip a game</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Installs the plugin and switches it on for you</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="app" style="--accent: #2dd4bf">
+              <div class="art">
+                <svg class="watermark" aria-hidden="true"><use href="#i-gamepad" /></svg>
+                <span class="tile" aria-hidden="true"><svg><use href="#i-gamepad" /></svg></span>
+                <span class="pill early-pill">Early release</span>
+              </div>
+              <div class="app-body">
+                <h3>Control</h3>
+                <p class="product">PSP-Controller <span class="systems" data-systems="windows">· Windows</span></p>
+                <p class="tagline">Play PC games with your PSP: its buttons play the game, and the game shows on its screen, over the USB cable.</p>
+                <ul class="ticks">
+                  <li><svg class="icon"><use href="#i-check" /></svg>Works with any game: keyboard, mouse or Xbox controller</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>The game's picture and sound on the PSP, about 25 ms from button to screen</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Profiles of your own, remembered for each game</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Choose any window, or the whole screen</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Sets up the USB driver itself</li>
+                </ul>
+              </div>
+            </article>
           </div>
 
           <p class="needs">
-            Project, Read and Connect need a PSP with custom firmware. Project and Connect need ARK-4 on firmware 6.60
-            or 6.61 and a USB cable, and have been tested on a PSP-3000. Manage works with any PSP's Memory Stick.
+            Project, Read, Connect, Calibrate and Control need a PSP with custom firmware. Project and Connect need
+            ARK-4 on firmware 6.60 or 6.61 and a USB cable, Control needs a USB cable too, and all of them have been
+            tested on a PSP-3000. Control runs on its own, not beside Project or Connect. Manage works with any PSP's
+            Memory Stick.
           </p>
         </div>
       </section>

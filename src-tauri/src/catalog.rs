@@ -477,11 +477,11 @@ mod tests {
         for os in Os::ALL {
             let c = parse_for(BUNDLED, os).unwrap();
             assert!(c.skipped.is_empty(), "{os:?}: skipped {:?}", c.skipped);
-            assert_eq!(c.apps.len(), 4, "{os:?}");
+            assert_eq!(c.apps.len(), 6, "{os:?}");
         }
         let c = parse_for(BUNDLED, Os::Windows).unwrap();
         let ids: Vec<_> = c.apps.iter().map(|a| a.id.as_str()).collect();
-        assert_eq!(ids, ["project", "read", "connect", "manage"]);
+        assert_eq!(ids, ["project", "read", "connect", "manage", "calibrate", "control"]);
         assert!(c.revision >= 1);
         for app in &c.apps {
             let raw: Value = serde_json::from_str(BUNDLED).unwrap();
@@ -530,8 +530,18 @@ mod tests {
         assert_eq!(connect.status, Status::Available);
         assert!(connect.pro.is_empty());
         // Connect shares the PSP's USB port with Project (PSP-Connect 0.1.0, PSP-Projector 0.3.0),
-        // so it claims nothing the hub would keep the two apart for.
-        assert!(connect.uses.is_empty());
+        // so the two claim nothing in common; Control takes the whole connection, so it is kept
+        // apart from both.
+        let project_uses: Vec<_> = project.uses.iter().map(String::as_str).collect();
+        let connect_uses: Vec<_> = connect.uses.iter().map(String::as_str).collect();
+        assert!(project_uses.iter().all(|u| !connect_uses.contains(u)));
+        let control = c.app("control").unwrap();
+        assert_eq!(control.release.pick, Pick::Prefix { prefix: "control-".into() });
+        assert!(project_uses.iter().any(|u| control.uses.iter().any(|c| c == u)), "Control and Project");
+        assert!(connect_uses.iter().any(|u| control.uses.iter().any(|c| c == u)), "Control and Connect");
+        let calibrate = c.app("calibrate").unwrap();
+        assert_eq!(calibrate.release.pick, Pick::Prefix { prefix: "calibrate-".into() });
+        assert!(calibrate.uses.is_empty());
         let manage = c.app("manage").unwrap();
         assert_eq!(manage.release.pick, Pick::Prefix { prefix: "manage-".into() });
         assert_eq!(manage.instances, Instances::App);
@@ -591,8 +601,8 @@ mod tests {
 
     #[test]
     fn apps_without_a_program_for_this_system_are_not_offered_here() {
-        // The catalog as it is today: Read and Manage on every system, Project and Connect on
-        // Windows only.
+        // The catalog as it is today: Read and Manage on every system, Project, Connect, Calibrate
+        // and Control on Windows only.
         for os in [Os::Macos, Os::Linux] {
             let c = parse_for(BUNDLED, os).unwrap();
             for app in &c.apps {
