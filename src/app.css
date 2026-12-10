@@ -15,6 +15,7 @@ body {
 }
 
 input,
+textarea,
 .selectable {
   user-select: text;
 }

@@ -19,6 +19,7 @@ pub mod processes;
 pub mod releases;
 pub mod settings;
 pub mod startmenu;
+pub mod support;
 pub mod tray;
 pub mod update;
 #[cfg(windows)]
@@ -90,6 +91,8 @@ pub fn run() {
             commands::activate_pro,
             commands::renew_pro,
             commands::remove_pro,
+            commands::support_info,
+            commands::send_ticket,
             commands::get_settings,
             commands::set_settings,
             commands::take_ui_requests,

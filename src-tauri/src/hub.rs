@@ -420,6 +420,34 @@ impl Hub {
         self.pro.remove().await.map_err(|e| e.to_string())
     }
 
+    /// What a support ticket carries from this PC: the system, the installed apps with their
+    /// versions, and the apps' logs (support.rs).
+    pub fn support_info(&self) -> crate::support::SupportInfo {
+        use crate::support;
+        let apps = self
+            .snapshot()
+            .apps
+            .into_iter()
+            .filter(|a| matches!(a.install_state, InstallState::Installed))
+            .map(|a| support::AppVersion {
+                name: a.product,
+                version: a.installed.and_then(|i| i.version.or(i.tag)).unwrap_or_default(),
+            })
+            .collect();
+        support::SupportInfo {
+            hub: HUB_VERSION.to_string(),
+            os: support::os_description(),
+            apps,
+            logs: support::collect(support::places(Os::current()), paths::known_folder, support::LOG_CAP),
+            who: support::Who::current(),
+        }
+    }
+
+    /// Sends a support ticket with the hub's HTTP client, the licence service's.
+    pub async fn send_ticket(&self, ticket: crate::support::Ticket) -> Result<String, String> {
+        crate::support::send(&self.http, ticket).await.map_err(|e| e.to_string())
+    }
+
     /// An error for an app that cannot be installed or used on this system (yet).
     fn ensure_offered(app: &AppEntry) -> Result<(), String> {
         if let Some(os) = app.not_yet_on() {

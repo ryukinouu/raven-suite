@@ -6,7 +6,16 @@
 import { invoke as coreInvoke } from '@tauri-apps/api/core'
 import { listen as coreListen, type UnlistenFn } from '@tauri-apps/api/event'
 import { PRO } from './pro.ts'
-import type { LaunchOutcome, Progress, Settings, SettingsView, Snapshot, UiRequest } from './types.ts'
+import type {
+  LaunchOutcome,
+  Progress,
+  Settings,
+  SettingsView,
+  Snapshot,
+  SupportInfo,
+  Ticket,
+  UiRequest,
+} from './types.ts'
 
 const demo = import.meta.env.DEV && !('__TAURI_INTERNALS__' in window) ? await import('./demo.ts') : null
 
@@ -47,6 +56,11 @@ export const setSettings = (s: Settings) =>
       startMenu: s.startMenu,
     },
   })
+/** What a support ticket carries from this PC: the system, the installed apps, their logs. */
+export const supportInfo = () => invoke<SupportInfo>('support_info')
+/** Sends a support ticket to the Raven Suite team; resolves to its number (RS-XXXXXX), or
+ *  rejects with why not, in words. */
+export const sendTicket = (ticket: Ticket) => invoke<string>('send_ticket', { ticket })
 /** What was asked of the window from outside it (a shortcut, the tray menu, the search key). */
 export const takeUiRequests = () => invoke<UiRequest[]>('take_ui_requests')
 

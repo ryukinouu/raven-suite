@@ -55,6 +55,13 @@ then the hub shows them as not on macOS or Linux yet.
   Settings.
 - Keeps itself up to date: updates are signed, and the hub installs only those signed with this
   project's key.
+- Sends support tickets: *Get help* (in the sidebar, in Settings, on each app's page, or search
+  "help", "bug" or "ticket") takes a summary and details, and adds this PC's system, the
+  installed apps' versions and their logs. Each log can be unticked, and *See what will be sent*
+  shows the whole ticket first. The user name and home folder are replaced with `<user>` and
+  `<home>`, and licence keys and PSP-Connect join codes are left out; the licence, the
+  entitlement and the apps' settings are never read. [Raven](raven-bot) posts the ticket in the
+  Raven Suite Discord server for the team.
 
 ## On macOS and Linux
 
@@ -290,6 +297,8 @@ src-tauri/src/      core (Rust): catalog, releases, installer, processes, hub st
                     for what differs on macOS and Linux
 src-tauri/tests/    end-to-end tests with the real apps; old_hubs.rs, the catalog as 0.3.1 reads it
 licence-service/    the Cloudflare Worker that checks licence keys and signs entitlements
+raven-bot/          Raven, the Cloudflare Worker that posts support tickets on Discord and gives
+                    new members of the Discord server the Community role
 tools/              fake-releases.mjs and fake-licence.mjs for trying installs and Pro locally;
                     latest-json.mjs for releases; site-theme.mjs and site-shots.mjs for the website
 .github/workflows/  tests on every push (Windows, macOS, Linux); a v* tag builds and publishes a

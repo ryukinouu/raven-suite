@@ -51,6 +51,8 @@
           return go({ name: 'pro' })
         case 'settings':
           return go({ name: 'settings' })
+        case 'help':
+          return go({ name: 'help' })
         case 'check':
           go({ name: 'home' })
           return run.checkUpdates()

@@ -1,6 +1,8 @@
 // Window-wide UI state: short messages (toasts), the one confirmation dialog, and what the hub
 // is busy with.
 
+import { newForm } from './support.ts'
+
 export type Tone = 'info' | 'error'
 
 export interface Toast {
@@ -56,6 +58,10 @@ export const busy = $state({ checking: false, updatingHub: false, pro: false })
 /** The Pro page's licence key field, and why the last try to activate did not work. A link
  *  (`ravensuite://activate?key=…`) fills the key in from outside the page. */
 export const proForm = $state({ key: '', error: '' })
+
+/** The "Get help" page: what is typed (kept while the window is open, and when sending fails),
+ *  whether it is being sent, why it was not, and the number of the ticket just sent. */
+export const help = $state({ form: newForm(), sending: false, error: '', sent: null as string | null })
 
 /** The text of an error from the core (always a string) or anything else. */
 export const errorText = (e: unknown) => (typeof e === 'string' ? e : e instanceof Error ? e.message : String(e))

@@ -70,5 +70,5 @@ test('before typing: running apps, installed apps, the rest, then the commands',
   const apps = [project, { ...read, installState: 'installed' as const, running: true }, connect]
   const offered = suggestions(apps, COMMANDS)
   const ids = offered.map((r) => (r.kind === 'app' ? r.app.id : r.command.id))
-  assert.deepEqual(ids, ['read', 'project', 'connect', 'home', 'check', 'pro', 'settings'])
+  assert.deepEqual(ids, ['read', 'project', 'connect', 'home', 'check', 'pro', 'help', 'settings'])
 })

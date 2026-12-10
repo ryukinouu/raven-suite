@@ -5,7 +5,8 @@
 //
 // ?scene= picks the starting state: fresh (nothing installed), home (the default: Project running,
 // Read with an update), idle (both installed), installing, hub-update.
-// ?open= picks the page: an app's id, pro, settings, or search for the search box.
+// ?open= picks the page: an app's id, pro, settings, help, or search for the search box. On the
+// help page, a ticket whose summary has OFFLINE in it is not sent, as without a connection.
 // ?pro= picks how Pro stands on this pretend PC: none (the default), active, renew-failed,
 // expired, other-device, clock, unreadable. The Pro page shows it once Pro is open, or with
 // VITE_PRO_OPEN=1 (see api.ts). There, a licence key with REFUND in it acts refunded, one with
@@ -27,6 +28,7 @@ import type {
   Settings,
   SettingsView,
   Snapshot,
+  SupportInfo,
   UiRequest,
 } from './types.ts'
 
@@ -170,7 +172,7 @@ const PRO_SCENES: Record<string, () => ProView> = {
 }
 
 const snapshot: Snapshot = {
-  hubVersion: '0.4.0',
+  hubVersion: '0.5.0',
   hubUpdate: scene === 'hub-update' ? { version: '0.3.0', notes: 'A sample update.' } : null,
   catalog: { source: 'online', revision: catalog.revision },
   apps: catalog.apps.map(view),
@@ -265,6 +267,45 @@ async function activatePro(key: string) {
   changed()
 }
 
+/** What a ticket carries from this pretend PC: its system and the logs of the installed apps
+ *  that keep one. */
+function supportInfo(): SupportInfo {
+  const home = platform === 'windows' ? 'C:\\Users\\you' : platform === 'macos' ? '/Users/you' : '/home/you'
+  const installed = snapshot.apps.filter((a) => a.installState === 'installed')
+  const logs =
+    platform !== 'windows'
+      ? []
+      : [
+          ['project', 'PSP-Projector log.txt', `${home}\\AppData\\Roaming\\PSP-Projector\\log.txt`, 14_812],
+          ['connect', 'PSP-Connect.log', `${home}\\AppData\\Local\\PSP-Connect\\PSP-Connect.log`, 2_093_118],
+          ['connect', 'PSP-Connect server.log', `${home}\\AppData\\Local\\PSP-Connect\\server\\server.log`, 3_377],
+        ]
+          .filter(([app]) => installed.some((a) => a.id === app))
+          .map(([app, name, path, size]) => {
+            const cut = Math.max(0, (size as number) - 512 * 1024)
+            const lines = [`Raven Suite preview: a stand-in for ${name}.`, `Written to ${path}`, '12:00:01 started']
+            if (app === 'connect') lines.push('Join code: PSPC-7KQ2M-X4D9P')
+            if (cut) lines.unshift(`[Raven Suite: this log is 2.0 MB; only its last 512 KB are sent.]`)
+            return { id: `${app}/${name}`, app, name, path, size, text: lines.join('\n') + '\n', cut } as SupportInfo['logs'][0]
+          })
+  return {
+    hub: snapshot.hubVersion,
+    os: { windows: 'Windows 11 Home 24H2 (build 26100.2605), x86_64', macos: 'macOS 15.1, aarch64', linux: 'Linux, Ubuntu 24.04.1 LTS, GNOME on Wayland, x86_64' }[platform],
+    apps: installed.map((a) => ({ name: a.product, version: a.installed?.version ?? '' })),
+    logs,
+    who: { user: 'you', home },
+  }
+}
+
+/** Raven, acted out: a ticket number, or no connection. */
+async function sendTicket(summary: string) {
+  await wait(1100)
+  if (summary.toUpperCase().includes('OFFLINE'))
+    throw "Could not reach Raven Suite's help desk. Check the internet connection and try again."
+  const digits = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+  return 'RS-' + Array.from({ length: 6 }, () => digits[Math.floor(Math.random() * 32)]).join('')
+}
+
 export async function invoke<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
   const id = args.id as string
   const answer = async (): Promise<unknown> => {
@@ -306,6 +347,11 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
       case 'remove_pro':
         snapshot.pro = proView('none')
         return changed()
+      case 'support_info':
+        await wait(300)
+        return supportInfo()
+      case 'send_ticket':
+        return sendTicket((args.ticket as { summary: string }).summary)
       case 'install_hub_update':
         await wait(600)
         throw 'This is the browser preview: there is no hub to update.'
@@ -326,5 +372,5 @@ export function listen<T>(event: string, fn: (payload: T) => void): Promise<() =
 
 const open = params.get('open')
 if (open === 'search') openPalette()
-else if (open === 'pro' || open === 'settings') go({ name: open })
+else if (open === 'pro' || open === 'settings' || open === 'help') go({ name: open })
 else if (open) go({ name: 'app', id: open })

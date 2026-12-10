@@ -1,0 +1,146 @@
+[
+  {
+    "who": {
+      "user": "Alex",
+      "home": "C:\\Users\\Alex"
+    },
+    "text": "Log: C:\\Users\\Alex\\AppData\\Local\\PSP-Connect\\PSP-Connect.log",
+    "redacted": "Log: <home>\\AppData\\Local\\PSP-Connect\\PSP-Connect.log"
+  },
+  {
+    "who": {
+      "user": "Alex",
+      "home": "C:\\Users\\Alex"
+    },
+    "text": "c:/users/alex/Pictures/PSP-Projector",
+    "redacted": "<home>/Pictures/PSP-Projector"
+  },
+  {
+    "who": {
+      "user": "Alex",
+      "home": "C:\\Users\\Alex"
+    },
+    "text": "{\"dir\":\"C:\\\\Users\\\\Alex\\\\Music\"}",
+    "redacted": "{\"dir\":\"<home>\\\\Music\"}"
+  },
+  {
+    "who": {
+      "user": "Alex",
+      "home": "C:\\Users\\Alex"
+    },
+    "text": "C:\\Users\\Alexander\\Music, from Alexander",
+    "redacted": "C:\\Users\\Alexander\\Music, from Alexander"
+  },
+  {
+    "who": {
+      "user": "Alex",
+      "home": "C:\\Users\\Alex"
+    },
+    "text": "signed in as alex.",
+    "redacted": "signed in as <user>."
+  },
+  {
+    "who": {
+      "user": "Alex",
+      "home": "C:\\Users\\Alex"
+    },
+    "text": "alex: hi",
+    "redacted": "<user>: hi"
+  },
+  {
+    "who": {
+      "user": "Alex",
+      "home": "C:\\Users\\Alex"
+    },
+    "text": "ALEX_backup and alex2 and xalex",
+    "redacted": "<user>_backup and alex2 and xalex"
+  },
+  {
+    "who": {
+      "user": "Alex",
+      "home": "C:\\Users\\Alex"
+    },
+    "text": "key 38b1460a-0ffde22e-ae7e5b5a-2f13b0f7 ok",
+    "redacted": "key <licence key> ok"
+  },
+  {
+    "who": {
+      "user": "Alex",
+      "home": "C:\\Users\\Alex"
+    },
+    "text": "x38B1460A-0FFDE22E-AE7E5B5A-2F13B0F7 is not a key on its own",
+    "redacted": "x38B1460A-0FFDE22E-AE7E5B5A-2F13B0F7 is not a key on its own"
+  },
+  {
+    "who": {
+      "user": "Alex",
+      "home": "C:\\Users\\Alex"
+    },
+    "text": "Join code: PSPC-ABCDE-FGHJK-12345",
+    "redacted": "Join code: PSPC-<join code>"
+  },
+  {
+    "who": {
+      "user": "Alex",
+      "home": "C:\\Users\\Alex"
+    },
+    "text": "join with code pspc-abcde.",
+    "redacted": "join with code PSPC-<join code>."
+  },
+  {
+    "who": {
+      "user": "Alex",
+      "home": "C:\\Users\\Alex"
+    },
+    "text": "PSPC-... is the hint",
+    "redacted": "PSPC-... is the hint"
+  },
+  {
+    "who": {
+      "user": "Alex",
+      "home": "C:\\Users\\Alex"
+    },
+    "text": "<home>\\x <user> <licence key> PSPC-<join code>",
+    "redacted": "<home>\\x <user> <licence key> PSPC-<join code>"
+  },
+  {
+    "who": {
+      "user": "home",
+      "home": "/home/home"
+    },
+    "text": "/home/home/.config/PSP-Journal for home",
+    "redacted": "<home>/.config/PSP-Journal for <user>"
+  },
+  {
+    "who": {
+      "user": "user",
+      "home": "/Users/user"
+    },
+    "text": "/Users/user/Library and user",
+    "redacted": "<home>/Library and <user>"
+  },
+  {
+    "who": {
+      "user": "x",
+      "home": null
+    },
+    "text": "x marks the spot",
+    "redacted": "x marks the spot"
+  },
+  {
+    "who": {
+      "user": "Zoë",
+      "home": "C:\\Users\\Zoë"
+    },
+    "text": "C:\\USERS\\ZOË\\Documents ZOË",
+    "redacted": "<home>\\Documents <user>"
+  },
+  {
+    "who": {
+      "user": null,
+      "home": null
+    },
+    "text": "C:\\Users\\Someone",
+    "redacted": "C:\\Users\\Someone"
+  }
+]

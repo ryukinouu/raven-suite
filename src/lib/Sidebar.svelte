@@ -62,6 +62,11 @@
     </button>
   {/if}
 
+  <button class="item" class:active={nav.page.name === 'help'} onclick={() => go({ name: 'help' })}>
+    <span class="glyph"><Icon name="help" size={17} /></span>
+    Get help
+  </button>
+
   <button class="item" class:active={nav.page.name === 'settings'} onclick={() => go({ name: 'settings' })}>
     <span class="glyph"><Icon name="settings" size={17} /></span>
     Settings

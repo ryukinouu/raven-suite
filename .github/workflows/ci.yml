@@ -54,6 +54,10 @@ jobs:
         if: runner.os == 'Windows'
         working-directory: licence-service
         run: npm test
+      - name: Raven bot tests
+        if: runner.os == 'Windows'
+        working-directory: raven-bot
+        run: npm test
       # Its Pro tests start tools/fake-licence.mjs, so Node.js has to be set up before it.
       - name: Core (cargo test)
         working-directory: src-tauri

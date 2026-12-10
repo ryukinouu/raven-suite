@@ -8,6 +8,7 @@
   import { systemName, trayPlace } from './platform.ts'
   import { record, shortcutLabel } from './shortcut.ts'
   import { busy, errorText, toast } from './ui.svelte.ts'
+  import { go } from './nav.svelte.ts'
   import * as run from './run.ts'
   import Icon from './Icon.svelte'
   import Logo from './Logo.svelte'
@@ -212,6 +213,16 @@
       <div class="text">
         <strong>App list</strong>
         <span>{catalogLabel} · revision {snapshot.catalog.revision}</span>
+      </div>
+    </div>
+    <div class="row">
+      <span class="row-icon"><Icon name="help" size={17} /></span>
+      <div class="text">
+        <strong>Get help</strong>
+        <span>Something wrong, a question or an idea? Send a ticket to the Raven Suite team.</span>
+      </div>
+      <div class="controls">
+        <button class="btn btn-ghost btn-s" onclick={() => go({ name: 'help' })}>Get help</button>
       </div>
     </div>
     <div class="row">

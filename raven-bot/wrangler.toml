@@ -1,0 +1,42 @@
+# Raven, Raven Suite's Discord bot: see README.md in this folder.
+name = "raven-suite-support"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+# Only the one address: no preview addresses for uploaded versions.
+preview_urls = false
+
+[vars]
+# What Raven looks for on Discord, by name (case does not matter). Nothing to copy from Discord.
+COMMUNITY_ROLE = "Community"
+TICKETS_CHANNEL = "tickets"
+# Raven serves the one server it is in. Only if it is ever in more than one, name the server
+# by its ID (Discord: Developer Mode on, then right-click the server, Copy Server ID):
+# GUILD_ID = "123456789012345678"
+
+# DISCORD_TOKEN, the bot's token, is a secret and is never written here:
+#   npx wrangler@4 secret put DISCORD_TOKEN
+
+# Workers Logs: what Raven writes (a ticket posted or not, a sweep that stopped and why) is kept
+# for a few days, under Workers, raven-suite-support, Logs in Cloudflare's dashboard. Free-plan
+# allowance: 200,000 lines a day; Raven writes a few thousand at most.
+[observability]
+enabled = true
+
+# The Community role's sweep (src/sweep.js): every minute.
+[triggers]
+crons = ["* * * * *"]
+
+# Rate limits (Cloudflare's rate limiting binding; counted roughly, per Cloudflare location;
+# the period is 10 or 60 seconds). Past them the answer is 429 "too-many-requests".
+# Tickets from one internet address in a minute.
+[[ratelimits]]
+name = "BY_ADDRESS"
+namespace_id = "1101"
+simple = { limit = 2, period = 60 }
+
+# Health checks from one internet address in a minute: each asks Discord six questions.
+[[ratelimits]]
+name = "HEALTH_BY_ADDRESS"
+namespace_id = "1102"
+simple = { limit = 10, period = 60 }

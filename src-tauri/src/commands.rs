@@ -141,6 +141,19 @@ pub async fn remove_pro(app: AppHandle, hub: State<'_, Hub>) -> Result<(), Strin
     result
 }
 
+/// What a support ticket carries from this PC: the system, the installed apps and their logs
+/// (support.rs). Reads files, so it runs away from the window's thread.
+#[tauri::command(async)]
+pub fn support_info(hub: State<'_, Hub>) -> crate::support::SupportInfo {
+    hub.support_info()
+}
+
+/// Sends a support ticket to Raven, the support desk, and returns its number (RS-XXXXXX).
+#[tauri::command]
+pub async fn send_ticket(hub: State<'_, Hub>, ticket: crate::support::Ticket) -> Result<String, String> {
+    hub.send_ticket(ticket).await
+}
+
 /// What was asked of the window from outside it since the last call.
 #[tauri::command]
 pub fn take_ui_requests(desktop: State<'_, Desktop>) -> Vec<UiRequest> {

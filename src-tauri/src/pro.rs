@@ -26,6 +26,10 @@ use crate::platform::Os;
 /// `.invalid`, which never resolves).
 pub const SERVICE_URL: &str = "https://raven-suite-licence.raven-suite.workers.dev";
 
+/// Where support tickets go: Raven, raven-bot/ in this repository, deployed on Cloudflare beside
+/// the licence service (support.rs).
+pub const SUPPORT_URL: &str = "https://raven-suite-support.raven-suite.workers.dev";
+
 /// Debug builds can be pointed at another licence service with this, e.g. at
 /// `tools/fake-licence.mjs`. Release builds ignore it.
 pub const SERVICE_URL_VAR: &str = "RAVEN_SUITE_LICENCE_URL";

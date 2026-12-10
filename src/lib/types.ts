@@ -139,6 +139,51 @@ export type UiRequest =
   /** A `ravensuite://activate` link was opened; `key` is the licence key it carried, if any. */
   | { kind: 'activate'; key: string | null }
 
+/** One app log the "Get help" page can send (src-tauri/src/support.rs). */
+export interface LogFile {
+  /** Tells logs apart: the app and the name. */
+  id: string
+  /** The catalog's id of the app that writes it. */
+  app: string
+  name: string
+  /** Where it is on this PC. */
+  path: string
+  /** The file's size on disk, in bytes. */
+  size: number
+  /** Its last 512 KB, from the start of a line, with a first line that says so when it was cut. */
+  text: string
+  /** How many bytes were left out at its start. */
+  cut: number
+}
+
+/** The user's name and home folder, which tickets replace with `<user>` and `<home>`. */
+export interface Who {
+  user: string | null
+  home: string | null
+}
+
+/** What a support ticket carries from this PC (src-tauri/src/support.rs). */
+export interface SupportInfo {
+  hub: string
+  /** The system and its version, e.g. "Windows 11 Home 24H2 (build 26100.2605), x86_64". */
+  os: string
+  /** The installed apps and their versions. */
+  apps: { name: string; version: string }[]
+  logs: LogFile[]
+  who: Who
+}
+
+/** A support ticket as it is sent (raven-bot/README.md). */
+export interface Ticket {
+  app: 'hub' | 'project' | 'read' | 'connect' | 'manage' | 'calibrate' | 'control' | 'other'
+  kind: 'problem' | 'question' | 'supporter' | 'idea'
+  summary: string
+  details: string
+  contact: string
+  system: { hub: string; os: string; apps: { name: string; version: string }[] }
+  logs: { name: string; text: string }[]
+}
+
 export interface Progress {
   id: string
   received: number

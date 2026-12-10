@@ -12,6 +12,7 @@
   import AppPage from './lib/AppPage.svelte'
   import ProPage from './lib/ProPage.svelte'
   import SettingsPage from './lib/SettingsPage.svelte'
+  import HelpPage from './lib/HelpPage.svelte'
   import Palette from './lib/Palette.svelte'
   import Toasts from './lib/Toasts.svelte'
   import ConfirmDialog from './lib/ConfirmDialog.svelte'
@@ -71,7 +72,7 @@
   }
 
   function onWindowKey(e: KeyboardEvent) {
-    const typing = document.activeElement instanceof HTMLInputElement
+    const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement
     // Ctrl K, and on a Mac Command K as well.
     const command = e.ctrlKey || (snapshot?.platform === 'macos' && e.metaKey)
     if (command && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
@@ -100,6 +101,8 @@
           {#if app}<AppPage {app} pro={snapshot.pro} platform={snapshot.platform} progress={progress[app.id]} />{/if}
         {:else if page.name === 'pro'}
           <ProPage {snapshot} />
+        {:else if page.name === 'help'}
+          <HelpPage {snapshot} app={page.app} />
         {:else}
           <SettingsPage {snapshot} />
         {/if}

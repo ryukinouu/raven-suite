@@ -16,7 +16,7 @@ use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     TH32CS_SNAPPROCESS,
 };
 use windows_sys::Win32::System::Registry::{
-    RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RRF_SUBKEY_WOW6464KEY,
+    RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RRF_SUBKEY_WOW6464KEY,
 };
 use windows_sys::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
@@ -94,6 +94,75 @@ pub fn machine_guid() -> Option<String> {
     };
     let guid = from_wide(&buf);
     (status == 0 && !guid.is_empty()).then_some(guid)
+}
+
+/// Windows' name and version as Settings, About gives them, e.g. "Windows 11 Home 24H2 (build
+/// 26100.2605)", from `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion`. Windows 11 still
+/// calls itself Windows 10 there (`ProductName`); its build number, 22000 or later, tells them
+/// apart.
+pub fn windows_version() -> Option<String> {
+    const KEY: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+    let name = machine_string(KEY, "ProductName")?;
+    let build = machine_string(KEY, "CurrentBuild").unwrap_or_default();
+    let name = match build.parse::<u32>() {
+        Ok(number) if number >= 22000 => name.replacen("Windows 10", "Windows 11", 1),
+        _ => name,
+    };
+    let release = machine_string(KEY, "DisplayVersion").or_else(|| machine_string(KEY, "ReleaseId"));
+    let mut text = name;
+    if let Some(release) = release {
+        text.push(' ');
+        text.push_str(&release);
+    }
+    if !build.is_empty() {
+        match machine_dword(KEY, "UBR") {
+            Some(update) => text.push_str(&format!(" (build {build}.{update})")),
+            None => text.push_str(&format!(" (build {build})")),
+        }
+    }
+    Some(text)
+}
+
+/// A REG_SZ value under HKEY_LOCAL_MACHINE, from the registry's 64-bit view.
+fn machine_string(key: &str, value: &str) -> Option<String> {
+    let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let mut buf = [0u16; 256];
+    let mut size = std::mem::size_of_val(&buf) as u32;
+    // SAFETY: the strings are NUL-terminated UTF-16; `buf` is writable for `size` bytes, and
+    // RegGetValueW NUL-terminates the REG_SZ data it puts there.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            wide(key).as_ptr(),
+            wide(value).as_ptr(),
+            RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY,
+            std::ptr::null_mut(),
+            buf.as_mut_ptr().cast(),
+            &mut size,
+        )
+    };
+    let text = from_wide(&buf);
+    (status == 0 && !text.is_empty()).then_some(text)
+}
+
+/// A REG_DWORD value under HKEY_LOCAL_MACHINE, from the registry's 64-bit view.
+fn machine_dword(key: &str, value: &str) -> Option<u32> {
+    let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let mut data = 0u32;
+    let mut size = std::mem::size_of::<u32>() as u32;
+    // SAFETY: the strings are NUL-terminated UTF-16; `data` is writable for its 4 bytes.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            wide(key).as_ptr(),
+            wide(value).as_ptr(),
+            RRF_RT_REG_DWORD | RRF_SUBKEY_WOW6464KEY,
+            std::ptr::null_mut(),
+            (&mut data as *mut u32).cast(),
+            &mut size,
+        )
+    };
+    (status == 0).then_some(data)
 }
 
 /// Every process: its ID and executable file name (no folder).

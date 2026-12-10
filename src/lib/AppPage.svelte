@@ -230,6 +230,12 @@
       {/if}
     </div>
   {/if}
+
+  <button class="help" onclick={() => go({ name: 'help', app: app.id })}>
+    <Icon name="help" size={16} />
+    <span>Something wrong with {app.name}, or a question? <strong>Get help</strong></span>
+    <Icon name="chevron-right" size={15} />
+  </button>
 </div>
 
 <style>
@@ -448,5 +454,35 @@
   }
   .more:hover {
     background: rgb(255 255 255 / 0.03);
+  }
+
+  .help {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 26px;
+    padding: 12px 14px;
+    border: 1px dashed var(--line-2);
+    border-radius: var(--radius-m);
+    background: none;
+    color: var(--text-3);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .help span {
+    flex: 1;
+  }
+  .help strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .help:hover {
+    background: rgb(255 255 255 / 0.03);
+    color: var(--text-2);
   }
 </style>
