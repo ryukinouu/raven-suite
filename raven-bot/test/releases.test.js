@@ -104,7 +104,7 @@ test("a published app release is posted in the updates channel, in the app's col
         '- **Friends.** The new Friends page (the people button at the top right) gives your PC a friend code once you switch friends on with a name.',
         '- **Invites in one click.** While you host, **Invite** next to a friend sends them your game.',
       ].join('\n'),
-      footer: { text: 'Connect · Raven Suite offers the update' },
+      footer: { text: 'Connect' },
       timestamp: '2026-12-10T05:25:26.000Z',
     },
   ])
@@ -125,7 +125,8 @@ test("the hub's own release, in its violet", async () => {
   assert.equal(embed.color, 0x8b7cf6)
   assert.equal(embed.url, 'https://github.com/ryukinouu/raven-suite/releases/tag/v0.5.1')
   assert.equal(embed.description, 'Pro is $5 or more.\n\n- Raven Suite Pro is now a one-time payment of $5 or more (it was $10 or more), and the Pro page says so.')
-  assert.equal(embed.footer.text, 'Raven Suite offers the update in the corner of its window')
+  assert.equal(embed.footer, undefined, 'the title names it already; the time it was published stays')
+  assert.equal(embed.timestamp, '2026-12-10T05:25:26.000Z')
 })
 
 test('a release Raven has posted already is not posted again (GitHub may send a notice twice)', async () => {

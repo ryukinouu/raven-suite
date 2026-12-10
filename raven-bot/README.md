@@ -266,10 +266,11 @@ A post is one embed, with no ping:
 >   code once you switch friends on with a name.
 > - **Invites in one click.** While you host, **Invite** next to a friend sends them your game.
 >
-> *Connect · Raven Suite offers the update · the time it was published*
+> *Connect · the time it was published*
 
 - Its colour is the app's in the hub (`catalog/apps.json`, which the tests compare), violet for
-  the hub; its title is the release's name, linked to the release.
+  the hub; its title is the release's name, linked to the release. Below, the app's name in the
+  hub (none for the hub's own releases) and when it was published.
 - From the release notes it takes the first paragraph, when it is a summary (300 characters at
   most, or its first sentences), and the items of the lists before the first heading and under a
   heading such as *What's new*, *Changes* or *Fixes*. Each item keeps its first sentences up to

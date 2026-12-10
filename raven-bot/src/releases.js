@@ -5,8 +5,8 @@
 //
 // A post is one embed in the app's colour: the release's name, linked to the release; the notes'
 // opening lines; their list of changes, each kept to a sentence or two, at most POST.items of them;
-// and, below, how to get it. Sections such as Download, SHA-256 or Known issues are left to the
-// release itself. Pre-releases (PSP-Journal's rolling read-latest) and drafts are not posted, and
+// and, below, the app's name in the hub and when it was published. Sections such as Download,
+// SHA-256 or Known issues are left to the release itself. Pre-releases (PSP-Journal's rolling read-latest) and drafts are not posted, and
 // neither is a release Raven has posted before, when GitHub sends the same notice again.
 
 import { DiscordError, discord, findSetup, forget, remembered } from './discord.js'
@@ -245,17 +245,12 @@ export function embed(release) {
     if (more) list.push(`*Plus ${more} more in the release notes.*`)
     parts.push(list.join('\n'))
   }
-  const footer =
-    release.app === 'hub'
-      ? 'Raven Suite offers the update in the corner of its window'
-      : release.app
-        ? `${APPS[release.app].label} · Raven Suite offers the update`
-        : 'Raven Suite'
   const out = {
     title: release.title.length > 256 ? `${release.title.slice(0, 255)}…` : release.title,
     color: COLOURS[release.app ?? 'hub'],
-    footer: { text: footer },
   }
+  // The app's name in the hub ("Connect"); the hub's own title says it already.
+  if (release.app && release.app !== 'hub') out.footer = { text: APPS[release.app].label }
   if (release.url) out.url = release.url
   if (parts.length) out.description = parts.join('\n\n')
   if (release.published) out.timestamp = release.published
