@@ -20,7 +20,8 @@
   const primaryIcon = $derived(
     { install: 'download', reinstall: 'download', launch: 'play', show: 'window', none: '' }[primary.kind],
   )
-  const watermark = $derived(app.glyph && app.glyph in PATHS ? app.glyph : null)
+  // The glyph drawn large: its own drawing for that size if it has one (`gamepad-large`).
+  const watermark = $derived(app.glyph && `${app.glyph}-large` in PATHS ? `${app.glyph}-large` : app.glyph && app.glyph in PATHS ? app.glyph : null)
 </script>
 
 <article class="card" class:soon={!available} class:running={app.running} style:--accent={app.accent ?? 'var(--violet)'}>
