@@ -2,7 +2,7 @@
   "name": "raven-suite-licence-service",
   "private": true,
   "description": "Raven Suite's licence service: checks a licence key with Gumroad and signs the Pro entitlement",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "test": "node --test",

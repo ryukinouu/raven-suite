@@ -2,7 +2,7 @@
   "name": "raven-suite-support",
   "private": true,
   "description": "Raven, Raven Suite's Discord bot: support tickets from the hub, and the Community role for new members",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "test": "node --test \"test/*.test.js\"",

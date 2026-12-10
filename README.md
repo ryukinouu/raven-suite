@@ -281,9 +281,12 @@ in [docs/catalog.md](docs/catalog.md); `cargo test` checks the catalog.
 
 ## Licence
 
-The hub's code is under the [MIT licence](LICENSE). That covers the code only: the Raven Suite
-name and logo are not licensed for other products, and the apps the hub installs (PSP-Projector,
-PSP-Journal, PSP-Connect) have their own terms.
+Copyright (C) 2026 Mahir Hassan. Raven Suite is free software: you can share and change it under the GNU General Public License, version 3 or
+(at your option) any later version. See [LICENSE](LICENSE). Versions published
+before 2026-12-10 were under the MIT licence.
+
+The licence covers the code, not the Raven Suite name, the raven logo or the apps' names and
+icons: see [TRADEMARKS.md](TRADEMARKS.md).
 
 ## Layout
 
