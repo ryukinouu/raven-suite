@@ -15,55 +15,9 @@
     <link rel="stylesheet" href="site.css" />
   </head>
   <body>
-    <!-- The icons: the main page's own (index.html), and a few for this page. -->
     <svg class="sprite" aria-hidden="true">
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11" /><path d="M7 10l5 5 5-5" /><path d="M5 20h14" /></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
-      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></symbol>
-      <symbol id="i-cable" viewBox="0 0 24 24"><path d="M9 3v5" /><path d="M15 3v5" /><path d="M6 8h12v4a6 6 0 0 1-12 0z" /><path d="M12 18v3" /></symbol>
-      <symbol id="i-folder" viewBox="0 0 24 24">
-        <path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" />
-      </symbol>
-      <symbol id="i-players" viewBox="0 0 24 24">
-        <path d="M6 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5" />
-        <path d="M18 3.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5" />
-        <path d="M18 15.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5" />
-        <path d="M8.2 10.9l7.6-3.8" />
-        <path d="M8.2 13.1l7.6 3.8" />
-      </symbol>
-      <symbol id="i-book" viewBox="0 0 24 24">
-        <path d="M12 6.5C10.2 5.2 7.7 4.7 4 5v13c3.7-.3 6.2.2 8 1.5" />
-        <path d="M12 6.5c1.8-1.3 4.3-1.8 8-1.5v13c-3.7-.3-6.2.2-8 1.5" />
-        <path d="M12 6.5v13" />
-      </symbol>
-      <symbol id="i-gamepad" viewBox="0 0 24 24">
-        <path d="M7.5 6.5h9c2.4 0 4.1 1.6 4.6 4l.8 4.4a2.4 2.4 0 0 1-4.2 2L16 15H8l-1.7 1.9a2.4 2.4 0 0 1-4.2-2l.8-4.4c.5-2.4 2.2-4 4.6-4z" />
-        <path d="M7.5 9v3.6" />
-        <path d="M5.7 10.8h3.6" />
-        <path d="M15.6 9.6h.01" />
-        <path d="M17.6 11.8h.01" />
-      </symbol>
-      <symbol id="i-cast" viewBox="0 0 24 24">
-        <path d="M3 8V6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H13" />
-        <path d="M3 12a7 7 0 0 1 7 7" />
-        <path d="M3 15.5A3.5 3.5 0 0 1 6.5 19" />
-        <path d="M3 19h.01" />
-      </symbol>
-      <symbol id="i-stick" viewBox="0 0 24 24">
-        <path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18" />
-        <path d="M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6" />
-        <path d="M12 3v2.5" />
-        <path d="M12 18.5V21" />
-        <path d="M3 12h2.5" />
-        <path d="M18.5 12H21" />
-      </symbol>
-      <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17L17 7" /><path d="M8.5 7H17v8.5" /></symbol>
-      <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18" /><path d="M10.6 5.1Q11.3 5 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.6 3.7" /><path d="M6.6 6.6C4.6 8 3.2 10 2.5 12c1 2.5 4.5 7 9.5 7a9.6 9.6 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></symbol>
-      <symbol id="i-user" viewBox="0 0 24 24"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8" /><path d="M4.5 20c1.2-3.4 4.2-5.5 7.5-5.5s6.3 2.1 7.5 5.5" /></symbol>
-      <symbol id="i-globe" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18" /><path d="M3 12h18" /><path d="M12 3c2.4 2.6 3.7 5.6 3.7 9s-1.3 6.4-3.7 9c-2.4-2.6-3.7-5.6-3.7-9S9.6 5.6 12 3z" /></symbol>
-      <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 7l-5 5 5 5" /><path d="M15.5 7l5 5-5 5" /><path d="M13.5 4.5l-3 15" /></symbol>
-      <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.5c.6 4.4 2.4 6.2 7 6.9-4.6.7-6.4 2.5-7 6.9-.6-4.4-2.4-6.2-7-6.9 4.6-.7 6.4-2.5 7-6.9z" /><path d="M18.5 15.5c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5z" /></symbol>
-      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z" /><path d="M8 9h8" /><path d="M8 12h5" /></symbol>
     </svg>
 
     <header class="nav">
@@ -84,238 +38,147 @@
       </div>
     </header>
 
-    <main>
-      <section class="hero page-hero">
-        <div class="wrap">
-          <p class="pill">Privacy policy · Last changed 10 December 2026</p>
-          <h1>No tracking, <span class="sheen-text">no accounts</span></h1>
-          <p class="lead">
-            Raven Suite's apps go online only to keep themselves up to date and for what you ask of them. Here is every
-            time they do, and what they send.
-          </p>
-          <p class="fine">
-            Raven Suite is made by one person, Mahir Hassan ("I" on this page). This covers the hub, its six apps and
-            this website.
-          </p>
-        </div>
-      </section>
+    <main class="doc">
+      <div class="wrap narrow">
+        <h1>Privacy</h1>
+        <p class="section-lead">
+          Raven Suite has no accounts, no ads, no analytics and no tracking. Its apps go online only to keep
+          themselves up to date and for what you ask of them. This page lists every time they do, and what they send.
+        </p>
+        <p class="updated">Last changed on 10 December 2026.</p>
 
-      <section class="section page-first">
-        <div class="wrap">
-          <div class="points four">
-          <div class="point">
-            <span class="point-icon"><svg class="icon"><use href="#i-eye-off" /></svg></span>
-            <h3>No analytics</h3>
-            <p>No usage statistics, crash reports or tracking, in any app.</p>
-          </div>
-          <div class="point">
-            <span class="point-icon"><svg class="icon"><use href="#i-user" /></svg></span>
-            <h3>No accounts</h3>
-            <p>Nothing to sign up for, and no profile of you kept anywhere.</p>
-          </div>
-          <div class="point">
-            <span class="point-icon"><svg class="icon"><use href="#i-globe" /></svg></span>
-            <h3>No cookies</h3>
-            <p>This website sets none, and loads nothing from other sites.</p>
-          </div>
-          <div class="point">
-            <span class="point-icon"><svg class="icon"><use href="#i-code" /></svg></span>
-            <h3>Open code</h3>
-            <p>All of it is on GitHub, so anyone can check what this page says.</p>
-          </div>
-          </div>
-        </div>
-      </section>
+        <ul class="ticks">
+          <li><svg class="icon"><use href="#i-check" /></svg><span>No usage statistics, crash reports or analytics, in any app.</span></li>
+          <li><svg class="icon"><use href="#i-check" /></svg><span>No accounts: nothing to sign up for, no profile kept anywhere.</span></li>
+          <li><svg class="icon"><use href="#i-check" /></svg><span>No cookies and nothing loaded from other sites on this website.</span></li>
+          <li><svg class="icon"><use href="#i-check" /></svg><span>All of the code is open, so anyone can check what this page says.</span></li>
+        </ul>
 
-      <section class="section">
-        <div class="wrap">
-          <h2>What goes over the internet</h2>
-          <p class="section-lead">App by app, every time something leaves your computer, and where it goes.</p>
-          <div class="flows">
-        <article class="flow" style="--accent: #8b7cf6">
-          <svg class="watermark" aria-hidden="true"><use href="#i-refresh" /></svg>
-          <div class="flow-head">
-            <img class="tile tile-s tile-logo" src="assets/logo.svg" width="48" height="48" alt="" />
-            <div>
-              <h3>The Hub</h3>
-              <p class="product">Raven Suite</p>
-            </div>
-          </div>
-          <ul class="ticks">
-            <li><svg class="icon"><use href="#i-out" /></svg><span>When it starts, and now and then while it runs, reads its list of apps from GitHub</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Looks on GitHub for new versions of itself and of your apps</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Downloads the apps and updates you install, from GitHub</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>GitHub sees your internet address, as every website does. Nothing about you is sent</span></li>
-          </ul>
-        </article>
-        <article class="flow" style="--accent: #b3a8fb">
-          <svg class="watermark" aria-hidden="true"><use href="#i-sparkle" /></svg>
-          <div class="flow-head">
-            <span class="tile tile-s"><svg><use href="#i-sparkle" /></svg></span>
-            <div>
-              <h3>Raven Suite Pro</h3>
-              <p class="product">Bought on Gumroad, switched on in the hub</p>
-            </div>
-          </div>
-          <ul class="ticks">
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Buying it: Gumroad handles the payment and, as with every seller, shares your email address and the amount with me. I use them only for your purchase</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Switching it on: your licence key and a device code go to the licence service on Cloudflare, which asks Gumroad whether the key is valid and keeps nothing</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>The device code is a one-way hash of your computer's machine ID: it ties Pro to this computer and cannot be turned back into the ID</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>While Pro is on, the hub does the same every few days to keep it on</span></li>
-          </ul>
-        </article>
-        <article class="flow" style="--accent: #60a5fa">
-          <svg class="watermark" aria-hidden="true"><use href="#i-chat" /></svg>
-          <div class="flow-head">
-            <span class="tile tile-s"><svg><use href="#i-chat" /></svg></span>
-            <div>
-              <h3>Getting help</h3>
-              <p class="product">The hub's Get help page</p>
-            </div>
-          </div>
-          <ul class="ticks">
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Sent only when you press Send, after the page shows you the whole ticket</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>What you write, a way to reach you if you give one, your system's description and the versions of the hub and your apps</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>The logs you leave ticked, each cut to its last 512 KB, with your user name and home folder hidden</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Raven, the support bot on Cloudflare, posts it in a private forum of the Raven Suite Discord server. Ask in it, and I delete it</span></li>
-          </ul>
-        </article>
-        <article class="flow" style="--accent: #a78bfa">
-          <svg class="watermark" aria-hidden="true"><use href="#i-players" /></svg>
-          <div class="flow-head">
-            <span class="tile tile-s"><svg><use href="#i-players" /></svg></span>
-            <div>
-              <h3>Connect</h3>
-              <p class="product">PSP-Connect</p>
-            </div>
-          </div>
-          <ul class="ticks">
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Players connect straight to the one who hosts, with no server of mine in between</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>A join code holds the host's internet address: share it only with the people you play with</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>As in any game a player hosts, the players see each other's internet addresses</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Asks your router to open a port for the game (UPnP)</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Friends meet through the public BitTorrent DHT, in records only your friends can open: whether you are online, what your PSP plays, your invites</span></li>
-          </ul>
-        </article>
-        <article class="flow" style="--accent: #f0716a">
-          <svg class="watermark" aria-hidden="true"><use href="#i-book" /></svg>
-          <div class="flow-head">
-            <span class="tile tile-s"><svg><use href="#i-book" /></svg></span>
-            <div>
-              <h3>Read</h3>
-              <p class="product">PSP-Journal</p>
-            </div>
-          </div>
-          <ul class="ticks">
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Downloads the stories and listings you ask for from Archive of Our Own, naming itself honestly as PSP-Journal</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Archive of Our Own sees your internet address and what you download, under its own privacy policy</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Fetches its PSP reader from GitHub</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Never signs in to Archive of Our Own</span></li>
-          </ul>
-        </article>
-        <article class="flow" style="--accent: #f472b6">
-          <svg class="watermark" aria-hidden="true"><use href="#i-gamepad" /></svg>
-          <div class="flow-head">
-            <span class="tile tile-s"><svg><use href="#i-gamepad" /></svg></span>
-            <div>
-              <h3>Control</h3>
-              <p class="product">PSP-Controller</p>
-            </div>
-          </div>
-          <ul class="ticks">
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Downloads the setup of ViGEmBus, the driver for its virtual gamepad, from GitHub, and only when you ask it to install it</span></li>
-            <li><svg class="icon"><use href="#i-out" /></svg><span>Nothing else goes online</span></li>
-          </ul>
-        </article>
-        <article class="flow flow-wide offline">
-          <div class="flow-head">
-            <div class="tiles">
-              <span class="tile tile-s" style="--accent: #38bdf8"><svg><use href="#i-cast" /></svg></span>
-              <span class="tile tile-s" style="--accent: #a3e635"><svg><use href="#i-folder" /></svg></span>
-              <span class="tile tile-s" style="--accent: #fbbf24"><svg><use href="#i-stick" /></svg></span>
-            </div>
-            <div>
-              <h3>Project, Manage and Recalibrate</h3>
-              <p class="product">PSP-Projector · PSP-Manager · PSP-Recalibrate</p>
-            </div>
-          </div>
-          <p class="offline-text">
-            They work only between your computer and the PSP, over the USB cable or on its memory stick, and send nothing
-            over the internet.
-          </p>
-        </article>
-          </div>
-        </div>
-      </section>
+        <h2>Who this is</h2>
+        <p>
+          Raven Suite and its apps are made by one person, Mahir Hassan ("I" on this page). This page covers the Raven
+          Suite hub, its apps (PSP-Projector, PSP-Journal, PSP-Connect, PSP-Manager, PSP-Recalibrate and
+          PSP-Controller) and this website.
+        </p>
 
-      <section class="section">
-        <div class="wrap">
-          <h2>Everything else</h2>
-          <p class="section-lead">What stays with you, this website, and how this page changes.</p>
-          <div class="points tight">
-          <div class="point">
-            <span class="point-icon"><svg class="icon"><use href="#i-folder" /></svg></span>
-            <h3>On your computer</h3>
-            <p>The apps' settings, profiles and logs, and the Pro licence key the hub keeps to renew Pro, stay in the apps' own folders. Your stories stay on the PSP. Uninstalling an app and deleting its folder removes them.</p>
-          </div>
-          <div class="point">
-            <span class="point-icon"><svg class="icon"><use href="#i-globe" /></svg></span>
-            <h3>This website</h3>
-            <p>raven-suite.com is served by GitHub Pages. It sets no cookies and has no analytics or ads. GitHub, which serves it, sees your internet address, as any web host does.</p>
-          </div>
-          <div class="point">
-            <span class="point-icon"><svg class="icon"><use href="#i-refresh" /></svg></span>
-            <h3>When this changes</h3>
-            <p>When what the apps send changes, this page changes with it, under a new date. Its earlier versions are in <a href="https://github.com/ryukinouu/raven-suite/commits/main/website/privacy.html">its history on GitHub</a>.</p>
-          </div>
-          </div>
-        </div>
-      </section>
+        <h2>What stays on your computer</h2>
+        <p>
+          The apps' settings, profiles and logs, and the Pro licence key the hub keeps to renew Pro, stay on your
+          computer, in the apps' own folders. PSP-Journal keeps your stories on the PSP's memory stick. None of it is
+          sent anywhere unless you send it with a support ticket (below). Uninstalling an app and deleting its folder
+          removes it.
+        </p>
 
-      <section class="section">
-        <div class="wrap">
-          <h2>The services involved</h2>
-          <p class="section-lead">Each handles its part under its own privacy policy.</p>
-          <div class="services">
-          <div class="service">
-            <span class="service-name"><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></span>
-            <span>This website, the hub's list of apps, updates and downloads, PSP-Journal's reader, ViGEmBus's setup</span>
-          </div>
-          <div class="service">
-            <span class="service-name"><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></span>
-            <span>The licence service, and Raven, the support bot</span>
-          </div>
-          <div class="service">
-            <span class="service-name"><a href="https://gumroad.com/privacy">Gumroad</a></span>
-            <span>Buying Pro, and checking licence keys</span>
-          </div>
-          <div class="service">
-            <span class="service-name"><a href="https://discord.com/privacy">Discord</a></span>
-            <span>Support tickets</span>
-          </div>
-          <div class="service">
-            <span class="service-name">Archive of Our Own</span>
-            <span>The stories PSP-Journal downloads, under its own privacy policy</span>
-          </div>
-          <div class="service">
-            <span class="service-name">BitTorrent DHT</span>
-            <span>Connect's friends. It has no operator: the computers that take part in it run it</span>
-          </div>
-          </div>
-        </div>
-      </section>
+        <h2>What goes over the internet</h2>
 
-      <section class="closing">
-        <div class="wrap">
-          <img src="assets/logo.svg" width="64" height="64" alt="" />
-          <h2>Questions?</h2>
-          <p class="section-lead">Ask through Get help in the hub, or on GitHub.</p>
-          <div class="cta">
-            <a class="btn btn-ghost btn-l" href="https://github.com/ryukinouu/raven-suite/issues">Ask on GitHub</a>
-            <a class="btn btn-ghost btn-l" href="./">Back to Raven Suite</a>
-          </div>
-        </div>
-      </section>
+        <h3>The Hub</h3>
+        <p>
+          When it starts, and now and then while it runs, the hub reads its list of apps and looks for new versions of
+          itself and of your apps on GitHub, and it downloads the apps and updates you install from there. GitHub sees
+          your computer's internet address, as every website does. The hub sends nothing about you with these requests.
+        </p>
+
+        <h3>Raven Suite Pro</h3>
+        <ul class="points-list">
+          <li>
+            <strong>Buying it.</strong> Pro is sold through Gumroad, which handles the payment. Gumroad shares with me
+            what it shares with every seller, such as your email address and the amount you paid. I use it only for
+            your purchase, for example to answer you about it.
+          </li>
+          <li>
+            <strong>Switching it on.</strong> The hub sends your licence key and a device code to Raven Suite's licence
+            service, which runs on Cloudflare. The device code is made from your computer's machine ID by a one-way hash:
+            it ties Pro to this computer, and it cannot be turned back into the ID. The service asks Gumroad whether the
+            key is valid, answers with a signed note that switches Pro on, and keeps nothing. To stop abuse, Cloudflare
+            counts the requests from each internet address for a minute.
+          </li>
+          <li>
+            <strong>Keeping it on.</strong> While Pro is on, the hub does the same every few days, so that Pro keeps
+            working.
+          </li>
+        </ul>
+
+        <h3>Getting help</h3>
+        <p>
+          The hub's Get help page sends a support ticket only when you send it. A ticket carries what you write, a way
+          to reach you if you give one, your system's description (such as "Windows 11 Home 24H2, x86_64"), the
+          versions of the hub and your apps, and the apps' logs you leave ticked, each cut to its last 512 KB. Your user
+          name and home folder are replaced with <code>&lt;user&gt;</code> and <code>&lt;home&gt;</code>, and the page
+          shows you the whole ticket before you send it.
+        </p>
+        <p>
+          Raven, Raven Suite's support bot, runs on Cloudflare and posts the ticket in a private forum of the Raven Suite
+          Discord server, which other members of the server cannot see. Raven keeps nothing itself; a note of whether
+          each ticket was posted stays in its logs for a few days. Ask in your ticket, and I will delete it.
+        </p>
+
+        <h3>PSP-Connect</h3>
+        <ul class="points-list">
+          <li>
+            <strong>Playing online.</strong> Players connect straight to the player who hosts, with no server of mine
+            in between, and Connect asks your router to open a port for the game (UPnP). A join code holds the host's
+            internet address, so share it only with the people you play with. As in any game a player hosts, the
+            players' computers see each other's internet addresses. Messages from the in-game menu go only to the
+            players in the same room.
+          </li>
+          <li>
+            <strong>Friends.</strong> Friends find each other through the BitTorrent DHT, a public network that many
+            computers around the world run together; there is no Raven Suite server. Connect keeps small records there
+            that only your friends can open: whether you are online, what your PSP plays, and the invites you send.
+            Other computers on the network can see your internet address and that a record was stored, but not what it
+            says or who your friends are. Your friend list stays on your computer.
+          </li>
+        </ul>
+
+        <h3>PSP-Journal</h3>
+        <p>
+          PSP-Journal downloads the stories and listings you ask for from Archive of Our Own, naming itself honestly as
+          PSP-Journal, and it fetches its PSP reader from GitHub. Archive of Our Own sees your internet address and what
+          you download, under its own privacy policy. PSP-Journal never signs in to Archive of Our Own.
+        </p>
+
+        <h3>PSP-Controller</h3>
+        <p>
+          If you ask it to install ViGEmBus, the driver for its virtual gamepad, PSP-Controller downloads ViGEmBus's
+          setup from GitHub. Nothing else goes online.
+        </p>
+
+        <h3>PSP-Projector, PSP-Manager and PSP-Recalibrate</h3>
+        <p>These work only between your computer and the PSP: they send nothing over the internet.</p>
+
+        <h2>This website</h2>
+        <p>
+          raven-suite.com is served by GitHub Pages. It sets no cookies, has no analytics or ads, and loads nothing from
+          other sites. GitHub, which serves it, sees your internet address, as any web host does. Its links to Gumroad,
+          Discord, GitHub and LinkedIn lead to sites with privacy policies of their own.
+        </p>
+
+        <h2>The services involved</h2>
+        <p>Each of these handles what is described above under its own privacy policy:</p>
+        <ul class="points-list">
+          <li>
+            <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>:
+            this website, the hub's app list, updates and downloads, PSP-Journal's reader, ViGEmBus's setup.
+          </li>
+          <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>: the licence service and Raven, the support bot.</li>
+          <li><a href="https://gumroad.com/privacy">Gumroad</a>: buying Pro, and checking licence keys.</li>
+          <li><a href="https://discord.com/privacy">Discord</a>: support tickets.</li>
+          <li>Archive of Our Own: the stories PSP-Journal downloads.</li>
+          <li>The BitTorrent DHT has no operator: it is run by the computers that take part in it.</li>
+        </ul>
+
+        <h2>Changes</h2>
+        <p>
+          When what the apps send changes, this page changes with it, under a new date. Its earlier versions are in
+          <a href="https://github.com/ryukinouu/raven-suite/commits/main/website/privacy.html">its history on GitHub</a>.
+        </p>
+
+        <h2>Questions</h2>
+        <p>
+          Ask through Get help in the hub, or
+          <a href="https://github.com/ryukinouu/raven-suite/issues">open an issue on GitHub</a>.
+        </p>
+      </div>
     </main>
 
     <footer class="foot">
