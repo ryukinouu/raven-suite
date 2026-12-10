@@ -142,7 +142,7 @@
   {/if}
 
   {#if app.pro.length}
-    <h2 class="section-title">For supporters</h2>
+    <h2 class="section-title">For Supporters</h2>
     <div class="surface rows">
       {#each app.pro as feature (feature.id)}
         <div class="row">

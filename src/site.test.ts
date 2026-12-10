@@ -62,8 +62,8 @@ test('the hub is offered for Windows, macOS and Linux, from the latest release',
   const script = read('../website/site.js')
   assert.ok(script.includes(`'${release}'`) && script.includes("'RavenSuite-macos.dmg'"))
   assert.ok(script.includes("'RavenSuite-linux-x86_64.AppImage'"))
-  // Untried on real Macs and Linux PCs: the page says so, and asks for reports.
-  assert.match(page, /not yet tried on real machines/)
+  // Tried on a real Mac and Linux PC; the page still asks for reports.
+  assert.match(page, /Reports are welcome/)
   assert.match(page, /Open Anyway/)
   // The release's file names are the ones CI gives them.
   const ci = read('../.github/workflows/ci.yml')

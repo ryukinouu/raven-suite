@@ -29,10 +29,9 @@ The apps stay programs of their own: each works without the hub and keeps its ow
 
 Raven Suite updates itself: when a new version is out, the corner of its window offers it.
 
-The macOS and Linux versions are new (0.4.0) and **have not been tried on a real Mac or Linux
-PC yet**: they are built and their tests run on GitHub's macOS and Linux machines, and the Linux
-hub has been started on X11 and on Wayland in containers, but no more. Reports are welcome. On
-those systems the hub installs Read and Manage; Connect and then Project follow later, and until
+The macOS and Linux versions (since 0.4.0) have been tried on a real Mac and a real Linux PC, and
+every release builds them and runs their tests on GitHub's macOS and Linux machines. On those
+systems the hub installs Read and Manage; Connect and then Project follow later, and until
 then the hub shows them as not on macOS or Linux yet.
 
 ## What it does
