@@ -1,22 +1,29 @@
-// Raven's web side: support tickets from the hub, and a health check for setting it up.
+// Raven's web side: support tickets from the hub, release posts, and a health check for setting
+// it up.
 //
 //   POST /v1/tickets   a ticket (JSON) → { "ticket": "RS-XXXXXX" }, posted in the tickets forum
+//   POST /v1/github    GitHub's notice of a release (a webhook) → { "posted": "PSP-Connect 0.4.0" }
+//                      in the updates channel, or { "skipped": "why not" }
 //   GET  /v1/health    what Raven found on Discord and what is missing (names and yes/no only)
 //
 // Errors are { "error": "code" }, as the licence service answers. Settings (wrangler.toml and
 // `wrangler secret put`):
-//   DISCORD_TOKEN        the bot's token (a secret)
-//   COMMUNITY_ROLE       the role new members get (default Community)
-//   TICKETS_CHANNEL      the forum tickets go to (default tickets)
-//   GUILD_ID             optional: the server, when Raven is in more than one
-//   BY_ADDRESS           rate limit for tickets by internet address (a binding); without it, none
-//   HEALTH_BY_ADDRESS    rate limit for the health check by internet address (a binding)
+//   DISCORD_TOKEN          the bot's token (a secret)
+//   GITHUB_WEBHOOK_SECRET  the secret GitHub signs its notices with (a secret)
+//   COMMUNITY_ROLE         the role new members get (default Community)
+//   TICKETS_CHANNEL        the forum tickets go to (default tickets)
+//   UPDATES_CHANNEL        the channel releases are posted in (default updates)
+//   GUILD_ID               optional: the server, when Raven is in more than one
+//   BY_ADDRESS             rate limit for tickets by internet address (a binding); without it, none
+//   HEALTH_BY_ADDRESS      rate limit for the health check by internet address (a binding)
 //
 // index.js is the Cloudflare Worker around this; the tests run it in Node with Discord acted out.
 
 import {
+  ANNOUNCEMENT,
   DiscordError,
   NotSetUp,
+  TO_ANNOUNCE,
   TO_POST,
   bits,
   channelPermissions,
@@ -25,12 +32,14 @@ import {
   forget,
   has,
   names,
+  pickChannel,
   pickForum,
   pickGuild,
   pickRole,
   remembered,
   serverPermissions,
 } from './discord.js'
+import { POST, announce, announcement, signed } from './releases.js'
 import { form, post, readTicket, tagsFor, ticketId, APPS, KINDS } from './ticket.js'
 
 /** How long a client is asked to wait after too many requests, in seconds: the limits' period. */
@@ -54,6 +63,10 @@ export async function handle(request, env, stand = {}) {
   if (pathname === '/v1/tickets') {
     if (request.method !== 'POST') return refuse(405, 'method-not-allowed', { Allow: 'POST' })
     return ticket(request, env, stand)
+  }
+  if (pathname === '/v1/github') {
+    if (request.method !== 'POST') return refuse(405, 'method-not-allowed', { Allow: 'POST' })
+    return release(request, env, stand)
   }
   if (pathname === '/v1/health') {
     if (request.method !== 'GET') return refuse(405, 'method-not-allowed', { Allow: 'GET' })
@@ -127,7 +140,43 @@ async function ticket(request, env, stand) {
   }
 }
 
-/** Why a ticket could not be posted: in the Worker's log in full, to the hub as a code. */
+// ---- release posts ------------------------------------------------------------------------------
+
+/** POST /v1/github: GitHub's notice of a release. GitHub keeps the answer with the delivery
+ *  (Settings, Webhooks, Recent Deliveries), where a delivery that failed can be sent again. */
+async function release(request, env, stand) {
+  if (!env.GITHUB_WEBHOOK_SECRET) {
+    console.error('Raven: GitHub sent a notice, but GITHUB_WEBHOOK_SECRET is not set: npx wrangler@4 secret put GITHUB_WEBHOOK_SECRET')
+    return refuse(503, 'not-set-up')
+  }
+  if (Number(request.headers.get('Content-Length') ?? 0) > POST.delivery) return refuse(413, 'too-large')
+  const body = new Uint8Array(await request.arrayBuffer())
+  if (body.length > POST.delivery) return refuse(413, 'too-large')
+  if (!(await signed(body, request.headers.get('X-Hub-Signature-256'), env.GITHUB_WEBHOOK_SECRET))) return refuse(401, 'bad-signature')
+  let payload
+  try {
+    payload = JSON.parse(new TextDecoder().decode(body))
+  } catch {
+    return refuse(400, 'bad-request', {}, { field: 'body' })
+  }
+  const event = request.headers.get('X-GitHub-Event')
+  if (event === 'ping') return answer(200, { ok: true })
+  if (event !== 'release') return answer(200, { skipped: `not a release notice (${event ?? 'no event'})` })
+
+  const found = announcement(payload)
+  if ('skipped' in found) return answer(200, found)
+  if (!env.DISCORD_TOKEN) return failed(new NotSetUp('DISCORD_TOKEN is not set: npx wrangler@4 secret put DISCORD_TOKEN'), found.title)
+  try {
+    const done = await announce(env, found, stand)
+    console.log('posted' in done ? `Raven: ${done.posted} posted in #${done.channel}` : `Raven: ${done.skipped}`)
+    return answer(200, done)
+  } catch (e) {
+    return failed(e, found.title)
+  }
+}
+
+/** Why a ticket or a release could not be posted: in the Worker's log in full, to the hub or
+ *  GitHub as a code. */
 function failed(e, id = 'the ticket') {
   if (e instanceof NotSetUp) {
     console.error(`Raven: ${id} was not posted: ${e.message}`)
@@ -165,6 +214,7 @@ export async function health(env, stand = {}) {
     server: { found: false, name: null },
     community: { name: wanted.role, found: false, membersIntent: false, manageRoles: false, belowRaven: false },
     tickets: { name: wanted.forum, found: false, canPost: false, tags: [] },
+    updates: { name: wanted.updates, found: false, canPost: false, announcement: false, github: !!env.GITHUB_WEBHOOK_SECRET },
     missing,
   }
   if (!env.DISCORD_TOKEN) {
@@ -260,7 +310,30 @@ export async function health(env, stand = {}) {
         missing.push(`#${forum.forum.name} requires a tag on every post, and has none Raven can use: add tags named Problem, Question, Supporter and Idea, or turn off "Require people to select tags".`)
       }
     }
-    // Something may just have been changed on Discord: tickets look again from here on.
+    // The updates channel, and whether Raven can post releases there.
+    const updates = pickChannel(channels, wanted.updates)
+    if ('problem' in updates) {
+      missing.push(updates.problem)
+    } else {
+      const here = channelPermissions(base, updates.channel, guild.id, mine, me.id)
+      const lacking = TO_ANNOUNCE.filter((name) => !has(here, name))
+      report.updates = {
+        ...report.updates,
+        name: updates.channel.name,
+        found: true,
+        canPost: lacking.length === 0,
+        announcement: updates.channel.type === ANNOUNCEMENT,
+      }
+      if (lacking.length) {
+        const words = lacking.map((name) => (name === 'SEND_MESSAGES' ? 'Send Messages' : PERMISSION_WORDS[name])).join(', ')
+        missing.push(`Raven cannot post releases in #${updates.channel.name}: in the channel's settings, Permissions, add Raven and allow ${words}.`)
+      }
+    }
+    if (!env.GITHUB_WEBHOOK_SECRET) {
+      missing.push("Raven has no secret to check GitHub's release notices with: run npx wrangler@4 secret put GITHUB_WEBHOOK_SECRET in raven-bot, with the secret of the webhooks (README, Release posts).")
+    }
+
+    // Something may just have been changed on Discord: tickets and releases look again from here on.
     forget(cache)
   } catch (e) {
     if (e instanceof DiscordError && e.status === 401) {
@@ -287,6 +360,7 @@ const PERMISSION_WORDS = {
   SEND_MESSAGES: 'Send Messages (Create Posts)',
   EMBED_LINKS: 'Embed Links',
   ATTACH_FILES: 'Attach Files',
+  READ_MESSAGE_HISTORY: 'Read Message History',
 }
 
 /** Whether Discord lets Raven list the server's members: no without the Server Members Intent

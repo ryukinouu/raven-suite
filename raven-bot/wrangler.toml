@@ -10,12 +10,17 @@ preview_urls = false
 # What Raven looks for on Discord, by name (case does not matter). Nothing to copy from Discord.
 COMMUNITY_ROLE = "Community"
 TICKETS_CHANNEL = "tickets"
+# Release posts go to this text or announcement channel. A name with an emoji or other decoration
+# ("📢・updates") is found too, and so is "update" for "updates".
+UPDATES_CHANNEL = "updates"
 # Raven serves the one server it is in. Only if it is ever in more than one, name the server
 # by its ID (Discord: Developer Mode on, then right-click the server, Copy Server ID):
 # GUILD_ID = "123456789012345678"
 
-# DISCORD_TOKEN, the bot's token, is a secret and is never written here:
+# DISCORD_TOKEN, the bot's token, and GITHUB_WEBHOOK_SECRET, the secret GitHub signs its release
+# notices with, are secrets and are never written here:
 #   npx wrangler@4 secret put DISCORD_TOKEN
+#   npx wrangler@4 secret put GITHUB_WEBHOOK_SECRET
 
 # Workers Logs: what Raven writes (a ticket posted or not, a sweep that stopped and why) is kept
 # for a few days, under Workers, raven-suite-support, Logs in Cloudflare's dashboard. Free-plan

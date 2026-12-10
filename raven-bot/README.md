@@ -1,24 +1,27 @@
 # Raven, Raven Suite's Discord bot
 
 Raven is a Cloudflare Worker that looks after the Raven Suite Discord server through Discord's
-REST API. It does two things:
+REST API. It does three things:
 
 - **Support tickets.** The hub's *Get help* page sends a ticket here; Raven opens a post for it
   in the server's private `tickets` forum, with the whole ticket and each log attached, and
   answers the hub with the ticket's number (`RS-` and six characters).
+- **Release posts.** When an app or the hub is released, GitHub tells Raven, and Raven posts a
+  short note about it in the `updates` channel: what is new, and a link to the release.
 - **The Community role.** Every minute it gives the role `Community` to every member of the
   server who does not have it yet.
 
-It stores nothing and needs no IDs copied from Discord: it finds its server, the role and the
-forum by name. It never connects to Discord's gateway, so in the member list Raven always shows
+It stores nothing and needs no IDs copied from Discord: it finds its server, the role, the forum
+and the updates channel by name. It never connects to Discord's gateway, so in the member list Raven always shows
 as offline; that is expected, and it still works.
 
 | File | |
 |---|---|
-| `src/service.js` | The requests: `POST /v1/tickets` and `GET /v1/health` |
+| `src/service.js` | The requests: `POST /v1/tickets`, `POST /v1/github` and `GET /v1/health` |
 | `src/ticket.js` | A ticket: checking it, its number, and the forum post it becomes |
+| `src/releases.js` | A release: GitHub's notice, which releases are posted, and the post |
 | `src/sweep.js` | The Community role, run by the Cron Trigger |
-| `src/discord.js` | Discord's REST API: calls, rate limits, finding the server, role and forum, permissions |
+| `src/discord.js` | Discord's REST API: calls, rate limits, finding the server, role, forum and channel, permissions |
 | `src/index.js` | The Worker around them |
 | `test/` | Tests, in Node, with Discord acted out (`fake-discord.js`) |
 | `wrangler.toml` | The Worker's name, the names Raven looks for, the schedule, the logs and the rate limits |
@@ -65,10 +68,15 @@ Once, in this order. Nothing here needs Developer Mode or any ID but the applica
 
    Tags only moderators may set are left alone. If the forum requires a tag on every post, it
    needs at least one of these.
+6. **The updates channel.** A text or announcement channel named `updates` (or `update`, with an
+   emoji or other decoration if you like: `📢・updates` is found too). Members should be able to
+   read it; Raven needs View Channel, Send Messages, Embed Links and Read Message History there.
+   If only some may post in it, add Raven in the channel's *Permissions* with those. In an
+   announcement channel, Raven also publishes each post to the servers that follow it.
 
-To use other names than `Community` and `tickets`, change `COMMUNITY_ROLE` and
-`TICKETS_CHANNEL` in `wrangler.toml` and deploy again. If Raven is ever in more than one server,
-set `GUILD_ID` there too.
+To use other names than `Community`, `tickets` and `updates`, change `COMMUNITY_ROLE`,
+`TICKETS_CHANNEL` and `UPDATES_CHANNEL` in `wrangler.toml` and deploy again. If Raven is ever in
+more than one server, set `GUILD_ID` there too.
 
 ## Deploying
 
@@ -87,6 +95,29 @@ Until `DISCORD_TOKEN` is set, tickets are answered `503 not-set-up`, and each mi
 only writes that the token is missing.
 Setting the secret takes effect at once; a new token replaces it the same way.
 
+### GitHub's release notices
+
+Once, for the release posts: a secret that GitHub signs its notices with, given to Raven and to a
+webhook on each of the two repositories whose releases are posted (`raven-suite-releases`, where
+the apps are released, and `raven-suite`, where the hub is). In Git Bash, signed in to GitHub
+with `gh` as the repositories' owner:
+
+```sh
+cd raven-bot
+secret=$(openssl rand -hex 32)       # never shown or written anywhere
+printf %s "$secret" | npx wrangler@4 secret put GITHUB_WEBHOOK_SECRET
+for repo in raven-suite-releases raven-suite; do
+  printf '{"name":"web","active":true,"events":["release"],"config":{"url":"https://raven-suite-support.raven-suite.workers.dev/v1/github","content_type":"json","secret":"%s"}}' "$secret" |
+    gh api "repos/ryukinouu/$repo/hooks" --input - --jq '"\(.id) \(.config.url)"'
+done
+unset secret
+```
+
+GitHub sends each new webhook a `ping` first; Raven answers it `200`. Each repository's
+*Settings*, *Webhooks*, *Recent Deliveries* shows every notice with Raven's answer, and a
+notice that failed (Discord down, the channel missing) can be sent again there with
+*Redeliver*. To change the secret, run the same lines again after deleting the two webhooks.
+
 ### Checking it
 
 ```sh
@@ -103,6 +134,7 @@ It asks Discord what Raven can see and do, and answers `200` when everything is 
   "server": { "found": true, "name": "Raven Suite" },
   "community": { "name": "Community", "found": true, "membersIntent": true, "manageRoles": true, "belowRaven": true },
   "tickets": { "name": "tickets", "found": true, "canPost": true, "tags": ["Problem", "Question", "Supporter", "Idea"] },
+  "updates": { "name": "📢・updates", "found": true, "canPost": true, "announcement": true, "github": true },
   "missing": []
 }
 ```
@@ -119,6 +151,9 @@ When something is missing, `missing` says in words what to do:
 | `community.found: false` | No role by that name | Create it (step 4) |
 | `tickets.found: false` | No forum channel by that name | Create it (step 5) |
 | `tickets.canPost: false` | Raven cannot see or post in the forum | Add Raven to the forum's permissions (step 5) |
+| `updates.found: false` | No text or announcement channel by that name, or several like it | Create it, or set `UPDATES_CHANNEL` (step 6) |
+| `updates.canPost: false` | Raven cannot see, post or read the history in it | Add Raven to the channel's permissions (step 6) |
+| `updates.github: false` | `GITHUB_WEBHOOK_SECRET` is not set | Set it, with the webhooks ([GitHub's release notices](#githubs-release-notices)) |
 
 The health check may be asked 10 times a minute from one address. Each check also makes the
 next ticket look for the server and forum afresh, so a change made on Discord counts at once.
@@ -213,6 +248,49 @@ sending, the hub replaces the user's name and home folder with `<user>` and `<ho
 out licence keys and PSP-Connect join codes; it never reads the licence, the entitlement or any
 app's settings or keys. The user can untick each log and see the whole ticket before it goes.
 
+## Release posts
+
+`POST /v1/github` takes GitHub's notices from the two webhooks. A release is posted when it is
+*published* in `raven-suite-releases` with a tag such as `connect-v0.4.0`, or in `raven-suite`
+with a tag such as `v0.5.1`. Pre-releases (PSP-Journal's rolling `read-latest`), drafts and every
+other notice are answered with why they were not posted, and Discord is not asked.
+
+A post is one embed, with no ping:
+
+> **[PSP-Connect 0.4.0](https://github.com/ryukinouu/raven-suite-releases/releases/tag/connect-v0.4.0)**
+>
+> Friends and invites: see which friends are online and what they play, and invite them into
+> your game with one click. With no server in between.
+>
+> - **Friends.** The new Friends page (the people button at the top right) gives your PC a friend
+>   code once you switch friends on with a name.
+> - **Invites in one click.** While you host, **Invite** next to a friend sends them your game.
+>
+> *Connect · Raven Suite offers the update · the time it was published*
+
+- Its colour is the app's in the hub (`catalog/apps.json`, which the tests compare), violet for
+  the hub; its title is the release's name, linked to the release.
+- From the release notes it takes the first paragraph, when it is a summary (300 characters at
+  most, or its first sentences), and the items of the lists before the first heading and under a
+  heading such as *What's new*, *Changes* or *Fixes*. Each item keeps its first sentences up to
+  180 characters (more than a bold title alone), or is cut between words with `…`, never inside a
+  link, code, bold or italics. At most 5 items; *Plus 2 more in the release notes.* counts the rest.
+- *Download*, *SHA-256*, *Known issues* and other sections, tables, code and later paragraphs
+  stay in the release. Release notes that start with a heading give a post with the title alone.
+
+Raven first looks through its last 50 messages in the channel: a release it has posted already
+(GitHub's *Redeliver*, or the same notice twice) is not posted again.
+
+| Status | Body | When |
+|---|---|---|
+| `200` | `{ "posted": "PSP-Connect 0.4.0", "channel": "updates" }` | Posted |
+| `200` | `{ "skipped": "read-latest is a pre-release" }` | Not a release to post, or posted already |
+| `200` | `{ "ok": true }` | GitHub's `ping` |
+| `400` | `{ "error": "bad-request", "field": "body" }` | Not JSON |
+| `401` | `{ "error": "bad-signature" }` | Not signed with the secret: not from GitHub's webhooks |
+| `413` | `{ "error": "too-large" }` | Over 1 MB |
+| `502`, `503` | as for tickets | Discord out of reach or refusing; no updates channel; no token or secret |
+
 ## The Community role
 
 The Cron Trigger runs `src/sweep.js` every minute. It lists the members, a thousand at a time,
@@ -242,7 +320,8 @@ npm test
 Nothing to install: Node's own test runner (Node 22 or later). Discord is acted out, so the tests
 never contact it. They cover the ticket's checks and limits, the forum post (the exact calls,
 the multipart body, the tags, `allowed_mentions`), the answers, finding and remembering the
-server, role and forum, the health check, and the sweep (pending members, bots, members who
+server, role, forum and updates channel, the health check, the release posts (signatures, which
+releases are posted, the embed, condensing the notes, posting once), and the sweep (pending members, bots, members who
 have the role, pages, missing intent or permission, Discord's rate limits). CI runs them on
 every push.
 

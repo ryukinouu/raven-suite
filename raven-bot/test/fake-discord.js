@@ -1,6 +1,6 @@
-// Discord acted out for the tests: a server with a Community role, a private tickets forum and
-// members, answering the REST calls Raven makes and keeping every call. Names and numbers here
-// are made up.
+// Discord acted out for the tests: a server with a Community role, a private tickets forum, an
+// updates channel and members, answering the REST calls Raven makes and keeping every call. Names
+// and numbers here are made up.
 
 export const TOKEN = 'token-of-the-tests'
 export const GUILD = '1000000000000000001'
@@ -8,6 +8,7 @@ export const BOT = '1000000000000000900'
 export const COMMUNITY = '1000000000000000201'
 export const RAVEN_ROLE = '1000000000000000202'
 export const FORUM_ID = '1000000000000000300'
+export const UPDATES_ID = '1000000000000000310'
 
 const bit = (n) => 1n << BigInt(n)
 export const P = {
@@ -68,7 +69,19 @@ export function fakeDiscord(over = {}) {
         ],
       },
       { id: '1000000000000000301', type: 0, name: 'general', permission_overwrites: [] },
+      // An announcement channel everyone can read and only Raven (by its role) can post in.
+      {
+        id: UPDATES_ID,
+        type: 5,
+        name: '📢・updates',
+        permission_overwrites: [
+          { id: GUILD, type: 0, allow: '0', deny: String(P.SEND_MESSAGES) },
+          { id: RAVEN_ROLE, type: 0, allow: String(P.SEND_MESSAGES), deny: '0' },
+        ],
+      },
     ],
+    /** Messages by channel ID, newest first, as Discord lists them. */
+    messages: {},
     botRoles: [RAVEN_ROLE],
     members: [member(BOT, { user: { bot: true }, roles: [RAVEN_ROLE] })],
     membersIntent: true,
@@ -126,6 +139,20 @@ export function fakeDiscord(over = {}) {
       if (!state.roles.some((r) => r.id === match[3])) return reply(404, { message: 'Unknown Role', code: 10011 })
       if (!found.roles.includes(match[3])) found.roles.push(match[3])
       return reply(204)
+    }
+    if ((match = /^\/channels\/(\d+)\/messages$/.exec(path))) {
+      if (!state.channels.some((c) => c.id === match[1])) return reply(404, { message: 'Unknown Channel', code: 10003 })
+      const list = (state.messages[match[1]] ??= [])
+      if (method === 'GET') return reply(200, structuredClone(list.slice(0, Number(searchParams.get('limit') ?? 50))))
+      if (method === 'POST') {
+        const posted = { id: String(1000000000000000600n + BigInt(list.length)), channel_id: match[1], author: { id: BOT, username: 'Raven', bot: true }, ...JSON.parse(init.body) }
+        list.unshift(posted)
+        return reply(200, posted)
+      }
+    }
+    if ((match = /^\/channels\/(\d+)\/messages\/(\d+)\/crosspost$/.exec(path)) && method === 'POST') {
+      const found = (state.messages[match[1]] ?? []).find((m) => m.id === match[2])
+      return found ? reply(200, found) : reply(404, { message: 'Unknown Message', code: 10008 })
     }
     if ((match = /^\/channels\/(\d+)\/threads$/.exec(path)) && method === 'POST') {
       const forum = state.channels.find((c) => c.id === match[1])

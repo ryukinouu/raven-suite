@@ -5,9 +5,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import * as entry from '../src/index.js'
 import { handle, health, WAIT } from '../src/service.js'
-import { BOT, COMMUNITY, FORUM_ID, GUILD, P, RAVEN_ROLE, TOKEN, fakeDiscord, limit } from './fake-discord.js'
+import { BOT, COMMUNITY, FORUM_ID, GUILD, P, RAVEN_ROLE, TOKEN, UPDATES_ID, fakeDiscord, limit } from './fake-discord.js'
 
-const env = { DISCORD_TOKEN: TOKEN, COMMUNITY_ROLE: 'Community', TICKETS_CHANNEL: 'tickets' }
+const env = { DISCORD_TOKEN: TOKEN, GITHUB_WEBHOOK_SECRET: 'secret-of-the-tests', COMMUNITY_ROLE: 'Community', TICKETS_CHANNEL: 'tickets' }
 
 async function check(discord = fakeDiscord(), settings = env) {
   const response = await handle(new Request('https://support.test/v1/health'), settings, { fetch: discord.fetch, cache: new Map() })
@@ -30,10 +30,12 @@ test('when everything is in place, the health check says so, with names and noth
     server: { found: true, name: 'Raven Suite Test Server' },
     community: { name: 'Community', found: true, membersIntent: true, manageRoles: true, belowRaven: true },
     tickets: { name: 'tickets', found: true, canPost: true, tags: ['Problem', 'Question', 'Project', 'Read', 'Supporter'] },
+    updates: { name: '📢・updates', found: true, canPost: true, announcement: true, github: true },
     missing: [],
   })
-  for (const id of [GUILD, BOT, COMMUNITY, RAVEN_ROLE, FORUM_ID]) assert.ok(!text.includes(id), 'no IDs')
+  for (const id of [GUILD, BOT, COMMUNITY, RAVEN_ROLE, FORUM_ID, UPDATES_ID]) assert.ok(!text.includes(id), 'no IDs')
   assert.ok(!text.includes(TOKEN))
+  assert.ok(!text.includes(env.GITHUB_WEBHOOK_SECRET))
   assert.deepEqual(
     discord.calls.map((c) => `${c.method} ${c.path}${c.search.size ? `?${c.search}` : ''}`),
     [
@@ -184,7 +186,45 @@ test('health checks are rate limited by address', async () => {
   assert.equal(second.headers.get('Retry-After'), String(WAIT))
 })
 
-test('only POST /v1/tickets and GET /v1/health are answered', async () => {
+test('an updates channel Raven cannot post in, several like it, or none; and no GitHub secret', async () => {
+  const closed = fakeDiscord()
+  closed.state.channels.at(-1).permission_overwrites[1].deny = String(P.READ_MESSAGE_HISTORY)
+  let { status, body } = await check(closed)
+  assert.equal(status, 503)
+  assert.equal(body.updates.canPost, false)
+  assert.deepEqual(body.missing, ["Raven cannot post releases in #📢・updates: in the channel's settings, Permissions, add Raven and allow Read Message History."])
+
+  // Only @everyone's entry: it may not send there, and Raven's role does not say otherwise.
+  const everyone = fakeDiscord()
+  everyone.state.channels.at(-1).permission_overwrites.pop()
+  ;({ body } = await check(everyone))
+  assert.match(body.missing.join('\n'), /allow Send Messages\.$/m)
+
+  const two = fakeDiscord()
+  two.state.channels.push({ id: '1000000000000000311', type: 0, name: 'dev-updates', permission_overwrites: [] })
+  assert.equal((await check(two)).body.ok, true, 'a name like "updates" comes before one that only contains it')
+  two.state.channels.push({ id: '1000000000000000312', type: 0, name: 'updates', permission_overwrites: [] })
+  ;({ body } = await check(two))
+  assert.equal(body.updates.name, 'updates', 'the exact name comes first')
+
+  const twins = fakeDiscord()
+  twins.state.channels.push({ id: '1000000000000000311', type: 0, name: 'update', permission_overwrites: [] })
+  ;({ body } = await check(twins))
+  assert.match(body.missing.join('\n'), /Several channels are named like updates \(#📢・updates, #update\): set UPDATES_CHANNEL/)
+
+  const none = fakeDiscord()
+  none.state.channels.pop()
+  ;({ body } = await check(none))
+  assert.equal(body.updates.found, false)
+  assert.match(body.missing.join('\n'), /There is no text or announcement channel named updates/)
+
+  ;({ status, body } = await check(fakeDiscord(), { ...env, GITHUB_WEBHOOK_SECRET: undefined }))
+  assert.equal(status, 503)
+  assert.equal(body.updates.github, false)
+  assert.match(body.missing.join('\n'), /npx wrangler@4 secret put GITHUB_WEBHOOK_SECRET/)
+})
+
+test('only POST /v1/tickets, POST /v1/github and GET /v1/health are answered', async () => {
   const discord = fakeDiscord()
   const ask = (method, path) => handle(new Request(`https://support.test${path}`, { method }), env, { fetch: discord.fetch })
   const get = await ask('GET', '/v1/tickets')
@@ -194,6 +234,9 @@ test('only POST /v1/tickets and GET /v1/health are answered', async () => {
   const posted = await ask('POST', '/v1/health')
   assert.equal(posted.status, 405)
   assert.equal(posted.headers.get('Allow'), 'GET')
+  const github = await ask('GET', '/v1/github')
+  assert.equal(github.status, 405)
+  assert.equal(github.headers.get('Allow'), 'POST')
   for (const path of ['/', '/v1', '/v1/tickets/', '/v2/tickets', '/v1/activate']) {
     const response = await ask('POST', path)
     assert.equal(response.status, 404, path)
@@ -227,6 +270,8 @@ test('wrangler.toml: the name, the names Raven looks for, the schedule and the t
   assert.match(toml, /^main = "src\/index\.js"$/m)
   assert.match(toml, /^COMMUNITY_ROLE = "Community"$/m)
   assert.match(toml, /^TICKETS_CHANNEL = "tickets"$/m)
+  assert.match(toml, /^UPDATES_CHANNEL = "updates"$/m)
+  assert.doesNotMatch(toml, /GITHUB_WEBHOOK_SECRET\s*=/, 'a secret, never in this file')
   assert.doesNotMatch(toml, /^GUILD_ID/m, 'no server ID to copy: Raven finds it')
   assert.doesNotMatch(toml, /DISCORD_TOKEN\s*=/, 'the token is a secret, never in this file')
   assert.match(toml, /\[triggers\]\s*crons = \["\* \* \* \* \*"\]/)

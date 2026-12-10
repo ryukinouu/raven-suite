@@ -1,9 +1,9 @@
 // Discord's REST API, as Raven uses it: with the bot token, and nothing else. Raven keeps no
 // gateway connection, so Discord shows it as offline in the member list.
 //
-// Also here: finding the server, the Community role and the tickets forum by name (no IDs to copy
-// anywhere), remembered for a few minutes by each copy of the Worker, and the permission sums the
-// health check uses.
+// Also here: finding the server, the Community role, the tickets forum and the updates channel by
+// name (no IDs to copy anywhere), remembered for a few minutes by each copy of the Worker, and the
+// permission sums the health check uses.
 
 export const API = 'https://discord.com/api/v10'
 
@@ -19,7 +19,9 @@ export const PATIENCE = 5
 /** How long a copy of the Worker remembers what it found, in milliseconds. */
 export const REMEMBER = 10 * 60 * 1000
 
-/** Discord's channel type for a forum. */
+/** Discord's channel types: a text channel, an announcement channel and a forum. */
+export const TEXT = 0
+export const ANNOUNCEMENT = 5
 export const FORUM = 15
 
 /** The permission bits the health check looks at. */
@@ -29,11 +31,16 @@ export const PERMISSIONS = {
   SEND_MESSAGES: 1n << 11n,
   EMBED_LINKS: 1n << 14n,
   ATTACH_FILES: 1n << 15n,
+  READ_MESSAGE_HISTORY: 1n << 16n,
   MANAGE_ROLES: 1n << 28n,
 }
 
 /** What Raven needs in the tickets forum to open a post with an embed and files. */
 export const TO_POST = ['VIEW_CHANNEL', 'SEND_MESSAGES', 'EMBED_LINKS', 'ATTACH_FILES']
+
+/** What Raven needs in the updates channel: to post an embed, and to see whether it posted a
+ *  release already. */
+export const TO_ANNOUNCE = ['VIEW_CHANNEL', 'SEND_MESSAGES', 'EMBED_LINKS', 'READ_MESSAGE_HISTORY']
 
 /** Discord answered with an error, or could not be reached (status 0). */
 export class DiscordError extends Error {
@@ -118,6 +125,7 @@ export function discord(token, options = {}) {
     },
     get: (path) => api.call('GET', path),
     put: (path, reason) => api.call('PUT', path, { reason }),
+    post: (path, json) => api.call('POST', path, { json }),
     /** A multipart request: `form` makes the body, again for each try. */
     postForm: (path, form) => api.call('POST', path, { form }),
   }
@@ -172,6 +180,7 @@ export function names(env) {
   return {
     role: (env.COMMUNITY_ROLE ?? '').trim() || 'Community',
     forum: (env.TICKETS_CHANNEL ?? '').trim() || 'tickets',
+    updates: (env.UPDATES_CHANNEL ?? '').trim() || 'updates',
     guild: (env.GUILD_ID ?? '').trim() || null,
   }
 }
@@ -215,6 +224,31 @@ export function pickForum(channels, name) {
   return { problem: `There is no forum channel named ${name}: create one, private, that only you and Raven can see.` }
 }
 
+/** A name with only its letters and digits, in small letters: "📢・Updates" → "updates". */
+const squash = (name) => (typeof name === 'string' ? name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') : '')
+
+/**
+ * The text or announcement channel release posts go to: the one with this name (case does not
+ * matter); else the one whose name is this one with decorations (an emoji, a dash) or with or
+ * without an s; else the only one whose name contains it ("update-log").
+ *
+ * @returns {{ channel: object } | { problem: string }}
+ */
+export function pickChannel(channels, name) {
+  const usable = channels.filter((c) => c.type === TEXT || c.type === ANNOUNCEMENT)
+  const named = usable.filter((c) => same(c.name, name))
+  if (named.length === 1) return { channel: named[0] }
+  const stem = squash(name).replace(/s$/, '')
+  const like = usable.filter((c) => [stem, `${stem}s`].includes(squash(c.name)))
+  const near = like.length ? like : stem ? usable.filter((c) => squash(c.name).includes(stem)) : []
+  if (near.length === 1) return { channel: near[0] }
+  if (near.length > 1) {
+    const list = near.map((c) => `#${c.name}`).join(', ')
+    return { problem: `Several channels are named like ${name} (${list}): set UPDATES_CHANNEL in wrangler.toml to the name of the one for release posts.` }
+  }
+  return { problem: `There is no text or announcement channel named ${name}: create one for release posts, or set UPDATES_CHANNEL in wrangler.toml to its name.` }
+}
+
 /** What a copy of the Worker remembers: key → { at, value }. */
 export const remembered = new Map()
 
@@ -233,12 +267,12 @@ export function forget(cache = remembered) {
 }
 
 /**
- * The server and the forum, or the server and the role, found by name and remembered for
+ * The server and the forum, the role or the updates channel, found by name and remembered for
  * REMEMBER. Throws NotSetUp when something is missing, DiscordError when Discord fails.
  *
  * @param {ReturnType<typeof discord>} api
  * @param {object} env
- * @param {{ need: 'forum' | 'role', cache?: Map<string, any>, now?: () => number, fresh?: boolean }} options
+ * @param {{ need: 'forum' | 'role' | 'updates', cache?: Map<string, any>, now?: () => number, fresh?: boolean }} options
  */
 export async function findSetup(api, env, { need, cache = remembered, now = Date.now, fresh = false }) {
   const wanted = names(env)
@@ -255,6 +289,14 @@ export async function findSetup(api, env, { need, cache = remembered, now = Date
       return { id: found.id, name: found.name }
     })
     return { guild, role }
+  }
+  if (need === 'updates') {
+    const updates = await recall(cache, `updates:${guild.id}:${wanted.updates.toLowerCase()}`, now, fresh, async () => {
+      const picked = pickChannel(await api.get(`/guilds/${guild.id}/channels`), wanted.updates)
+      if ('problem' in picked) throw new NotSetUp(picked.problem)
+      return { id: picked.channel.id, name: picked.channel.name, announcement: picked.channel.type === ANNOUNCEMENT }
+    })
+    return { guild, updates }
   }
   const forum = await recall(cache, `forum:${guild.id}:${wanted.forum.toLowerCase()}`, now, fresh, async () => {
     const picked = pickForum(await api.get(`/guilds/${guild.id}/channels`), wanted.forum)
