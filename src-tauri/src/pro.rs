@@ -38,6 +38,9 @@ const DAY: u64 = 24 * 60 * 60;
 /// The hub asks for a fresh entitlement once the one it has is this old. An entitlement lasts
 /// 30 days, so Pro keeps working for about a month without a connection.
 pub const RENEW_AFTER: u64 = 3 * DAY;
+/// How old an entitlement that lacks a Pro feature of the catalog must be before it is renewed
+/// for that alone.
+pub const NEW_FEATURE_WAIT: u64 = 60 * 60;
 
 const ENTITLEMENT_FILE: &str = "entitlement.json";
 const LICENCE_FILE: &str = "licence.json";
@@ -328,8 +331,11 @@ impl Pro {
     }
 
     /// Whether it is time to renew: there is a key, and the entitlement is more than three
-    /// days old or does not count on this PC (expired, damaged, missing, made for another PC).
-    pub fn renewal_due(&self, now: u64) -> bool {
+    /// days old or does not count on this PC (expired, damaged, missing, made for another PC),
+    /// or it lacks one of `features` (the catalog's Pro features: a new one reaches supporters
+    /// at once) and is more than an hour old (so a service that does not list it yet is not
+    /// asked again and again).
+    pub fn renewal_due(&self, now: u64, features: &[String]) -> bool {
         if is_placeholder(&self.service) {
             return false;
         }
@@ -338,14 +344,17 @@ impl Pro {
             return false;
         }
         match &state.held {
-            Some(Ok(e)) if self.standing(e, now) == Standing::Valid => now.saturating_sub(e.issued) > RENEW_AFTER,
+            Some(Ok(e)) if self.standing(e, now) == Standing::Valid => {
+                let age = now.saturating_sub(e.issued);
+                age > RENEW_AFTER || (age > NEW_FEATURE_WAIT && features.iter().any(|f| !e.unlocks(f)))
+            }
             _ => true,
         }
     }
 
     /// Renews if it is time to. `None` when it was not.
-    pub async fn renew_if_due(&self, now: u64) -> Option<Result<(), ProError>> {
-        if !self.renewal_due(now) {
+    pub async fn renew_if_due(&self, now: u64, features: &[String]) -> Option<Result<(), ProError>> {
+        if !self.renewal_due(now, features) {
             return None;
         }
         Some(self.renew(now).await)
@@ -579,7 +588,7 @@ mod tests {
         let dir = scratch("none");
         let pro = offline(&dir);
         assert_eq!(pro.view(T0), ProView::none());
-        assert!(!pro.renewal_due(T0));
+        assert!(!pro.renewal_due(T0, &[]));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -634,33 +643,43 @@ mod tests {
     }
 
     #[test]
-    fn renewal_is_due_after_three_days_or_when_the_entitlement_does_not_count() {
+    fn renewal_is_due_after_three_days_when_the_entitlement_does_not_count_or_lacks_a_feature() {
         let dir = scratch("due");
         let key = "38B1460A-0FFDE22E-AE7E5B5A-2F13B0F7";
 
         // Without a key there is nothing to renew with.
         put(&dir, &sealed_for(DEVICE, T0), None);
-        assert!(!offline(&dir).renewal_due(T0 + 10 * DAY));
+        assert!(!offline(&dir).renewal_due(T0 + 10 * DAY, &[]));
 
         put(&dir, &sealed_for(DEVICE, T0), Some(key));
         let pro = offline(&dir);
-        assert!(!pro.renewal_due(T0));
-        assert!(!pro.renewal_due(T0 + RENEW_AFTER));
-        assert!(pro.renewal_due(T0 + RENEW_AFTER + 1));
-        assert!(pro.renewal_due(T0 + 31 * DAY), "expired");
-        assert!(pro.renewal_due(T0 - 2 * DAY), "the clock is wrong: a fresh one may still work");
+        assert!(!pro.renewal_due(T0, &[]));
+        assert!(!pro.renewal_due(T0 + RENEW_AFTER, &[]));
+        assert!(pro.renewal_due(T0 + RENEW_AFTER + 1, &[]));
+        assert!(pro.renewal_due(T0 + 31 * DAY, &[]), "expired");
+        assert!(pro.renewal_due(T0 - 2 * DAY, &[]), "the clock is wrong: a fresh one may still work");
         let elsewhere = Pro::for_tests(dir.clone(), "http://127.0.0.1:9", public_key(), OTHER_PC);
-        assert!(elsewhere.renewal_due(T0), "made for another PC");
+        assert!(elsewhere.renewal_due(T0, &[]), "made for another PC");
 
         std::fs::write(dir.join(ENTITLEMENT_FILE), b"damaged").unwrap();
-        assert!(offline(&dir).renewal_due(T0));
+        assert!(offline(&dir).renewal_due(T0, &[]));
         std::fs::remove_file(dir.join(ENTITLEMENT_FILE)).unwrap();
-        assert!(offline(&dir).renewal_due(T0), "a key without an entitlement");
+        assert!(offline(&dir).renewal_due(T0, &[]), "a key without an entitlement");
 
         // The placeholder address is never tried.
         put(&dir, &sealed_for(DEVICE, T0), Some(key));
         let closed = Pro::for_tests(dir.clone(), SERVICE_URL_PLACEHOLDER, public_key(), DEVICE);
-        assert!(!closed.renewal_due(T0 + 10 * DAY));
+        assert!(!closed.renewal_due(T0 + 10 * DAY, &[]));
+
+        // A Pro feature the entitlement lacks (one the catalog lists since) is reason to renew
+        // once the entitlement is more than an hour old; one it has is not.
+        put(&dir, &sealed_for(DEVICE, T0), Some(key));
+        let pro = offline(&dir);
+        let new = ["read.catalogs".to_string(), "control.downscaling".to_string()];
+        let known = ["read.catalogs".to_string()];
+        assert!(!pro.renewal_due(T0 + NEW_FEATURE_WAIT, &new));
+        assert!(pro.renewal_due(T0 + NEW_FEATURE_WAIT + 1, &new));
+        assert!(!pro.renewal_due(T0 + NEW_FEATURE_WAIT + 1, &known));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -841,7 +860,7 @@ mod tests {
         let service = StandIn::start();
         let dir = scratch("e2e");
         let key = "TEST-0FFDE22E-AE7E5B5A-2F13B0F7";
-        let all = ["project.upscaling", "project.frame-generation", "read.catalogs"];
+        let all = ["project.upscaling", "project.frame-generation", "read.catalogs", "control.downscaling"];
 
         // ---- keys that do not switch Pro on -----------------------------------------------
         service.control(serde_json::json!({ "now": T0 })).await;
@@ -880,11 +899,11 @@ mod tests {
         assert_eq!(pro.view(T0 + 3600), view, "a new start reads the same from disk");
 
         // ---- renew ------------------------------------------------------------------------
-        assert_eq!(pro.renew_if_due(T0 + 2 * DAY).await, None, "not before it is three days old");
+        assert_eq!(pro.renew_if_due(T0 + 2 * DAY, &[]).await, None, "not before it is three days old");
         assert_eq!(pro.view(T0 + 2 * DAY).issued, Some(T0));
         let t1 = T0 + 4 * DAY;
         service.control(serde_json::json!({ "now": t1 })).await;
-        assert_eq!(pro.renew_if_due(t1).await, Some(Ok(())));
+        assert_eq!(pro.renew_if_due(t1, &[]).await, Some(Ok(())));
         let view = pro.view(t1);
         assert_eq!(view.status, ProStatus::Active);
         assert_eq!((view.issued, view.expires), (Some(t1), Some(t1 + 30 * DAY)));
@@ -893,7 +912,7 @@ mod tests {
         // ---- the service fails: Pro goes on until the entitlement's last day ------------------
         let t2 = t1 + 5 * DAY;
         service.control(serde_json::json!({ "down": true })).await;
-        assert_eq!(pro.renew_if_due(t2).await, Some(Err(ProError::Service)));
+        assert_eq!(pro.renew_if_due(t2, &[]).await, Some(Err(ProError::Service)));
         let view = pro.view(t2);
         assert_eq!(view.status, ProStatus::Active);
         assert_eq!(view.features, all);
@@ -903,7 +922,7 @@ mod tests {
 
         // ---- expire -----------------------------------------------------------------------
         let t3 = t1 + 30 * DAY;
-        assert_eq!(pro.renew_if_due(t3).await, Some(Err(ProError::Service)));
+        assert_eq!(pro.renew_if_due(t3, &[]).await, Some(Err(ProError::Service)));
         let view = pro.view(t3);
         assert_eq!(view.status, ProStatus::Expired);
         assert!(view.features.is_empty());
@@ -919,7 +938,7 @@ mod tests {
         // ---- the service is back: the next renewal switches Pro on again ----------------------
         let t4 = t3 + 2 * DAY;
         service.control(serde_json::json!({ "down": false, "now": t4 })).await;
-        assert_eq!(pro.renew_if_due(t4).await, Some(Ok(())));
+        assert_eq!(pro.renew_if_due(t4, &[]).await, Some(Ok(())));
         let view = pro.view(t4);
         assert_eq!(view.status, ProStatus::Active);
         assert_eq!((view.issued, view.expires, view.renew_error), (Some(t4), Some(t4 + 30 * DAY), None));
@@ -929,7 +948,7 @@ mod tests {
         assert_eq!(elsewhere.view(t4).status, ProStatus::OtherDevice);
         assert!(elsewhere.view(t4).features.is_empty());
         // With the key there too, that PC's hub gets an entitlement of its own.
-        assert_eq!(elsewhere.renew_if_due(t4).await, Some(Ok(())));
+        assert_eq!(elsewhere.renew_if_due(t4, &[]).await, Some(Ok(())));
         assert_eq!(elsewhere.view(t4).status, ProStatus::Active);
         assert_eq!(pro.view(t4).status, ProStatus::Active, "this hub still holds its own");
         // Back on this PC, the file is now the other one's until this hub renews.
@@ -941,7 +960,7 @@ mod tests {
         // ---- the purchase is refunded: no more renewals, and Pro ends with the entitlement ----
         let t5 = t4 + 4 * DAY;
         service.control(serde_json::json!({ "now": t5, "refund": key })).await;
-        assert_eq!(pro.renew_if_due(t5).await, Some(Err(ProError::Refunded)));
+        assert_eq!(pro.renew_if_due(t5, &[]).await, Some(Err(ProError::Refunded)));
         let view = pro.view(t5);
         assert_eq!(view.status, ProStatus::Active);
         assert_eq!(view.issued, Some(t4));
@@ -958,7 +977,7 @@ mod tests {
         pro.remove().await.unwrap();
         assert!(files(&dir).is_empty(), "the entitlement and the key are gone");
         assert_eq!(pro.view(t5), ProView::none());
-        assert_eq!(pro.renew_if_due(t5 + 10 * DAY).await, None);
+        assert_eq!(pro.renew_if_due(t5 + 10 * DAY, &[]).await, None);
         assert_eq!(pro.renew(t5).await, Err(ProError::NothingToRenew));
         assert_eq!(service.hub(&dir, DEVICE).view(t5), ProView::none());
         pro.remove().await.unwrap();

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 12,
+  "revision": 13,
   "resources": {
     "psp-usb-link": "the PSP's USB connection",
     "psp-usb-whole": "the PSP's USB connection"
@@ -158,7 +158,13 @@
       "actions": [
         { "id": "log", "label": "Open log folder", "open": "{LocalAppData}\\PSP-Controller" }
       ],
-      "pro": []
+      "pro": [
+        {
+          "id": "control.downscaling",
+          "label": "Downscaling",
+          "description": "Small text in PC games stays readable on the PSP's screen: the picture is made smaller with a pass that keeps letters and thin lines sharp."
+        }
+      ]
     }
   ]
 }

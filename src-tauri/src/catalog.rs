@@ -539,6 +539,8 @@ mod tests {
         assert_eq!(control.release.pick, Pick::Prefix { prefix: "control-".into() });
         assert!(project_uses.iter().any(|u| control.uses.iter().any(|c| c == u)), "Control and Project");
         assert!(connect_uses.iter().any(|u| control.uses.iter().any(|c| c == u)), "Control and Connect");
+        let pro: Vec<_> = control.pro.iter().map(|f| f.id.as_str()).collect();
+        assert_eq!(pro, ["control.downscaling"]);
         let calibrate = c.app("calibrate").unwrap();
         assert_eq!(calibrate.release.pick, Pick::Prefix { prefix: "calibrate-".into() });
         assert!(calibrate.uses.is_empty());

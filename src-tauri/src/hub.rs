@@ -398,7 +398,11 @@ impl Hub {
     /// Renews Pro when it is time to (pro.rs). A renewal that fails leaves Pro as it was; the
     /// Pro page then says why.
     pub async fn renew_pro_if_due(&self, handle: &AppHandle) {
-        if self.pro.renew_if_due(crate::fsutil::now_unix()).await.is_some() {
+        let features: Vec<String> = {
+            let catalog = self.catalog.read().unwrap();
+            catalog.0.apps.iter().flat_map(|a| a.pro.iter().map(|f| f.id.clone())).collect()
+        };
+        if self.pro.renew_if_due(crate::fsutil::now_unix(), &features).await.is_some() {
             self.emit(handle);
         }
     }
