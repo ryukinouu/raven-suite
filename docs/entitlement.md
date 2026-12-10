@@ -143,6 +143,7 @@ The ids are the `pro[].id` values of [`catalog/apps.json`](../catalog/apps.json)
 | `project.upscaling` | Project (PSP-Projector) | Upscaling |
 | `project.frame-generation` | Project (PSP-Projector) | Frame generation |
 | `read.catalogs` | Read (PSP-Journal) | Catalogs |
+| `connect.friends` | Connect (PSP-Connect) | Friends and one-click invites |
 | `control.downscaling` | Control (PSP-Controller) | Downscaling |
 
 An app checks for its own ids and ignores the rest.

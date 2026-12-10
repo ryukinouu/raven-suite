@@ -528,13 +528,14 @@ mod tests {
         assert!(read.pro.iter().any(|f| f.id == "read.catalogs"));
         let connect = c.app("connect").unwrap();
         assert_eq!(connect.status, Status::Available);
-        assert!(connect.pro.is_empty());
         // Connect shares the PSP's USB port with Project (PSP-Connect 0.1.0, PSP-Projector 0.3.0),
         // so the two claim nothing in common; Control takes the whole connection, so it is kept
         // apart from both.
         let project_uses: Vec<_> = project.uses.iter().map(String::as_str).collect();
         let connect_uses: Vec<_> = connect.uses.iter().map(String::as_str).collect();
         assert!(project_uses.iter().all(|u| !connect_uses.contains(u)));
+        let pro: Vec<_> = connect.pro.iter().map(|f| f.id.as_str()).collect();
+        assert_eq!(pro, ["connect.friends"]);
         let control = c.app("control").unwrap();
         assert_eq!(control.release.pick, Pick::Prefix { prefix: "control-".into() });
         assert!(project_uses.iter().any(|u| control.uses.iter().any(|c| c == u)), "Control and Project");

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 13,
+  "revision": 14,
   "resources": {
     "psp-usb-link": "the PSP's USB connection",
     "psp-usb-whole": "the PSP's USB connection"
@@ -91,7 +91,13 @@
       "actions": [
         { "id": "log", "label": "Open log folder", "open": "{LocalAppData}\\PSP-Connect" }
       ],
-      "pro": []
+      "pro": [
+        {
+          "id": "connect.friends",
+          "label": "Friends and one-click invites",
+          "description": "Add friends, see who is online and what their PSP plays, and invite them into your game with one click. Friends need no Pro to add you back and to join."
+        }
+      ]
     },
     {
       "id": "manage",

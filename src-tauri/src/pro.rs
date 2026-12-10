@@ -860,7 +860,7 @@ mod tests {
         let service = StandIn::start();
         let dir = scratch("e2e");
         let key = "TEST-0FFDE22E-AE7E5B5A-2F13B0F7";
-        let all = ["project.upscaling", "project.frame-generation", "read.catalogs", "control.downscaling"];
+        let all = ["project.upscaling", "project.frame-generation", "read.catalogs", "connect.friends", "control.downscaling"];
 
         // ---- keys that do not switch Pro on -----------------------------------------------
         service.control(serde_json::json!({ "now": T0 })).await;

@@ -77,7 +77,7 @@ test('a good key gets an entitlement for the device, for 30 days', async () => {
   assert.deepEqual(payload, {
     v: 1,
     tier: 'pro',
-    features: ['project.upscaling', 'project.frame-generation', 'read.catalogs', 'control.downscaling'],
+    features: ['project.upscaling', 'project.frame-generation', 'read.catalogs', 'connect.friends', 'control.downscaling'],
     device: DEVICE,
     issued,
     expires: issued + 30 * 24 * 60 * 60,
