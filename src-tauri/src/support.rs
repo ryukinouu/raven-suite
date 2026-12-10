@@ -761,7 +761,7 @@ mod tests {
         let os = os_description();
         assert!(os.ends_with(std::env::consts::ARCH), "{os}");
         if cfg!(windows) {
-            assert!(os.starts_with("Windows 1"), "{os}");
+            assert!(os.starts_with("Windows "), "{os}"); // Windows 10 or 11, or Windows Server on GitHub
             assert!(os.contains("(build "), "{os}");
         }
         let who = Who::current();
