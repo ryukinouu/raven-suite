@@ -601,6 +601,12 @@ details p {
   padding: 0 2px 20px;
   color: var(--text-2);
 }
+/* A small note under "Who makes this?". */
+details p.hire {
+  margin-top: -10px;
+  color: var(--violet-light);
+  font-size: 13.5px;
+}
 
 /* ---- the end -------------------------------------------------------------------------------- */
 
