@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 10,
+  "revision": 11,
   "resources": {
     "psp-usb-link": "the PSP's USB connection",
     "psp-usb-whole": "the PSP's USB connection"
@@ -145,7 +145,7 @@
       "tagline": "Play PC games with your PSP: its buttons play the game, and the game shows on its screen, over the USB cable.",
       "keywords": ["controller", "gamepad", "remote play", "pc games", "keyboard", "mouse", "xbox", "joystick", "play", "stream", "usb"],
       "status": "available",
-      "accent": "#2dd4bf",
+      "accent": "#f472b6",
       "glyph": "gamepad",
       "release": {
         "repo": "ryukinouu/raven-suite-releases",
