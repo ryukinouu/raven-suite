@@ -1,8 +1,9 @@
 {
   "schema": 1,
-  "revision": 9,
+  "revision": 10,
   "resources": {
-    "psp-usb-link": "the PSP's USB connection"
+    "psp-usb-link": "the PSP's USB connection",
+    "psp-usb-whole": "the PSP's USB connection"
   },
   "apps": [
     {
@@ -86,7 +87,7 @@
       },
       "instances": "app",
       "window": { "class": "PSP-Connect.Window", "title": "PSP-Connect" },
-      "uses": [],
+      "uses": ["psp-usb-whole"],
       "actions": [
         { "id": "log", "label": "Open log folder", "open": "{LocalAppData}\\PSP-Connect" }
       ],
@@ -112,6 +113,50 @@
       "uses": [],
       "actions": [
         { "id": "data", "label": "Open settings folder", "open": "{AppData}\\PSP-Manager" }
+      ],
+      "pro": []
+    },
+    {
+      "id": "calibrate",
+      "name": "Calibrate",
+      "product": "PSP-Recalibrate",
+      "tagline": "Fix a drifting analog stick: a plugin corrects it in every game, with no computer needed after setup.",
+      "keywords": ["recalibrate", "calibration", "stick", "analog", "drift", "joystick", "nub", "dead zone", "deadzone", "controls", "plugin", "fix", "repair"],
+      "status": "available",
+      "accent": "#fbbf24",
+      "glyph": "stick",
+      "release": {
+        "repo": "ryukinouu/raven-suite-releases",
+        "pick": { "prefix": "calibrate-" },
+        "asset": "PSP-Recalibrate.exe"
+      },
+      "instances": "app",
+      "window": { "title": "PSP-Recalibrate" },
+      "uses": [],
+      "actions": [
+        { "id": "data", "label": "Open settings folder", "open": "{AppData}\\PSP-Recalibrate" }
+      ],
+      "pro": []
+    },
+    {
+      "id": "control",
+      "name": "Control",
+      "product": "PSP-Controller",
+      "tagline": "Play PC games with your PSP: its buttons play the game, and the game shows on its screen, over the USB cable.",
+      "keywords": ["controller", "gamepad", "remote play", "pc games", "keyboard", "mouse", "xbox", "joystick", "play", "stream", "usb"],
+      "status": "available",
+      "accent": "#2dd4bf",
+      "glyph": "gamepad",
+      "release": {
+        "repo": "ryukinouu/raven-suite-releases",
+        "pick": { "prefix": "control-" },
+        "asset": "PSP-Controller.exe"
+      },
+      "instances": "app",
+      "window": { "title": "PSP-Controller" },
+      "uses": ["psp-usb-link", "psp-usb-whole"],
+      "actions": [
+        { "id": "log", "label": "Open log folder", "open": "{LocalAppData}\\PSP-Controller" }
       ],
       "pro": []
     }
