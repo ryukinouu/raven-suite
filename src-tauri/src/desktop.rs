@@ -308,7 +308,8 @@ const HUB_ICON: &[u8] = include_bytes!("../icons/128x128@2x.png");
 
 fn sync_start_menu(app: &AppHandle, snapshot: &Snapshot) {
     let Some(desktop) = app.try_state::<Desktop>() else { return };
-    if !system_integration() || Os::current() == Os::Macos {
+    // Nor while the hub removes itself: its shortcuts must not come back.
+    if !system_integration() || Os::current() == Os::Macos || crate::uninstall::started() {
         return;
     }
     let on = desktop.settings().start_menu;

@@ -55,6 +55,10 @@ and until then the hub shows them as not on macOS or Linux yet.
   Settings.
 - Keeps itself up to date: updates are signed, and the hub installs only those signed with this
   project's key.
+- Removes itself: *Uninstall* in Settings takes Raven Suite off the computer (on Windows with
+  its installer's uninstaller, on macOS into the Trash, on Linux by deleting its AppImage file
+  and its menu entries) and asks whether the apps it installed and its settings go too. Each
+  app's own settings and files stay.
 - Sends support tickets: *Get help* (in the sidebar, in Settings, on each app's page, or search
   "help", "bug" or "ticket") takes a summary and details, and adds this PC's system, the
   installed apps' versions and their logs. Each log can be unticked, and *See what will be sent*

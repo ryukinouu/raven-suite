@@ -189,6 +189,36 @@ jobs:
           node tools/verify-update.mjs out/RavenSuite-Setup.exe
           if ($LASTEXITCODE -ne 0) { throw 'The update signature does not match the signed installer.' }
 
+      # Uninstall in the hub's settings starts the installed uninstaller with these switches
+      # (src-tauri/src/uninstall.rs). It must ask nothing and take the hub off the PC: the
+      # program, its entry in Windows' list of apps and its shortcut, and with /DELETEAPPDATA
+      # the apps the hub downloaded and its settings.
+      - name: Check the uninstaller (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'hub-installed'
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Raven Suite'
+          $shortcuts = Join-Path ([Environment]::GetFolderPath('Programs')) 'Raven Suite'
+          $app = Join-Path $env:LOCALAPPDATA 'Raven Suite\apps\read'
+          $settings = Join-Path $env:APPDATA 'Raven Suite'
+          if (-not (Test-Path $key)) { throw 'The installer did not put Raven Suite in the list of installed apps.' }
+          New-Item -ItemType Directory -Force $app, $settings, $shortcuts | Out-Null
+          Set-Content (Join-Path $app 'PSP-Journal.exe') 'an app the hub downloaded'
+          Set-Content (Join-Path $settings 'settings.json') '{}'
+          Set-Content (Join-Path $shortcuts 'PSP-Journal.lnk') 'a shortcut the hub made'
+          Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/P', '/DELETEAPPDATA'
+          # The uninstaller works from a copy of itself, so its own end says nothing: wait for
+          # what it removes.
+          $places = @((Join-Path $dir 'raven-suite.exe'), (Join-Path $dir 'uninstall.exe'), $key, $shortcuts, $app, $settings)
+          $left = $places
+          for ($i = 0; $i -lt 120 -and $left; $i++) {
+            Start-Sleep -Seconds 1
+            $left = @($places | Where-Object { Test-Path $_ })
+          }
+          if ($left) { throw "The uninstaller left: $($left -join ', ')" }
+          'The uninstaller removed the hub, its shortcuts, the downloaded app and the settings.'
+
       # The AppImage is also the update: the updater replaces the file the hub runs from.
       # The Wayland libraries stay out of it: they must be the system's own, the same version as
       # its libwayland-client, which AppImages never carry. (NO_STRIP: the strip that linuxdeploy

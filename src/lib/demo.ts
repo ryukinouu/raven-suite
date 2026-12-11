@@ -355,6 +355,9 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
       case 'install_hub_update':
         await wait(600)
         throw 'This is the browser preview: there is no hub to update.'
+      case 'uninstall_hub':
+        await wait(600)
+        throw `This is the browser preview: there is no hub to uninstall${args.removeData ? ', nor apps or settings to remove' : ''}.`
       default:
         // reveal_app, open_releases, open_website: nothing to open here.
         return console.info(`[demo] ${command}`, args)

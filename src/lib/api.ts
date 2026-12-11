@@ -46,6 +46,9 @@ export const removePro = () => invoke<void>('remove_pro')
 /** Installs the newer hub; on success Raven Suite closes, and the installer (Windows) or the hub
  *  itself (macOS, Linux) opens the new one. */
 export const installHubUpdate = () => invoke<void>('install_hub_update')
+/** Removes Raven Suite from this computer; with `removeData`, the apps it downloaded and its
+ *  settings too. On success the hub exits. */
+export const uninstallHub = (removeData: boolean) => invoke<void>('uninstall_hub', { removeData })
 export const getSettings = () => invoke<SettingsView>('get_settings')
 export const setSettings = (s: Settings) =>
   invoke<SettingsView>('set_settings', {

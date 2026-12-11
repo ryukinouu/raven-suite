@@ -21,6 +21,7 @@ pub mod settings;
 pub mod startmenu;
 pub mod support;
 pub mod tray;
+pub mod uninstall;
 pub mod update;
 #[cfg(windows)]
 pub mod win;
@@ -97,6 +98,7 @@ pub fn run() {
             commands::set_settings,
             commands::take_ui_requests,
             commands::install_hub_update,
+            commands::uninstall_hub,
         ])
         .build(tauri::generate_context!())
         .expect("Raven Suite could not start");

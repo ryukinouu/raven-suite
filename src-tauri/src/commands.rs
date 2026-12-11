@@ -166,3 +166,11 @@ pub fn take_ui_requests(desktop: State<'_, Desktop>) -> Vec<UiRequest> {
 pub async fn install_hub_update(app: AppHandle) -> Result<(), String> {
     crate::update::install(&app).await
 }
+
+/// Removes Raven Suite from this computer (uninstall.rs); with `remove_data`, also the apps it
+/// downloaded, its caches and its settings. On success the hub exits, so this only ever
+/// returns an error.
+#[tauri::command]
+pub fn uninstall_hub(app: AppHandle, hub: State<'_, Hub>, remove_data: bool) -> Result<(), String> {
+    crate::uninstall::run(&app, &hub, remove_data)
+}

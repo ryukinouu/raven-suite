@@ -4,8 +4,9 @@ import * as api from './api.ts'
 import { checkSummary, primaryFor } from './format.ts'
 import { go } from './nav.svelte.ts'
 import { keyEnding } from './proStatus.ts'
-import type { AppView, ProView } from './types.ts'
-import { busy, confirm, errorText, proForm, toast } from './ui.svelte.ts'
+import { uninstallEffect } from './platform.ts'
+import type { AppView, Platform, ProView } from './types.ts'
+import { ask, busy, confirm, errorText, proForm, toast } from './ui.svelte.ts'
 
 const list = (names: string[]) =>
   names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
@@ -120,6 +121,30 @@ export async function updateHub(version: string) {
     toast(errorText(e), 'error')
   } finally {
     busy.updatingHub = false
+  }
+}
+
+/** Removes Raven Suite from this computer, after asking; with the dialog's box ticked, the
+ *  apps it installed and its settings go too. On success the hub exits. */
+export async function uninstallHub(platform: Platform, pro: ProView) {
+  if (busy.uninstalling) return
+  const proNote = pro.hasKey ? ' Removing the settings also takes Pro off here; your key switches it on again.' : ''
+  const { ok, checked } = await ask({
+    title: 'Uninstall Raven Suite?',
+    body: `${uninstallEffect(platform)} Each app's own settings and files stay, and nothing on your PSP changes.${proNote}`,
+    option: 'Also remove the apps Raven Suite installed, and its settings',
+    confirm: 'Uninstall',
+    danger: true,
+  })
+  if (!ok) return
+  busy.uninstalling = true
+  try {
+    // On success the hub exits here; this only returns when it could not be removed.
+    await api.uninstallHub(checked)
+  } catch (e) {
+    toast(errorText(e), 'error')
+  } finally {
+    busy.uninstalling = false
   }
 }
 

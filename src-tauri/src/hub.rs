@@ -328,6 +328,12 @@ impl Hub {
         }
     }
 
+    /// The state after a fresh look at which apps are running.
+    pub fn snapshot_now(&self) -> Snapshot {
+        self.scan_running();
+        self.snapshot()
+    }
+
     pub fn refresh_running(&self, handle: &AppHandle) {
         self.scan_running();
         if self.running_unseen.swap(false, Ordering::AcqRel) {

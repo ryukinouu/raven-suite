@@ -236,6 +236,18 @@
         <button class="btn btn-quiet btn-s" onclick={() => run.website('source')}>Source code<Icon name="external" size={13} /></button>
       </div>
     </div>
+    <div class="row">
+      <span class="row-icon"><Icon name="trash" size={17} /></span>
+      <div class="text">
+        <strong>Uninstall Raven Suite</strong>
+        <span>Removes Raven Suite from this {platform === 'macos' ? 'Mac' : 'PC'}. You choose whether the apps it installed and its settings go too.</span>
+      </div>
+      <div class="controls">
+        <button class="btn btn-ghost btn-s" disabled={busy.uninstalling} onclick={() => run.uninstallHub(platform, snapshot.pro)}>
+          {busy.uninstalling ? 'Uninstalling…' : 'Uninstall…'}
+        </button>
+      </div>
+    </div>
   </div>
 </div>
 

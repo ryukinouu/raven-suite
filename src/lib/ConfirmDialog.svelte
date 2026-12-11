@@ -15,6 +15,12 @@
     <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-body">
       <h2 id="dialog-title">{d.title}</h2>
       <p id="dialog-body">{d.body}</p>
+      {#if d.option}
+        <label class="option">
+          <input type="checkbox" bind:checked={d.checked} />
+          <span>{d.option}</span>
+        </label>
+      {/if}
       <div class="buttons">
         <button class="btn btn-ghost" onclick={() => answer(false)}>Cancel</button>
         <button class="btn btn-primary" class:btn-danger={d.danger} bind:this={confirmButton} onclick={() => answer(true)}>
@@ -53,6 +59,22 @@
     color: var(--text-2);
     line-height: 1.55;
     overflow-wrap: anywhere;
+  }
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 16px;
+    line-height: 1.45;
+    cursor: pointer;
+  }
+  .option input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    accent-color: var(--violet);
+    cursor: pointer;
   }
   .buttons {
     display: flex;
