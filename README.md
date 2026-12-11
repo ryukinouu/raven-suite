@@ -18,8 +18,9 @@ The apps stay programs of their own: each works without the hub and keeps its ow
 
 - **Windows**: [RavenSuite-Setup.exe](https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe)
   for Windows 10 and 11 (64-bit). It installs for your account only and needs no administrator
-  rights. The installer is not code-signed yet, so Windows SmartScreen may say it does not know
-  it: choose *More info*, then *Run anyway*.
+  rights. The installer is code-signed (publisher: Mahir Hassan). Windows SmartScreen may still say
+  it does not know it, as it does with programs that few people have downloaded: choose *More
+  info*, then *Run anyway*.
 - **macOS**: [RavenSuite-macos.dmg](https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-macos.dmg)
   for macOS 10.15 or later, Apple silicon and Intel. Drag Raven Suite to Applications. It is not
   signed by Apple yet, so macOS stops it the first time: open *System Settings*, *Privacy &
