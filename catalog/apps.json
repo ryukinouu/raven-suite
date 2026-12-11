@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 14,
+  "revision": 15,
   "resources": {
     "psp-usb-link": "the PSP's USB connection",
     "psp-usb-whole": "the PSP's USB connection"
@@ -134,7 +134,8 @@
       "release": {
         "repo": "ryukinouu/raven-suite-releases",
         "pick": { "prefix": "calibrate-" },
-        "asset": "PSP-Recalibrate.exe"
+        "asset": "PSP-Recalibrate.exe",
+        "assets": { "macos": "PSP-Recalibrate-macos.zip", "linux": "PSP-Recalibrate-linux-x86_64.AppImage" }
       },
       "instances": "app",
       "window": { "title": "PSP-Recalibrate" },
