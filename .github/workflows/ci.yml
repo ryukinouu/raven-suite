@@ -264,7 +264,18 @@ jobs:
           path: out
           merge-multiple: true
 
-      # The notes are the tag's message: git tag -a v0.2.0 -m "What changed".
+      # Installed hubs take their update from a file of its own, so that the downloads GitHub
+      # counts for the installer and the AppImage are those of people, not of hubs updating. On
+      # Windows and Linux the update is the same file under a second name (its signature is over
+      # the contents, not the name); the Mac's has always been the .app.tar.gz.
+      - name: The updates' own files
+        run: |
+          cp out/RavenSuite-Setup.exe out/RavenSuite-update-windows.exe
+          cp out/RavenSuite-linux-x86_64.AppImage out/RavenSuite-update-linux-x86_64.AppImage
+
+      # The notes are the tag's message: git tag -a v0.2.0 -m "What changed". Then every update
+      # latest.json names is checked as installed hubs will check it: it is a file of this
+      # release, and it matches the signature given for it.
       - name: Write the notes and latest.json
         run: |
           version=$(node -p "require('./src-tauri/tauri.conf.json').version")
@@ -279,13 +290,14 @@ jobs:
             --version "$version" \
             --notes notes.md \
             --windows-signature out/RavenSuite-Setup.exe.sig \
-            --windows-url "$download/RavenSuite-Setup.exe" \
+            --windows-url "$download/RavenSuite-update-windows.exe" \
             --linux-signature out/RavenSuite-linux-x86_64.AppImage.sig \
-            --linux-url "$download/RavenSuite-linux-x86_64.AppImage" \
+            --linux-url "$download/RavenSuite-update-linux-x86_64.AppImage" \
             --macos-signature out/RavenSuite-macos.app.tar.gz.sig \
             --macos-url "$download/RavenSuite-macos.app.tar.gz" \
             > out/latest.json
           cat out/latest.json
+          node tools/verify-update.mjs --latest out/latest.json out
 
       - name: Publish
         env:
@@ -296,5 +308,7 @@ jobs:
             out/RavenSuite-macos.dmg \
             out/RavenSuite-macos.app.tar.gz \
             out/RavenSuite-linux-x86_64.AppImage \
+            out/RavenSuite-update-windows.exe \
+            out/RavenSuite-update-linux-x86_64.AppImage \
             out/latest.json \
             --verify-tag --title "Raven Suite $VERSION" --notes-file notes.md

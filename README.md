@@ -264,9 +264,14 @@ be tried end to end with two debug installers (`npx tauri build --debug --bundle
    ```
 3. GitHub Actions tests it on Windows, macOS and Linux, builds the hub for each, signs the
    updates and publishes one release with `RavenSuite-Setup.exe`, `RavenSuite-macos.dmg`,
-   `RavenSuite-macos.app.tar.gz` (the Mac update), `RavenSuite-linux-x86_64.AppImage` and
-   `latest.json`, which names the update for each system. Installed hubs see the update within
-   six hours, or at their next start.
+   `RavenSuite-linux-x86_64.AppImage`, the updates (`RavenSuite-update-windows.exe`,
+   `RavenSuite-update-linux-x86_64.AppImage` and `RavenSuite-macos.app.tar.gz`) and `latest.json`,
+   which names the update for each system. Installed hubs see the update within six hours, or
+   at their next start.
+
+The Windows and Linux updates are the installer and the AppImage once more, under names of their
+own: GitHub counts each file's downloads, so the installer's and the AppImage's counts are those
+of people who downloaded the hub, and the updates' those of hubs that updated.
 
 The update signing key is the repository secret `TAURI_SIGNING_PRIVATE_KEY` (and
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if it has one). Its public half is in `tauri.conf.json`.

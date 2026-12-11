@@ -1,14 +1,16 @@
 // Writes latest.json, the file installed hubs read to find and check an update:
 //
 //   node tools/latest-json.mjs --version 0.4.0 --notes notes.md \
-//     --windows-signature RavenSuite-Setup.exe.sig --windows-url https://.../RavenSuite-Setup.exe \
-//     --linux-signature RavenSuite-linux-x86_64.AppImage.sig --linux-url https://.../RavenSuite-linux-x86_64.AppImage \
+//     --windows-signature RavenSuite-Setup.exe.sig --windows-url https://.../RavenSuite-update-windows.exe \
+//     --linux-signature RavenSuite-linux-x86_64.AppImage.sig --linux-url https://.../RavenSuite-update-linux-x86_64.AppImage \
 //     --macos-signature RavenSuite-macos.app.tar.gz.sig --macos-url https://.../RavenSuite-macos.app.tar.gz \
 //     > latest.json
 //
 // Each signature is the .sig file `tauri build` writes next to the update when
 // TAURI_SIGNING_PRIVATE_KEY is set. Hubs look for `<os>-<arch>-<bundle>` first, then `<os>-<arch>`:
 // both are written for each system. The Mac app is universal, so it serves both kinds of Mac.
+// The Windows and Linux updates are the installer and the AppImage under names of their own (so
+// that updates are not counted among their downloads): a signature is over the contents.
 // `--signature` and `--url` are the Windows ones, as before 0.4.0. A system left out is not
 // offered the update.
 
