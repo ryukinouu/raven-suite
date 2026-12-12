@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 16,
+  "revision": 17,
   "resources": {
     "psp-usb-link": "the PSP's USB connection",
     "psp-usb-whole": "the PSP's USB connection"
@@ -18,7 +18,11 @@
       "release": {
         "repo": "ryukinouu/raven-suite-releases",
         "pick": { "prefix": "project-" },
-        "asset": "PSP-Projector.exe"
+        "asset": "PSP-Projector.exe",
+        "assets": {
+          "macos": "PSP-Projector-macos.zip",
+          "linux": "PSP-Projector-linux-x86_64"
+        }
       },
       "instances": "app",
       "window": { "class": "PSP-Projector.Window", "title": "PSP-Projector" },

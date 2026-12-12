@@ -512,7 +512,7 @@ mod tests {
     #[test]
     fn bundled_catalog_matches_the_releases() {
         let c = bundled();
-        // All releases live in one public repository; the app sources are private.
+        // All releases live in one public repository.
         for app in &c.apps {
             assert_eq!(app.release.repo, "ryukinouu/raven-suite-releases", "{}", app.id);
         }
@@ -578,6 +578,8 @@ mod tests {
         assert_eq!(asset(&linux, "read").as_deref(), Some("PSP-Journal-linux-x86_64"));
         assert_eq!(asset(&mac, "manage").as_deref(), Some("PSP-Manager-macos.zip"));
         assert_eq!(asset(&linux, "manage").as_deref(), Some("PSP-Manager-linux-x86_64.AppImage"));
+        assert_eq!(asset(&mac, "project").as_deref(), Some("PSP-Projector-macos.zip"));
+        assert_eq!(asset(&linux, "project").as_deref(), Some("PSP-Projector-linux-x86_64"));
 
         // Windows: everything as before, from the same files.
         let bundled = parse_for(BUNDLED, Os::Windows).unwrap();
@@ -589,12 +591,12 @@ mod tests {
             assert_eq!(ids(app), ids(before), "{}", app.id);
         }
 
-        // macOS and Linux: Read and Manage now, Project and Connect later.
+        // macOS and Linux: Read, Manage and Project now, Connect later.
         for (c, os) in [(&mac, Os::Macos), (&linux, Os::Linux)] {
-            for id in ["read", "manage"] {
+            for id in ["read", "manage", "project"] {
                 assert!(c.app(id).unwrap().available_here(), "{id} on {os:?}");
             }
-            for id in ["project", "connect"] {
+            for id in ["connect"] {
                 let app = c.app(id).unwrap();
                 assert!(!app.available_here(), "{id} on {os:?}");
                 assert_eq!(app.not_yet_on(), Some(os), "{id} on {os:?}");
@@ -604,12 +606,12 @@ mod tests {
 
     #[test]
     fn apps_without_a_program_for_this_system_are_not_offered_here() {
-        // The catalog (catalog/apps.json): Read, Manage, Recalibrate and Control on every system,
-        // Project and Connect on Windows only.
+        // The catalog (catalog/apps.json): Read, Manage, Recalibrate, Control and Project on every
+        // system, Connect on Windows only.
         for os in [Os::Macos, Os::Linux] {
             let c = parse_for(BUNDLED, os).unwrap();
             for app in &c.apps {
-                let here = matches!(app.id.as_str(), "read" | "manage" | "calibrate" | "control");
+                let here = matches!(app.id.as_str(), "read" | "manage" | "calibrate" | "control" | "project");
                 assert_eq!(app.available_here(), here, "{} on {os:?}", app.id);
                 assert_eq!(app.not_yet_on(), if here { None } else { Some(os) }, "{} on {os:?}", app.id);
             }
