@@ -1,7 +1,7 @@
 {
   "name": "raven-suite",
   "private": true,
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Raven Suite: one place to find, install and launch the PSP tools",
   "license": "GPL-3.0-or-later",
   "type": "module",
