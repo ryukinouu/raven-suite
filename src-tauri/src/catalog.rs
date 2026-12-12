@@ -604,12 +604,12 @@ mod tests {
 
     #[test]
     fn apps_without_a_program_for_this_system_are_not_offered_here() {
-        // The catalog (catalog/apps.json): Read, Manage and Recalibrate on every system, Project,
-        // Connect and Control on Windows only.
+        // The catalog (catalog/apps.json): Read, Manage, Recalibrate and Control on every system,
+        // Project and Connect on Windows only.
         for os in [Os::Macos, Os::Linux] {
             let c = parse_for(BUNDLED, os).unwrap();
             for app in &c.apps {
-                let here = matches!(app.id.as_str(), "read" | "manage" | "calibrate");
+                let here = matches!(app.id.as_str(), "read" | "manage" | "calibrate" | "control");
                 assert_eq!(app.available_here(), here, "{} on {os:?}", app.id);
                 assert_eq!(app.not_yet_on(), if here { None } else { Some(os) }, "{} on {os:?}", app.id);
             }
