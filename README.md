@@ -32,8 +32,7 @@ Raven Suite updates itself: when a new version is out, the corner of its window 
 
 The macOS and Linux versions (since 0.4.0) have been tried on a real Mac and a real Linux PC, and
 every release builds them and runs their tests on GitHub's macOS and Linux machines. On those
-systems the hub installs Read, Manage, Recalibrate, Control and Project; Connect follows later,
-and until then the hub shows it as not on macOS or Linux yet.
+systems the hub installs all six apps.
 
 ## What it does
 

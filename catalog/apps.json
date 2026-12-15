@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 17,
+  "revision": 18,
   "resources": {
     "psp-usb-link": "the PSP's USB connection",
     "psp-usb-whole": "the PSP's USB connection"
@@ -87,7 +87,11 @@
       "release": {
         "repo": "ryukinouu/raven-suite-releases",
         "pick": { "prefix": "connect-" },
-        "asset": "PSP-Connect.exe"
+        "asset": "PSP-Connect.exe",
+        "assets": {
+          "macos": "PSP-Connect-macos.zip",
+          "linux": "PSP-Connect-linux-x86_64.AppImage"
+        }
       },
       "instances": "app",
       "window": { "class": "PSP-Connect.Window", "title": "PSP-Connect" },

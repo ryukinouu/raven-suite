@@ -580,6 +580,8 @@ mod tests {
         assert_eq!(asset(&linux, "manage").as_deref(), Some("PSP-Manager-linux-x86_64.AppImage"));
         assert_eq!(asset(&mac, "project").as_deref(), Some("PSP-Projector-macos.zip"));
         assert_eq!(asset(&linux, "project").as_deref(), Some("PSP-Projector-linux-x86_64"));
+        assert_eq!(asset(&mac, "connect").as_deref(), Some("PSP-Connect-macos.zip"));
+        assert_eq!(asset(&linux, "connect").as_deref(), Some("PSP-Connect-linux-x86_64.AppImage"));
 
         // Windows: everything as before, from the same files.
         let bundled = parse_for(BUNDLED, Os::Windows).unwrap();
@@ -591,30 +593,26 @@ mod tests {
             assert_eq!(ids(app), ids(before), "{}", app.id);
         }
 
-        // macOS and Linux: Read, Manage and Project now, Connect later.
+        // macOS and Linux: every app has its program there.
         for (c, os) in [(&mac, Os::Macos), (&linux, Os::Linux)] {
-            for id in ["read", "manage", "project"] {
-                assert!(c.app(id).unwrap().available_here(), "{id} on {os:?}");
-            }
-            for id in ["connect"] {
-                let app = c.app(id).unwrap();
-                assert!(!app.available_here(), "{id} on {os:?}");
-                assert_eq!(app.not_yet_on(), Some(os), "{id} on {os:?}");
+            for app in &c.apps {
+                assert!(app.available_here() && app.not_yet_on().is_none(), "{} on {os:?}", app.id);
             }
         }
     }
 
     #[test]
     fn apps_without_a_program_for_this_system_are_not_offered_here() {
-        // The catalog (catalog/apps.json): Read, Manage, Recalibrate, Control and Project on every
-        // system, Connect on Windows only.
+        // The catalog (catalog/apps.json) has a program for every system for each of its apps.
         for os in [Os::Macos, Os::Linux] {
             let c = parse_for(BUNDLED, os).unwrap();
             for app in &c.apps {
-                let here = matches!(app.id.as_str(), "read" | "manage" | "calibrate" | "control" | "project");
-                assert_eq!(app.available_here(), here, "{} on {os:?}", app.id);
-                assert_eq!(app.not_yet_on(), if here { None } else { Some(os) }, "{} on {os:?}", app.id);
+                assert!(app.available_here(), "{} on {os:?}", app.id);
+                assert_eq!(app.not_yet_on(), None, "{} on {os:?}", app.id);
             }
+            // An app with a Windows program only is shown as not on this system yet.
+            let x = parse_for(&one(MINIMAL), os).unwrap().apps.remove(0);
+            assert_eq!((x.available_here(), x.not_yet_on()), (false, Some(os)));
         }
         // "Coming soon" is the catalog's own word for every system, not "not here yet".
         let soon = r#"{ "id": "x", "name": "X", "product": "X", "status": "coming-soon",
