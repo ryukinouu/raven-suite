@@ -15,7 +15,7 @@ struct Frame {
 }
 
 /// In the order of settings.rs's `THEMES`: Raven Suite's own look comes first.
-const FRAMES: [Frame; 8] = [
+const FRAMES: [Frame; 9] = [
     Frame { theme: "dark", caption: 0x07080c, text: 0xadb3c4, border: 0x1e2330, light: false },
     Frame { theme: "light", caption: 0xeae6dc, text: 0x404450, border: 0xdfdbd1, light: true },
     Frame { theme: "pink", caption: 0xffdbe7, text: 0x633b52, border: 0xf7cfde, light: true },
@@ -24,6 +24,7 @@ const FRAMES: [Frame; 8] = [
     Frame { theme: "dusk", caption: 0x1a1626, text: 0xb8accd, border: 0x342c4a, light: false },
     Frame { theme: "night", caption: 0x000000, text: 0xa29179, border: 0x1a1610, light: false },
     Frame { theme: "contrast", caption: 0x000000, text: 0xe0e0e0, border: 0x2a2a2a, light: false },
+    Frame { theme: "mono", caption: 0x080808, text: 0xadadad, border: 0x2b2b2b, light: false },
 ];
 
 fn frame(theme: &str) -> &'static Frame {

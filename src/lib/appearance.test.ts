@@ -60,10 +60,10 @@ test('the window and the core know the same themes and fonts', () => {
   assert.deepEqual(FONTS.map((f) => f.id), coreList('FONTS'))
 })
 
-test("the themes are the reader's eight, and everyone starts with Dark and the system's font", () => {
+test("the themes are the reader's nine, and everyone starts with Dark and the system's font", () => {
   assert.deepEqual(
     THEMES.map((t) => t.name),
-    ['Dark', 'Light', 'Pink', 'Sepia', 'Forest', 'Dusk', 'Night', 'High contrast'],
+    ['Dark', 'Light', 'Pink', 'Sepia', 'Forest', 'Dusk', 'Night', 'High contrast', 'Monochrome'],
   )
   assert.deepEqual(
     FONTS.map((f) => f.name),

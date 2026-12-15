@@ -58,7 +58,7 @@ systems the hub installs all six apps.
   Settings from those Manage saw on the memory stick. It is on for everyone and a switch in
   Settings turns it off; it needs Discord's desktop program on the same computer. See
   [Discord](#discord).
-- Wears another look for supporters: eight themes and six fonts, chosen in Settings. See
+- Wears another look for supporters: nine themes and six fonts, chosen in Settings. See
   [Themes and fonts](#themes-and-fonts).
 - Keeps itself up to date: updates are signed, and the hub installs only those signed with this
   project's key.
@@ -146,10 +146,11 @@ How it works once it is open:
 Supporters can give the hub another look in Settings, under *Look*. Everyone starts with Dark and
 the system's font, which is Raven Suite's own look.
 
-- **Themes**: Dark, Light, Pink, Sepia, Forest, Dusk, Night and High contrast. They are the eight
-  themes of [PSP-Journal](https://github.com/ryukinouu/PSP-Journal)'s reader on the PSP, with its
-  colours and its ornaments (hearts, leaves, a moon, stars), made for a window. The window's title
-  bar takes the theme's colours too (Windows 11).
+- **Themes**: Dark, Light, Pink, Sepia, Forest, Dusk, Night, High contrast and Monochrome. They
+  are the nine themes of [PSP-Journal](https://github.com/ryukinouu/PSP-Journal)'s reader on the
+  PSP, with its colours and its ornaments (hearts, leaves, a moon, stars), made for a window. The
+  window's title bar takes the theme's colours too (Windows 11). Monochrome is black, white and
+  grey only: the apps' colours and the logo turn to grey with it.
 - **Fonts**: the reader's six reading families, and Default, the system's font.
 
 The choice is saved with the other settings and is worn while Pro is on; without Pro the hub

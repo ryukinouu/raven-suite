@@ -56,6 +56,18 @@ textarea,
 [data-theme='night'] .accented {
   --accent: color-mix(in srgb, var(--app-accent, var(--violet)), black 25%);
 }
+/* Monochrome has no colour but its own greys: an app's colour becomes the grey that is as light
+   as it, and one grey for every app where the window cannot work that out. What is drawn on it
+   is the theme's black, not Raven Suite's blue-black. */
+[data-theme='mono'] .accented {
+  --accent: #c4c4c4;
+  --on-accent: var(--on-fill);
+}
+@supports (color: oklch(from red l 0 h)) {
+  [data-theme='mono'] .accented {
+    --accent: oklch(from var(--app-accent, var(--violet)) l 0 h);
+  }
+}
 
 /* ---- pages ---------------------------------------------------------------------------------- */
 

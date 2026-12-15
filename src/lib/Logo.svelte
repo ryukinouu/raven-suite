@@ -1,9 +1,10 @@
 <script lang="ts">
-  // The Raven Suite mark; the same drawing as src-tauri/icons/app-icon.svg.
+  // The Raven Suite mark; the same drawing as src-tauri/icons/app-icon.svg. A theme without
+  // colour takes the colour out of it by its class (themes.css).
   let { size = 28 }: { size?: number } = $props()
 </script>
 
-<svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
+<svg class="logo" width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
   <defs>
     <linearGradient id="raven-tile" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#8b7cf6" />

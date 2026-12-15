@@ -30,6 +30,7 @@ export const THEMES: Theme[] = [
   { id: 'dusk', name: 'Dusk', tone: 'dark', about: 'A violet evening sky' },
   { id: 'night', name: 'Night', tone: 'dark', about: 'Black and amber, for a dark room' },
   { id: 'contrast', name: 'High contrast', tone: 'dark', about: 'White and yellow on black' },
+  { id: 'mono', name: 'Monochrome', tone: 'dark', about: 'Black, white and grey, with no colour' },
 ]
 
 export const FONTS: Font[] = [
