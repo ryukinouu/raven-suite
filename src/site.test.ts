@@ -46,6 +46,17 @@ test('the website calls an app "coming soon" exactly when the catalog does', () 
   }
 })
 
+test('only Recalibrate and Control are marked as early releases', () => {
+  const early = catalog.apps.filter((app: { name: string }) => {
+    const card = page.slice(page.lastIndexOf('<article', page.indexOf(`<h3>${app.name}</h3>`)))
+    return card.slice(0, card.indexOf('</article>')).includes('early-pill')
+  })
+  assert.deepEqual(
+    early.map((app: { id: string }) => app.id),
+    ['calibrate', 'control'],
+  )
+})
+
 test('each app card names the systems the catalog has a program for', () => {
   const names: Record<string, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' }
   for (const app of catalog.apps) {
