@@ -1,6 +1,8 @@
 /* The hub window's own global styles. Colours, type and buttons come from theme.css, which the
    website shares. */
 @import './theme.css';
+@import './themes.css';
+@import './fonts.css';
 
 html,
 body,
@@ -26,10 +28,33 @@ textarea,
 ::-webkit-scrollbar-thumb {
   border: 4px solid transparent;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.13) padding-box;
+  background: rgb(var(--tint) / 0.13) padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(255 255 255 / 0.24) padding-box;
+  background: rgb(var(--tint) / 0.24) padding-box;
+}
+
+/* ---- an app's colour ------------------------------------------------------------------------
+   Whatever is drawn for one app is marked `accented` and names the app's colour in
+   --app-accent. From it come --accent, which fills things; --on-accent, what is written on the
+   fill; and --accent-text, the colour as text on the page. */
+
+.accented {
+  --accent: var(--app-accent, var(--violet));
+  --accent-text: var(--accent);
+  --on-accent: #07080c;
+}
+/* On paper the apps' bright colours are too pale to read, so text takes a deeper one; and what
+   brightens under the pointer on ink darkens a little instead. */
+[data-tone='light'] .accented {
+  --accent-text: color-mix(in oklab, var(--accent), black 45%);
+}
+[data-tone='light'] {
+  --lift: brightness(0.97);
+}
+/* Night tones down the colours that are not its own, as it does in the reader. */
+[data-theme='night'] .accented {
+  --accent: color-mix(in srgb, var(--app-accent, var(--violet)), black 25%);
 }
 
 /* ---- pages ---------------------------------------------------------------------------------- */

@@ -24,7 +24,7 @@
   const watermark = $derived(app.glyph && `${app.glyph}-large` in PATHS ? `${app.glyph}-large` : app.glyph && app.glyph in PATHS ? app.glyph : null)
 </script>
 
-<article class="card" class:soon={!available} class:running={app.running} style:--accent={app.accent ?? 'var(--violet)'}>
+<article class="card accented" class:soon={!available} class:running={app.running} style:--app-accent={app.accent}>
   <div class="art" aria-hidden="true">
     {#if watermark}
       <span class="watermark"><Icon name={watermark} size={150} stroke={1.1} /></span>
@@ -123,7 +123,7 @@
     position: absolute;
     right: -22px;
     top: -18px;
-    color: var(--accent);
+    color: var(--accent-text);
     opacity: 0.2;
     transform: rotate(-8deg);
   }

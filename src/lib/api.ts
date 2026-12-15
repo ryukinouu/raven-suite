@@ -7,7 +7,9 @@ import { invoke as coreInvoke } from '@tauri-apps/api/core'
 import { listen as coreListen, type UnlistenFn } from '@tauri-apps/api/event'
 import { PRO } from './pro.ts'
 import type {
+  Game,
   LaunchOutcome,
+  PresenceView,
   Progress,
   Settings,
   SettingsView,
@@ -57,8 +59,18 @@ export const setSettings = (s: Settings) =>
       startWithWindows: s.startWithWindows,
       searchShortcut: s.searchShortcut,
       startMenu: s.startMenu,
+      theme: s.theme,
+      font: s.font,
+      discordPresence: s.discordPresence,
     },
   })
+/** Colours the window's frame for a theme (appearance.ts). */
+export const setFrame = (theme: string) => invoke<void>('set_frame', { theme })
+/** What Discord is told about the PSP, and the games there are to choose from. */
+export const getPresence = () => invoke<PresenceView>('get_presence')
+/** Chooses the game Discord shows when no app finds one; null for none. It lasts until Raven
+ *  Suite is closed. */
+export const chooseGame = (game: Game | null) => invoke<PresenceView>('choose_game', { game })
 /** What a support ticket carries from this PC: the system, the installed apps, their logs. */
 export const supportInfo = () => invoke<SupportInfo>('support_info')
 /** Sends a support ticket to the Raven Suite team; resolves to its number (RS-XXXXXX), or
@@ -74,5 +86,7 @@ export const proOpen: boolean = PRO.available || (import.meta.env.DEV && import.
 export const onAppsChanged = (fn: (s: Snapshot) => void): Promise<UnlistenFn> => listen<Snapshot>('apps-changed', fn)
 export const onInstallProgress = (fn: (p: Progress) => void): Promise<UnlistenFn> =>
   listen<Progress>('install-progress', fn)
+export const onPresenceChanged = (fn: (p: PresenceView) => void): Promise<UnlistenFn> =>
+  listen<PresenceView>('presence-changed', fn)
 /** Fires when there are requests to take. */
 export const onUiRequest = (fn: () => void): Promise<UnlistenFn> => listen<null>('ui-request', () => fn())

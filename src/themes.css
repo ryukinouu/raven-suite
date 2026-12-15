@@ -1,0 +1,303 @@
+/* The hub's themes, a thank-you to supporters: the eight of PSP-Journal's reader, made for a
+   window. Dark is Raven Suite's own look (theme.css) and what everyone starts with.
+
+   A theme is the colours of theme.css, given again for whatever carries its name in
+   data-theme: the window (appearance.svelte.ts sets it on <html>) or a sample of the theme in
+   Settings. A light theme lays ink on paper, so its --tint is its ink; data-tone on the window
+   says which kind is on.
+
+   The colours come from the reader (PSP-Journal, psp_reader/src/ui.c): its page, bar and panel
+   are --ink-1, --ink-0 and --ink-2 here, and its accent takes the place of the sheen. As there,
+   text is 7:1 or more against the page and the cards, and the quietest text 4.5:1 or more. */
+
+/* Dark: theme.css's own colours once more, so that its sample shows them while another theme is
+   on (appearance.test.ts keeps the two the same). */
+[data-theme='dark'] {
+  --ink-0: #07080c;
+  --ink-1: #0b0d13;
+  --ink-2: #10131b;
+  --ink-3: #161a24;
+  --ink-4: #1e2330;
+  --tint: 255 255 255;
+  --line: rgb(var(--tint) / 0.07);
+  --line-2: rgb(var(--tint) / 0.13);
+  --text: #eef0f6;
+  --text-2: #adb3c4;
+  --text-3: #7d8498;
+  --violet: #8b7cf6;
+  --violet-light: #b3a8fb;
+  --blue: #6a8ff2;
+  --teal: #2fc1cf;
+  --sheen-1: #b3a8fb;
+  --sheen-2: #7d92f4;
+  --sheen-3: #35c5d2;
+  --sheen: linear-gradient(115deg, var(--sheen-1) 0%, var(--sheen-2) 48%, var(--sheen-3) 100%);
+  --on-fill: #07080c;
+  --ok: #3ddc97;
+  --warn: #f5b942;
+  --danger: #f4777a;
+  --shadow-pop: 0 24px 60px -18px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(0 0 0 / 0.35);
+  --scrim: rgb(4 5 8 / 0.6);
+  --knob: #fff;
+  color-scheme: dark;
+}
+
+/* Light: paper to read on in daylight, with the sheen made deep enough to read on it. */
+[data-theme='light'] {
+  --ink-0: #eae6dc;
+  --ink-1: #f5f2ea;
+  --ink-2: #fbf9f4;
+  --ink-3: #fffefb;
+  --ink-4: #dfdbd1;
+  --tint: 27 29 37;
+  --line: rgb(var(--tint) / 0.1);
+  --line-2: rgb(var(--tint) / 0.22);
+  --text: #1b1d25;
+  --text-2: #404450;
+  --text-3: #5f6575;
+  --violet: #5b4bd4;
+  --violet-light: #4a3bbf;
+  --blue: #3f63cf;
+  --teal: #0f7f8f;
+  --sheen-1: #6d5ce0;
+  --sheen-2: #4a6fdc;
+  --sheen-3: #0f7f8f;
+  --sheen: linear-gradient(115deg, var(--sheen-1) 0%, var(--sheen-2) 48%, var(--sheen-3) 100%);
+  --on-fill: #fff;
+  --ok: #1c7f51;
+  --warn: #8f5800;
+  --danger: #c03a3f;
+  --shadow-pop: 0 24px 60px -18px rgb(27 29 37 / 0.35), 0 0 0 1px rgb(27 29 37 / 0.1);
+  --scrim: rgb(0 0 8 / 0.45);
+  --knob: #fff;
+  color-scheme: light;
+}
+
+/* Pink: rose paper with plum ink and raspberry for what matters, and hearts. */
+[data-theme='pink'] {
+  --ink-0: #ffdbe7;
+  --ink-1: #ffe7ef;
+  --ink-2: #fff3f7;
+  --ink-3: #fffafc;
+  --ink-4: #f7cfde;
+  --tint: 66 32 57;
+  --line: rgb(206 36 107 / 0.13);
+  --line-2: rgb(206 36 107 / 0.3);
+  --text: #422039;
+  --text-2: #633b52;
+  --text-3: #84556b;
+  --violet: #ce246b;
+  --violet-light: #c21f63;
+  --blue: #ce246b;
+  --teal: #b02a7c;
+  --sheen-1: #d4326f;
+  --sheen-2: #ce246b;
+  --sheen-3: #b02a7c;
+  --sheen: linear-gradient(115deg, var(--sheen-1) 0%, var(--sheen-2) 48%, var(--sheen-3) 100%);
+  --on-fill: #fff;
+  --ok: #1f7a55;
+  --warn: #8f5400;
+  --danger: #b3261e;
+  --shadow-pop: 0 24px 60px -18px rgb(66 32 57 / 0.4), 0 0 0 1px rgb(66 32 57 / 0.1);
+  --scrim: rgb(57 24 49 / 0.45);
+  --knob: #fff;
+  --charm: #ef518c;
+  --charm-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cpath d='M9 15.4C3.6 11.2.8 8.4.8 5.1A4.3 4.3 0 0 1 9 3.3a4.3 4.3 0 0 1 8.2 1.8c0 3.3-2.8 6.1-8.2 10.3z'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+
+/* Sepia: old paper, brown ink and rust: the e-reader classic. */
+[data-theme='sepia'] {
+  --ink-0: #ebdbbc;
+  --ink-1: #f4e6cb;
+  --ink-2: #faf1e0;
+  --ink-3: #fdf7ea;
+  --ink-4: #dfcdaa;
+  --tint: 59 42 26;
+  --line: rgb(var(--tint) / 0.11);
+  --line-2: rgb(var(--tint) / 0.24);
+  --text: #3b2a1a;
+  --text-2: #55412f;
+  --text-3: #6e5843;
+  --violet: #a34a1c;
+  --violet-light: #9a4416;
+  --blue: #a34a1c;
+  --teal: #8f5a14;
+  --sheen-1: #b0561f;
+  --sheen-2: #a34a1c;
+  --sheen-3: #8f5a14;
+  --sheen: linear-gradient(115deg, var(--sheen-1) 0%, var(--sheen-2) 48%, var(--sheen-3) 100%);
+  --on-fill: #fff;
+  --ok: #3f6f2f;
+  --warn: #855600;
+  --danger: #a8321e;
+  --shadow-pop: 0 24px 60px -18px rgb(42 26 12 / 0.4), 0 0 0 1px rgb(42 26 12 / 0.1);
+  --scrim: rgb(42 26 12 / 0.45);
+  --knob: #fff;
+  color-scheme: light;
+}
+
+/* Forest: pale sage, forest-green ink and fern, and leaves. */
+[data-theme='forest'] {
+  --ink-0: #d0e0c4;
+  --ink-1: #dce8d2;
+  --ink-2: #eaf2e3;
+  --ink-3: #f3f8ee;
+  --ink-4: #c8d9be;
+  --tint: 28 48 34;
+  --line: rgb(var(--tint) / 0.11);
+  --line-2: rgb(var(--tint) / 0.24);
+  --text: #1c3022;
+  --text-2: #314939;
+  --text-3: #466250;
+  --violet: #24703c;
+  --violet-light: #1f6635;
+  --blue: #24703c;
+  --teal: #1e6a52;
+  --sheen-1: #2f7d47;
+  --sheen-2: #24703c;
+  --sheen-3: #1e6a52;
+  --sheen: linear-gradient(115deg, var(--sheen-1) 0%, var(--sheen-2) 48%, var(--sheen-3) 100%);
+  --on-fill: #fff;
+  --ok: #24703c;
+  --warn: #735600;
+  --danger: #a63a2a;
+  --shadow-pop: 0 24px 60px -18px rgb(14 36 22 / 0.4), 0 0 0 1px rgb(14 36 22 / 0.1);
+  --scrim: rgb(14 36 22 / 0.45);
+  --knob: #fff;
+  --charm: #3e8e52;
+  --charm-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cpath d='M1.2 15.6l2.5-2.7C2.6 6.9 8 1.7 17 1.2c-.3 8.8-5.6 13.6-11.7 12.7l-.7-.1 6-6.4-1-.9-6 6.4-1.5 2.7z'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+
+/* Dusk: a violet evening sky, lavender for what matters, and a pale gold moon. */
+[data-theme='dusk'] {
+  --ink-0: #1a1626;
+  --ink-1: #221d30;
+  --ink-2: #272138;
+  --ink-3: #2c2640;
+  --ink-4: #342c4a;
+  --tint: 233 225 243;
+  --line: rgb(var(--tint) / 0.08);
+  --line-2: rgb(var(--tint) / 0.16);
+  --text: #e9e1f3;
+  --text-2: #b8accd;
+  --text-3: #9a8eb4;
+  --violet: #b596ee;
+  --violet-light: #c4a5f2;
+  --blue: #d7a9d3;
+  --teal: #e6cc8a;
+  --sheen-1: #c4a5f2;
+  --sheen-2: #d7a9d3;
+  --sheen-3: #e6cc8a;
+  --sheen: linear-gradient(115deg, var(--sheen-1) 0%, var(--sheen-2) 48%, var(--sheen-3) 100%);
+  --on-fill: #1a1626;
+  --ok: #6fd3a0;
+  --warn: #e6cc8a;
+  --danger: #f08a9b;
+  --shadow-pop: 0 24px 60px -18px rgb(10 6 18 / 0.8), 0 0 0 1px rgb(10 6 18 / 0.35);
+  --scrim: rgb(10 6 18 / 0.6);
+  --knob: #1a1626;
+  --charm: #e6cc8a;
+  --charm-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M10.4 1A8.2 8.2 0 1 0 17 12.6 6.6 6.6 0 0 1 10.4 1z'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+
+/* Night: for a dark room. True black, text a dim warm parchment well short of white's glare,
+   amber for what matters and nothing blue; small dim stars. The apps' own colours are toned
+   down with it (app.css). */
+[data-theme='night'] {
+  --ink-0: #000;
+  --ink-1: #000;
+  --ink-2: #0b0906;
+  --ink-3: #12100a;
+  --ink-4: #1a1610;
+  --tint: 179 160 134;
+  --line: rgb(var(--tint) / 0.16);
+  --line-2: rgb(var(--tint) / 0.32);
+  --text: #b3a086;
+  --text-2: #a29179;
+  --text-3: #92826c;
+  --violet: #bc8436;
+  --violet-light: #bc8436;
+  --blue: #a8742c;
+  --teal: #8a7346;
+  --sheen-1: #bc8436;
+  --sheen-2: #a8742c;
+  --sheen-3: #8a7346;
+  --sheen: linear-gradient(115deg, var(--sheen-1) 0%, var(--sheen-2) 48%, var(--sheen-3) 100%);
+  --on-fill: #000;
+  --ok: #7d9a5e;
+  --warn: #bc8436;
+  --danger: #bd6348;
+  --shadow-pop: 0 24px 60px -18px rgb(0 0 0 / 0.9), 0 0 0 1px rgb(179 160 134 / 0.2);
+  --scrim: rgb(0 0 0 / 0.7);
+  --knob: #000;
+  --charm: #8a7346;
+  --charm-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M9 .5c.6 5 3.5 7.9 8.5 8.5-5 .6-7.9 3.5-8.5 8.5-.6-5-3.5-7.9-8.5-8.5 5-.6 7.9-3.5 8.5-8.5z'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+
+/* High contrast: white on black with yellow, and edges that are seen rather than sensed. */
+[data-theme='contrast'] {
+  --ink-0: #000;
+  --ink-1: #000;
+  --ink-2: #000;
+  --ink-3: #000;
+  --ink-4: #2a2a2a;
+  --tint: 255 255 255;
+  --line: rgb(var(--tint) / 0.45);
+  --line-2: rgb(var(--tint) / 0.78);
+  --text: #fff;
+  --text-2: #e0e0e0;
+  --text-3: #ccc;
+  --violet: #ffd60a;
+  --violet-light: #ffd60a;
+  --blue: #ffd60a;
+  --teal: #ffd60a;
+  --sheen-1: #ffd60a;
+  --sheen-2: #ffd60a;
+  --sheen-3: #ffd60a;
+  --sheen: linear-gradient(115deg, var(--sheen-1) 0%, var(--sheen-2) 48%, var(--sheen-3) 100%);
+  --on-fill: #000;
+  --ok: #5cf2a8;
+  --warn: #ffd60a;
+  --danger: #ff7b7b;
+  --shadow-pop: 0 0 0 2px #fff;
+  --scrim: rgb(0 0 0 / 0.8);
+  --knob: #000;
+  color-scheme: dark;
+}
+
+/* What is drawn in the theme's colours takes them where the theme is named, not only what
+   theme.css gives the window. */
+[data-theme] {
+  color: var(--text);
+}
+
+/* ---- the themes' ornaments -------------------------------------------------------------------
+   Hearts, leaves, a crescent moon or stars, after a page's title, as in the reader. */
+
+[data-theme='pink'] .page-title::after,
+[data-theme='forest'] .page-title::after,
+[data-theme='dusk'] .page-title::after,
+[data-theme='night'] .page-title::after {
+  content: '';
+  display: inline-block;
+  width: 0.62em;
+  height: 0.58em;
+  margin-left: 0.42em;
+  background: var(--charm);
+  -webkit-mask: var(--charm-shape) center / contain no-repeat;
+  mask: var(--charm-shape) center / contain no-repeat;
+}
+
+/* ---- high contrast: what is chosen is outlined, not only tinted ------------------------------ */
+
+[data-theme='contrast'] :focus-visible {
+  outline-width: 3px;
+}
+[data-theme='contrast'] .side .item.active,
+[data-theme='contrast'] .choice[aria-checked='true'] {
+  box-shadow: inset 0 0 0 2px var(--violet);
+}

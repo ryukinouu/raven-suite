@@ -7,7 +7,7 @@
   const status = $derived(statusFor(app))
 </script>
 
-<span class="pill status {status.tone}" class:solid style:--accent={app.accent ?? 'var(--violet)'}>
+<span class="pill status {status.tone} accented" class:solid style:--app-accent={app.accent}>
   {#if status.tone === 'running'}<span class="dot"></span>{/if}
   {status.label}
 </span>
@@ -18,8 +18,8 @@
   }
   /* On top of a card's artwork. */
   .solid {
-    border-color: rgb(255 255 255 / 0.1);
-    background: rgb(7 8 12 / 0.55);
+    border-color: rgb(var(--tint) / 0.1);
+    background: color-mix(in srgb, var(--ink-0) 55%, transparent);
     backdrop-filter: blur(8px);
     color: var(--text-2);
   }
@@ -32,11 +32,11 @@
     color: var(--ok);
   }
   .solid.running {
-    background: color-mix(in oklab, var(--ok), rgb(7 8 12) 82%);
+    background: color-mix(in oklab, var(--ok), var(--ink-0) 82%);
   }
   .update {
     border-color: color-mix(in oklab, var(--accent), transparent 55%);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .soon {
     border-style: dashed;

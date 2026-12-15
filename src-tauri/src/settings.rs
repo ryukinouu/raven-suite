@@ -11,6 +11,11 @@ use crate::paths;
 
 pub const DEFAULT_SEARCH_SHORTCUT: &str = "Ctrl+Alt+R";
 
+/// The window's themes and fonts, by the names the window's styles know them by
+/// (src/lib/appearance.ts has the same lists). The first of each is what everyone starts with.
+pub const THEMES: [&str; 8] = ["dark", "light", "pink", "sepia", "forest", "dusk", "night", "contrast"];
+pub const FONTS: [&str; 7] = ["default", "serif", "sans", "classic", "slab", "rounded", "dyslexic"];
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -22,6 +27,12 @@ pub struct Settings {
     pub search_shortcut: Option<String>,
     /// Shortcuts to the installed apps in the Start menu.
     pub start_menu: bool,
+    /// The window's theme and font: one of Pro's extras, worn while Pro is on. The choice stays
+    /// here while it is not, so it is back when Pro is.
+    pub theme: String,
+    pub font: String,
+    /// Discord is told what is being played on the PSP (presence.rs).
+    pub discord_presence: bool,
 }
 
 impl Default for Settings {
@@ -31,7 +42,24 @@ impl Default for Settings {
             start_with_windows: false,
             search_shortcut: Some(DEFAULT_SEARCH_SHORTCUT.to_string()),
             start_menu: true,
+            theme: THEMES[0].to_string(),
+            font: FONTS[0].to_string(),
+            discord_presence: true,
         }
+    }
+}
+
+impl Settings {
+    /// The same settings with a theme or font this hub does not know (a newer hub's, or a
+    /// damaged file's) put back to the first.
+    pub fn tidy(mut self) -> Self {
+        if !THEMES.contains(&self.theme.as_str()) {
+            self.theme = THEMES[0].to_string();
+        }
+        if !FONTS.contains(&self.font.as_str()) {
+            self.font = FONTS[0].to_string();
+        }
+        self
     }
 }
 
@@ -42,8 +70,9 @@ pub fn file() -> PathBuf {
 pub fn load_from(path: &Path) -> Settings {
     std::fs::read_to_string(path)
         .ok()
-        .and_then(|text| serde_json::from_str(&text).ok())
+        .and_then(|text| serde_json::from_str::<Settings>(&text).ok())
         .unwrap_or_default()
+        .tidy()
 }
 
 pub fn save_to(path: &Path, settings: &Settings) -> std::io::Result<()> {
@@ -107,6 +136,9 @@ mod tests {
             start_with_windows: true,
             search_shortcut: None,
             start_menu: false,
+            theme: "pink".into(),
+            font: "dyslexic".into(),
+            discord_presence: false,
         };
         save_to(&path, &settings).unwrap();
         assert_eq!(load_from(&path), settings);
@@ -124,6 +156,22 @@ mod tests {
         assert!(!s.keep_in_tray);
         assert_eq!(s.search_shortcut.as_deref(), Some(DEFAULT_SEARCH_SHORTCUT));
         assert!(s.start_menu && !s.start_with_windows);
+        // What an older hub's file does not have: Raven Suite's own look, and Discord told.
+        assert_eq!((s.theme.as_str(), s.font.as_str()), ("dark", "default"));
+        assert!(s.discord_presence);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn an_unknown_theme_or_font_becomes_the_first() {
+        let path = scratch("look");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, r#"{ "theme": "neon", "font": "slab" }"#).unwrap();
+        let s = load_from(&path);
+        assert_eq!((s.theme.as_str(), s.font.as_str()), ("dark", "slab"));
+        std::fs::write(&path, r#"{ "theme": "night", "font": "comic" }"#).unwrap();
+        let s = load_from(&path);
+        assert_eq!((s.theme.as_str(), s.font.as_str()), ("night", "default"));
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 

@@ -298,7 +298,7 @@
       color 0.15s;
   }
   .chip:hover {
-    border-color: rgb(255 255 255 / 0.22);
+    border-color: rgb(var(--tint) / 0.22);
     color: var(--text);
   }
   .chip.on {
@@ -384,7 +384,7 @@
     width: 30px;
     height: 30px;
     border-radius: 9px;
-    background: rgb(255 255 255 / 0.05);
+    background: rgb(var(--tint) / 0.05);
     color: var(--text-2);
   }
   .text {

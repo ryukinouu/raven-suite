@@ -14,6 +14,7 @@ pub mod hub;
 pub mod installer;
 pub mod paths;
 pub mod platform;
+pub mod presence;
 pub mod pro;
 pub mod processes;
 pub mod releases;
@@ -59,10 +60,12 @@ pub fn run() {
             app.manage(update::Updates::default());
             app.manage(desktop::Desktop::new(settings::load()));
             app.manage(hub::Hub::new()?);
+            app.manage(presence::Presence::default());
             // After an update, the old hub's command line is not acted on again.
             let updated = update::take_restart_marker();
             let args = if updated { cli::Args::default() } else { args };
-            frame::apply(app.handle());
+            let theme = app.state::<desktop::Desktop>().settings().theme;
+            frame::apply(app.handle(), frame::worn(&theme, app.state::<hub::Hub>().pro_active()));
             desktop::startup(app.handle(), &args)?;
             // Links: the one that started the hub, and those a running hub is handed later.
             let links = app.handle().clone();
@@ -71,6 +74,7 @@ pub fn run() {
                 desktop::open_links(app.handle(), &urls);
             }
             hub::start_background(app.handle().clone());
+            presence::start(app.handle().clone());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -96,6 +100,9 @@ pub fn run() {
             commands::send_ticket,
             commands::get_settings,
             commands::set_settings,
+            commands::set_frame,
+            commands::get_presence,
+            commands::choose_game,
             commands::take_ui_requests,
             commands::install_hub_update,
             commands::uninstall_hub,

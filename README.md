@@ -53,6 +53,14 @@ and until then the hub shows it as not on macOS or Linux yet.
 - Puts each installed app in the Start menu (under Raven Suite, with the app's own name and icon;
   on Linux, in the app menu), and can start when you sign in. All of this can be changed in
   Settings.
+- Shows on Discord what is being played on the PSP (Rich Presence). While Project or Connect is
+  open, your Discord profile says which game the PSP runs, as Project or Connect found it. When
+  no game is found it says "Playing on the PSP with Raven Suite", or names the game you choose in
+  Settings from those Manage saw on the memory stick. It is on for everyone and a switch in
+  Settings turns it off; it needs Discord's desktop program on the same computer. See
+  [Discord](#discord).
+- Wears another look for supporters: eight themes and six fonts, chosen in Settings. See
+  [Themes and fonts](#themes-and-fonts).
 - Keeps itself up to date: updates are signed, and the hub installs only those signed with this
   project's key.
 - Removes itself: *Uninstall* in Settings takes Raven Suite off the computer (on Windows with
@@ -108,8 +116,9 @@ On Linux, some of it depends on the desktop:
 
 Raven Suite and its apps are free. Pro is how to support the project: one payment of $10 or
 more that keeps it going and helps bring Raven Suite to other consoles in the future. As thanks,
-it unlocks extra features in the apps: upscaling and frame generation in Project, catalogs in Read
-(the `pro` lists in [`catalog/apps.json`](catalog/apps.json)).
+it unlocks extra features: in the apps, such as upscaling and frame generation in Project and
+catalogs in Read (the `pro` lists in [`catalog/apps.json`](catalog/apps.json)), and in the hub
+itself, its [themes and fonts](#themes-and-fonts).
 
 Pro has been open since hub 0.3.0. Two settings turn it on, and `npm test` fails unless they
 agree: `available` in [`src/lib/pro.ts`](src/lib/pro.ts) and
@@ -132,6 +141,61 @@ How it works once it is open:
 5. An entitlement lasts 30 days. The hub renews it when it is more than 3 days old, at its start
    and every six hours while the PC is online, so Pro keeps working for a month offline. A
    refunded purchase is not renewed.
+
+## Themes and fonts
+
+Supporters can give the hub another look in Settings, under *Look*. Everyone starts with Dark and
+the system's font, which is Raven Suite's own look.
+
+- **Themes**: Dark, Light, Pink, Sepia, Forest, Dusk, Night and High contrast. They are the eight
+  themes of [PSP-Journal](https://github.com/ryukinouu/PSP-Journal)'s reader on the PSP, with its
+  colours and its ornaments (hearts, leaves, a moon, stars), made for a window. The window's title
+  bar takes the theme's colours too (Windows 11).
+- **Fonts**: the reader's six reading families, and Default, the system's font.
+
+The choice is saved with the other settings and is worn while Pro is on; without Pro the hub
+shows its own look, and the choice is back when Pro is.
+
+The fonts are open-licensed families cut down to the interface's letters
+([`tools/make-fonts.py`](tools/make-fonts.py)). Changed fonts carry names of their own, as their
+licences ask; the licence texts are in
+[`src/assets/fonts/licenses`](src/assets/fonts/licenses).
+
+| In Settings | Font | Copyright | Licence |
+|---|---|---|---|
+| Serif | Literata | The Literata Project Authors | SIL Open Font License 1.1 |
+| Sans | Atkinson Hyperlegible Next | The Atkinson Hyperlegible Next Project Authors | SIL Open Font License 1.1 |
+| Classic | Charis SIL | SIL International | SIL Open Font License 1.1 |
+| Slab | Bitter | The Bitter Project Authors | SIL Open Font License 1.1 |
+| Rounded | Nunito | The Nunito Project Authors | SIL Open Font License 1.1 |
+| Dyslexic | OpenDyslexic | Abbie Gonzalez | SIL Open Font License 1.1 |
+
+## Discord
+
+The hub tells the Discord program on the same computer what is being played on the PSP, over
+Discord's local connection for programs (Rich Presence), and Discord shows it on your profile.
+
+- **When**: while Project or Connect is open, or while a game is chosen by hand in Settings.
+  Nothing is shown otherwise, and nothing at all once the switch in Settings is off.
+- **With a game**: the game's name, "On the PSP", and the time played.
+- **With no game known**: "Playing on the PSP" and "with Raven Suite".
+- **Which game**: the one Project or Connect finds. When neither finds one, the one chosen in
+  Settings under *When no game is found*, from the games Manage last saw on a memory stick; that
+  choice lasts until the hub closes.
+
+The apps tell the hub through small files in its settings folder (`%APPDATA%\Raven Suite`; on
+macOS and Linux the folder named [above](#on-macos-and-linux)). An app writes there only where the
+folder exists, so nothing is made on a computer without the hub.
+
+| File | Written by | Holds |
+|---|---|---|
+| `presence/project.json`, `presence/connect.json` | Project and Connect, while they know the game the PSP runs; removed when they no longer do | `{ "v": 1, "id": "ULUS10391", "title": "…" or null, "since": 1797200000 }`: the game's product code, its name if the app has it, and when it was first seen (Unix seconds) |
+| `games.json` | Manage, each time it reads a memory stick | `{ "v": 1, "at": 1797200000, "games": [ { "id": "ULUS10391", "title": "…" } ] }` |
+
+The hub reads an app's file only while that app is running, and gives a code without a name the
+name `games.json` has for it. [`src-tauri/src/presence.rs`](src-tauri/src/presence.rs) is the
+whole of it. The hub itself sends nothing over the internet for this: what leaves the computer is
+what Discord does with its own profile.
 
 ## Command line
 
@@ -185,6 +249,13 @@ catalog's apps and acts out installs, launches and updates. Release builds leave
 [`src/theme.css`](src/theme.css) holds the colours, type and buttons. The hub and the website
 both use it, so they look like one product: `npm run site:theme` copies it to `website/`, and
 `npm test` fails while the copy is out of date.
+
+The hub's other themes are in [`src/themes.css`](src/themes.css): each gives the colours of
+`theme.css` again, for whatever carries its name in `data-theme`. The fonts are in
+[`src/fonts.css`](src/fonts.css), named in `data-font`. `npm test` checks that every theme gives
+every colour, that text can be read on each (7:1 for text, 4.5:1 for the quietest), and that the
+window, the core and the title bar's colours ([`src-tauri/src/frame.rs`](src-tauri/src/frame.rs))
+know the same themes. In the browser preview, `?theme=pink&font=serif&pro=active` shows a look.
 
 [`website/`](website) is a plain static page (no build step): open `website/index.html` to see
 it. Its pictures of the hub are screenshots of the browser preview; `npm run site:shots` remakes
@@ -297,22 +368,27 @@ before 2026-12-10 were under the MIT licence.
 The licence covers the code, not the Raven Suite name, the raven logo or the apps' names and
 icons: see [TRADEMARKS.md](TRADEMARKS.md).
 
+The fonts in [`src/assets/fonts`](src/assets/fonts) are not mine: each is under the SIL Open Font
+License 1.1, with its text in the `licenses` folder there (see [Themes and fonts](#themes-and-fonts)).
+
 ## Layout
 
 ```
 catalog/apps.json   the apps: names, releases, windows, actions, Pro features
 docs/               the catalog format; the Pro entitlement the apps read
-src/                interface (Svelte 5, TypeScript); theme.css is the look, shared with the website
+src/                interface (Svelte 5, TypeScript); theme.css is the look, shared with the website;
+                    themes.css and fonts.css are the looks supporters choose (assets/fonts)
 website/            the page that presents Raven Suite and Pro
 src-tauri/src/      core (Rust): catalog, releases, installer, processes, hub state, tray,
                     search keys, Start menu, start-up, settings, Pro, Win32 calls; platform.rs
-                    for what differs on macOS and Linux
+                    for what differs on macOS and Linux; presence.rs for Discord
 src-tauri/tests/    end-to-end tests with the real apps; old_hubs.rs, the catalog as 0.3.1 reads it
 licence-service/    the Cloudflare Worker that checks licence keys and signs entitlements
 raven-bot/          Raven, the Cloudflare Worker that posts support tickets on Discord and gives
                     new members of the Discord server the Community role
 tools/              fake-releases.mjs and fake-licence.mjs for trying installs and Pro locally;
-                    latest-json.mjs for releases; site-theme.mjs and site-shots.mjs for the website
+                    latest-json.mjs for releases; site-theme.mjs and site-shots.mjs for the website;
+                    make-fonts.py for the fonts
 .github/workflows/  tests on every push (Windows, macOS, Linux); a v* tag builds and publishes a
                     release for the three; the website
 ```

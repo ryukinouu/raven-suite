@@ -6,6 +6,7 @@ use tauri_plugin_dialog::DialogExt;
 use crate::desktop::{self, Desktop, SettingsView, UiRequest};
 use crate::hub::{Hub, LaunchOutcome, Snapshot};
 use crate::platform::Os;
+use crate::presence::{Game, Presence, PresenceView};
 use crate::settings::Settings;
 
 #[tauri::command]
@@ -94,6 +95,25 @@ pub fn get_settings(app: AppHandle, desktop: State<'_, Desktop>) -> SettingsView
 #[tauri::command]
 pub fn set_settings(app: AppHandle, settings: Settings) -> Result<SettingsView, String> {
     desktop::update_settings(&app, settings)
+}
+
+/// Colours the window's frame for the theme the page wears now. Without Pro that is Raven
+/// Suite's own, whatever is asked for.
+#[tauri::command]
+pub fn set_frame(app: AppHandle, hub: State<'_, Hub>, theme: String) {
+    crate::frame::apply(&app, crate::frame::worn(&theme, hub.pro_active()));
+}
+
+/// What Discord is told about the game on the PSP, for Settings.
+#[tauri::command]
+pub fn get_presence(app: AppHandle, presence: State<'_, Presence>) -> PresenceView {
+    presence.view(&app)
+}
+
+/// Chooses the game Discord shows when no app finds one; none takes the choice away.
+#[tauri::command]
+pub fn choose_game(app: AppHandle, presence: State<'_, Presence>, game: Option<Game>) -> Result<PresenceView, String> {
+    presence.choose(&app, game)
 }
 
 /// Raven Suite's website: what the apps do and what Pro adds. GitHub sends this address on to

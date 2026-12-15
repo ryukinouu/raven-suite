@@ -420,6 +420,7 @@ pub fn update_settings(app: &AppHandle, new: Settings) -> Result<SettingsView, S
     if let Some(text) = &new.search_shortcut {
         new.search_shortcut = Some(text.trim().to_string());
     }
+    look_allowed(&old, &new, app.state::<Hub>().pro_active())?;
 
     if new.search_shortcut != old.search_shortcut {
         if let Err(e) = register_shortcut(app, new.search_shortcut.as_deref()) {
@@ -437,7 +438,25 @@ pub fn update_settings(app: &AppHandle, new: Settings) -> Result<SettingsView, S
     if new.start_menu != old.start_menu {
         sync_start_menu(app, &app.state::<Hub>().snapshot());
     }
+    if new.discord_presence != old.discord_presence {
+        app.state::<crate::presence::Presence>().wake();
+    }
     Ok(desktop.view(app))
+}
+
+/// Whether the look in `new` may be saved: a theme and font the window has, and changed only
+/// while Pro is on (they are Pro's thank-you; the rest of the settings are everyone's).
+fn look_allowed(old: &Settings, new: &Settings, pro_active: bool) -> Result<(), String> {
+    if !settings::THEMES.contains(&new.theme.as_str()) {
+        return Err(format!("Raven Suite has no theme called \u{201c}{}\u{201d}.", new.theme));
+    }
+    if !settings::FONTS.contains(&new.font.as_str()) {
+        return Err(format!("Raven Suite has no font called \u{201c}{}\u{201d}.", new.font));
+    }
+    if (new.theme != old.theme || new.font != old.font) && !pro_active {
+        return Err("Themes and fonts are part of Raven Suite Pro.".to_string());
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -446,6 +465,26 @@ mod tests {
     use crate::hub::testing::{app_view, snapshot};
     use crate::hub::InstalledView;
     use crate::installer::Source;
+
+    #[test]
+    fn the_look_changes_only_with_pro_and_only_to_what_there_is() {
+        let old = Settings::default();
+        let look = |theme: &str, font: &str| Settings { theme: theme.into(), font: font.into(), ..Settings::default() };
+        assert!(look_allowed(&old, &look("pink", "serif"), true).is_ok());
+        assert_eq!(
+            look_allowed(&old, &look("pink", "default"), false).unwrap_err(),
+            "Themes and fonts are part of Raven Suite Pro."
+        );
+        assert!(look_allowed(&old, &look("dark", "rounded"), false).is_err());
+        assert!(look_allowed(&old, &look("neon", "default"), true).unwrap_err().contains("neon"));
+        assert!(look_allowed(&old, &look("dark", "comic"), true).unwrap_err().contains("comic"));
+        // Without Pro, every other setting still saves: the look only has to stay as it was,
+        // also a look chosen while Pro was on.
+        let other = Settings { keep_in_tray: false, discord_presence: false, ..Settings::default() };
+        assert!(look_allowed(&old, &other, false).is_ok());
+        let kept = look("night", "slab");
+        assert!(look_allowed(&kept, &Settings { start_menu: false, ..kept.clone() }, false).is_ok());
+    }
 
     #[test]
     fn labels_the_keys_as_each_system_does() {

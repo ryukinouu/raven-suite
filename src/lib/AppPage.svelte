@@ -41,7 +41,7 @@
   })
 </script>
 
-<div class="page" style:--accent={app.accent ?? 'var(--violet)'}>
+<div class="page accented" style:--app-accent={app.accent}>
   <div class="aura" aria-hidden="true"></div>
 
   <button class="btn btn-quiet btn-s back" onclick={() => go({ name: 'home' })}>
@@ -328,7 +328,7 @@
     background: color-mix(in oklab, var(--accent), var(--ink-2) 90%);
   }
   .notice.update > :global(svg) {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .notice.warn {
     border-color: color-mix(in oklab, var(--warn), transparent 65%);
@@ -399,7 +399,7 @@
     height: 32px;
     border-radius: 9px;
     background: color-mix(in oklab, var(--accent), transparent 84%);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .tile:disabled .tile-icon {
     background: var(--ink-4);
@@ -453,7 +453,7 @@
     font-weight: 600;
   }
   .more:hover {
-    background: rgb(255 255 255 / 0.03);
+    background: rgb(var(--tint) / 0.03);
   }
 
   .help {
@@ -478,11 +478,11 @@
     flex: 1;
   }
   .help strong {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
   }
   .help:hover {
-    background: rgb(255 255 255 / 0.03);
+    background: rgb(var(--tint) / 0.03);
     color: var(--text-2);
   }
 </style>

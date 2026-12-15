@@ -101,9 +101,9 @@
     border: 1px solid transparent;
     border-radius: var(--radius-l);
     background:
-      linear-gradient(100deg, rgb(139 124 246 / 0.13), rgb(47 193 207 / 0.06) 70%, transparent) padding-box,
+      linear-gradient(100deg, color-mix(in srgb, var(--violet) 13%, transparent), color-mix(in srgb, var(--teal) 6%, transparent) 70%, transparent) padding-box,
       linear-gradient(var(--ink-2), var(--ink-2)) padding-box,
-      linear-gradient(115deg, rgb(179 168 251 / 0.45), rgb(255 255 255 / 0.06) 60%, rgb(53 197 210 / 0.3)) border-box;
+      linear-gradient(115deg, color-mix(in srgb, var(--sheen-1) 45%, transparent), rgb(var(--tint) / 0.06) 60%, color-mix(in srgb, var(--sheen-3) 30%, transparent)) border-box;
   }
   .welcome h2 {
     font-size: 17px;

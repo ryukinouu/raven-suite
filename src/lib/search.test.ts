@@ -53,6 +53,11 @@ test('hub commands are found by their names and keywords', () => {
   assert.equal(top('donate'), 'pro')
   assert.equal(top('check updates'), 'check')
   assert.equal(top('start menu'), 'settings')
+  assert.equal(top('theme'), 'settings')
+  assert.equal(top('font'), 'settings')
+  // Discord is where tickets go and where the game on the PSP shows: both are found.
+  assert.deepEqual(searchCommands(COMMANDS, 'discord').map((h) => h.command.id).sort(), ['help', 'settings'])
+  assert.equal(top('rich presence'), 'settings')
   assert.equal(top('settings zebra'), undefined)
   assert.equal(top('zebra'), undefined)
   assert.deepEqual(searchCommands(COMMANDS, '  '), [])

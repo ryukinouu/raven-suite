@@ -7,6 +7,7 @@
   import { closePalette, go, nav, openPalette } from './lib/nav.svelte.ts'
   import * as run from './lib/run.ts'
   import { errorText, toast } from './lib/ui.svelte.ts'
+  import { loadChosen, wearFor } from './lib/appearance.svelte.ts'
   import Sidebar from './lib/Sidebar.svelte'
   import HomePage from './lib/HomePage.svelte'
   import AppPage from './lib/AppPage.svelte'
@@ -38,8 +39,12 @@
         return takeRequests()
       })
       .catch((e) => toast(errorText(e), 'error'))
+    loadChosen().catch(() => {})
     return () => unlisten.forEach((u) => u.then((stop) => stop()))
   })
+
+  // The look: what Settings holds, worn while Pro is on.
+  $effect(() => wearFor(snapshot?.pro ?? null))
 
   // A new page starts at its top. An app the list no longer has cannot be shown: go Home.
   $effect(() => {

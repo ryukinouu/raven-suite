@@ -15,13 +15,20 @@
 // ?platform= picks the system the pretend hub runs on: windows (the default), macos or linux.
 // There, apps without a program for it in the catalog (release.assets) are coming later;
 // ?wayland and ?notray act out a Linux desktop without search keys or tray icons.
+// ?theme= and ?font= are the look chosen in Settings (appearance.ts); it is worn while Pro is
+// active (?pro=active).
+// ?discord= picks how Discord stands: on (the default: Discord answers), off (the setting is
+// off) or absent (Discord is not running). While Project runs it "finds" a sample game;
+// ?game=none makes it find none, and ?stick=empty leaves no games to choose from.
 // tools/site-shots.mjs makes the website's pictures from these.
 
 import catalog from '../../catalog/apps.json'
 import { go, openPalette } from './nav.svelte.ts'
 import type {
   AppView,
+  Game,
   LaunchOutcome,
+  PresenceView,
   Platform,
   Progress,
   ProView,
@@ -197,7 +204,41 @@ if (scene !== 'fresh') {
   }
 }
 
-let settings: Settings = { keepInTray: true, startWithWindows: false, searchShortcut: 'Ctrl+Alt+R', startMenu: true }
+let settings: Settings = {
+  keepInTray: true,
+  startWithWindows: false,
+  searchShortcut: 'Ctrl+Alt+R',
+  startMenu: true,
+  theme: params.get('theme') ?? 'dark',
+  font: params.get('font') ?? 'default',
+  discordPresence: params.get('discord') !== 'off',
+}
+
+// Discord, and the memory stick PSP-Manager last read (made-up games).
+const STICK: Game[] =
+  params.get('stick') === 'empty'
+    ? []
+    : [
+        { id: 'ULUS19001', title: 'Harbor Lights' },
+        { id: 'ULUS19002', title: 'Night Glide' },
+        { id: 'ULES19003', title: 'Paper Kingdoms' },
+        { id: 'NPJH19004', title: 'Tiny Tactics' },
+      ]
+let chosenGame: Game | null = null
+const presenceView = (): PresenceView => {
+  const playing = ['project', 'connect'].some((id) => snapshot.apps.find((a) => a.id === id)?.running)
+  return {
+    enabled: settings.discordPresence,
+    discord: params.get('discord') === 'absent' ? 'not-found' : 'connected',
+    playing: playing || chosenGame !== null,
+    found:
+      app('project').running && params.get('game') !== 'none'
+        ? { id: 'ULUS19002', title: 'Night Glide', app: 'project' }
+        : null,
+    chosen: chosenGame,
+    games: STICK,
+  }
+}
 const wayland = platform === 'linux' && params.has('wayland')
 const settingsView = (): SettingsView => ({
   ...settings,
@@ -215,7 +256,10 @@ const listeners = new Map<string, Set<(payload: never) => void>>()
 function emit(event: string, payload: unknown) {
   listeners.get(event)?.forEach((fn) => (fn as (p: unknown) => void)(payload))
 }
-const changed = () => emit('apps-changed', structuredClone(snapshot))
+const changed = () => {
+  emit('apps-changed', structuredClone(snapshot))
+  emit('presence-changed', presenceView())
+}
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 if (scene === 'installing') {
@@ -333,9 +377,22 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
         return changed()
       case 'get_settings':
         return settingsView()
-      case 'set_settings':
-        settings = args.settings as Settings
+      case 'set_settings': {
+        const next = args.settings as Settings
+        if ((next.theme !== settings.theme || next.font !== settings.font) && snapshot.pro.status !== 'active')
+          throw 'Themes and fonts are part of Raven Suite Pro.'
+        settings = next
+        emit('presence-changed', presenceView())
         return settingsView()
+      }
+      case 'set_frame':
+        return
+      case 'get_presence':
+        return presenceView()
+      case 'choose_game':
+        chosenGame = (args.game as Game | null) ?? null
+        emit('presence-changed', presenceView())
+        return presenceView()
       case 'take_ui_requests':
         return linkRequests.splice(0)
       case 'activate_pro':

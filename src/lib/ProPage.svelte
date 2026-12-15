@@ -1,7 +1,8 @@
 <script lang="ts">
   // Raven Suite Pro, the way to support the project: what the payment is for, what supporters
-  // get in each app as thanks (the catalog's `pro` lists), and, once Pro is open, where a
-  // licence key switches it on for this PC and how it stands here.
+  // get as thanks (in Raven Suite itself its themes and fonts, in each app the catalog's `pro`
+  // list), and, once Pro is open, where a licence key switches it on for this PC and how it
+  // stands here.
   import type { Snapshot } from './types.ts'
   import { proOpen } from './api.ts'
   import { PRO } from './pro.ts'
@@ -9,8 +10,10 @@
   import { go } from './nav.svelte.ts'
   import * as run from './run.ts'
   import { busy, proForm } from './ui.svelte.ts'
+  import { FONTS, THEMES } from './appearance.ts'
   import AppIcon from './AppIcon.svelte'
   import Icon from './Icon.svelte'
+  import Logo from './Logo.svelte'
 
   let { snapshot }: { snapshot: Snapshot } = $props()
 
@@ -127,8 +130,31 @@
 
   <h2 class="section-title">What supporters get</h2>
   <div class="apps">
+    <section class="surface app accented">
+      <button class="app-head" onclick={() => go({ name: 'settings' })}>
+        <Logo size={38} />
+        <span class="app-name">
+          <strong>Raven Suite</strong>
+          <span>This window</span>
+        </span>
+        <Icon name="chevron-right" size={15} />
+      </button>
+      <ul>
+        <li>
+          <span class="tick"><Icon name="check" size={13} stroke={2.6} /></span>
+          <div>
+            <strong>Themes and fonts</strong>
+            {#if active}<span class="pill unlocked">Unlocked</span>{/if}
+            <p>
+              Give the window another look in Settings: {THEMES.length} themes and {FONTS.length - 1} fonts, the
+              ones of Read's reader on the PSP.
+            </p>
+          </div>
+        </li>
+      </ul>
+    </section>
     {#each apps as app (app.id)}
-      <section class="surface app" style:--accent={app.accent ?? 'var(--violet)'}>
+      <section class="surface app accented" style:--app-accent={app.accent}>
         <button class="app-head" onclick={() => go({ name: 'app', id: app.id })}>
           <AppIcon name={app.name} accent={app.accent} glyph={app.glyph} size={38} />
           <span class="app-name">
@@ -199,14 +225,14 @@
     border-radius: var(--radius-xl);
     background:
       linear-gradient(var(--ink-2), var(--ink-2)) padding-box,
-      linear-gradient(115deg, rgb(179 168 251 / 0.7), rgb(125 146 244 / 0.25) 50%, rgb(53 197 210 / 0.65)) border-box;
+      linear-gradient(115deg, color-mix(in srgb, var(--sheen-1) 70%, transparent), color-mix(in srgb, var(--sheen-2) 25%, transparent) 50%, color-mix(in srgb, var(--sheen-3) 65%, transparent)) border-box;
   }
   .glow {
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(60% 120% at 0% 0%, rgb(139 124 246 / 0.22), transparent 65%),
-      radial-gradient(50% 110% at 100% 100%, rgb(47 193 207 / 0.16), transparent 65%);
+      radial-gradient(60% 120% at 0% 0%, color-mix(in srgb, var(--violet) 22%, transparent), transparent 65%),
+      radial-gradient(50% 110% at 100% 100%, color-mix(in srgb, var(--teal) 16%, transparent), transparent 65%);
     pointer-events: none;
   }
   .pitch {
@@ -366,7 +392,7 @@
     cursor: pointer;
   }
   .app-head:hover {
-    background: rgb(255 255 255 / 0.04);
+    background: rgb(var(--tint) / 0.04);
   }
   .app-name {
     flex: 1;
@@ -402,7 +428,7 @@
     margin-top: 1px;
     border-radius: 50%;
     background: color-mix(in oklab, var(--accent), transparent 82%);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   li strong {
     font-weight: 600;

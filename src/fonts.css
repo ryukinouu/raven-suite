@@ -1,0 +1,103 @@
+/* The hub's fonts, a thank-you to supporters: the reading families of PSP-Journal's reader, to
+   set the whole window in. They are open-licensed fonts cut down to the interface's letters
+   (tools/make-fonts.py; the licences are in assets/fonts/licenses), each under a name of its
+   own. Default is the system's font (theme.css) and what everyone starts with.
+
+   A font is chosen by naming it in data-font, on the window (appearance.svelte.ts sets it on
+   <html>) or on a sample of it in Settings. size-adjust brings each family near the system
+   font's width, so the pages keep their shape: letters that run wide are set a little smaller. */
+
+@font-face {
+  font-family: 'Raven Serif';
+  src: url('./assets/fonts/RavenSerif.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: block;
+  size-adjust: 95%;
+}
+@font-face {
+  font-family: 'Raven Sans';
+  src: url('./assets/fonts/RavenSans.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Raven Classic';
+  src: url('./assets/fonts/RavenClassic-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Raven Classic';
+  src: url('./assets/fonts/RavenClassic-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Raven Slab';
+  src: url('./assets/fonts/RavenSlab.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: block;
+  size-adjust: 97%;
+}
+@font-face {
+  font-family: 'Raven Rounded';
+  src: url('./assets/fonts/RavenRounded.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: block;
+}
+/* OpenDyslexic's letters are big for their size and far apart, which is the point of them: they
+   are set smaller, and keep their distance. */
+@font-face {
+  font-family: 'Raven Dyslexic';
+  src: url('./assets/fonts/RavenDyslexic-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 74%;
+}
+@font-face {
+  font-family: 'Raven Dyslexic';
+  src: url('./assets/fonts/RavenDyslexic-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block;
+  size-adjust: 74%;
+}
+
+/* The system's font once more, so that its sample shows it while another font is on
+   (appearance.test.ts keeps it the same as theme.css). */
+[data-font='default'] {
+  --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+[data-font='serif'] {
+  --font: 'Raven Serif', 'Segoe UI', system-ui, -apple-system, serif;
+  --font-display: var(--font);
+}
+[data-font='sans'] {
+  --font: 'Raven Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: var(--font);
+}
+[data-font='classic'] {
+  --font: 'Raven Classic', 'Segoe UI', system-ui, -apple-system, serif;
+  --font-display: var(--font);
+}
+[data-font='slab'] {
+  --font: 'Raven Slab', 'Segoe UI', system-ui, -apple-system, serif;
+  --font-display: var(--font);
+}
+[data-font='rounded'] {
+  --font: 'Raven Rounded', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: var(--font);
+}
+[data-font='dyslexic'] {
+  --font: 'Raven Dyslexic', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: var(--font);
+}
+[data-font] {
+  font-family: var(--font);
+}
+/* Still the widest font: two buttons side by side on an app's card (AppCard.svelte) give up
+   some of their margins to stay inside it. */
+[data-font='dyslexic'] .buttons .btn {
+  gap: 6px;
+  padding: 0 9px;
+}

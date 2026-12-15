@@ -3,6 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { FONTS, THEMES } from './lib/appearance.ts'
 import { PRO } from './lib/pro.ts'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
@@ -30,6 +31,11 @@ test('the website presents every app and Pro feature of the catalog', () => {
     assert.ok(page.includes(`#i-${app.glyph}`), `${app.name}'s glyph`)
     for (const feature of app.pro) assert.ok(page.includes(`<strong>${feature.label}</strong>`), feature.label)
   }
+})
+
+test("the website presents the hub's own Pro feature and names its number of themes and fonts", () => {
+  assert.ok(page.includes('<strong>Themes and fonts</strong>'))
+  assert.ok(page.includes(`with ${THEMES.length} themes and ${FONTS.length - 1} fonts`))
 })
 
 test('the website calls an app "coming soon" exactly when the catalog does', () => {

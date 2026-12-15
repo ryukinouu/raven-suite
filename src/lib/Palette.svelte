@@ -181,7 +181,7 @@
     justify-content: center;
     align-items: flex-start;
     padding: min(13vh, 96px) 24px 24px;
-    background: rgb(4 5 8 / 0.6);
+    background: var(--scrim);
     backdrop-filter: blur(6px);
     animation: fade 0.12s ease-out;
   }
@@ -252,7 +252,7 @@
     cursor: pointer;
   }
   .result.selected {
-    background: rgb(255 255 255 / 0.07);
+    background: rgb(var(--tint) / 0.07);
   }
   .result.disabled {
     opacity: 0.5;

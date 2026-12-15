@@ -1,10 +1,13 @@
 <script lang="ts">
   // The hub's settings: search from anywhere, the notification area (macOS: the menu bar),
-  // starting at sign-in and the Start menu (Linux: the app menu); and what version this is.
-  // Every change is saved at once.
+  // starting at sign-in and the Start menu (Linux: the app menu), the look (a thank-you to
+  // supporters), what Discord is told; and what version this is. Every change is saved at once.
   import { onMount } from 'svelte'
   import * as api from './api.ts'
-  import type { Settings, SettingsView, Snapshot } from './types.ts'
+  import type { PresenceView, Settings, SettingsView, Snapshot } from './types.ts'
+  import { FONTS, THEMES, canChoose, look } from './appearance.ts'
+  import { choose } from './appearance.svelte.ts'
+  import { NO_GAME, gameChoice, presenceLine } from './presence.ts'
   import { systemName, trayPlace } from './platform.ts'
   import { record, shortcutLabel } from './shortcut.ts'
   import { busy, errorText, toast } from './ui.svelte.ts'
@@ -19,8 +22,14 @@
   let saving = $state(false)
   let recording = $state(false)
   let hint = $state('')
+  let presence = $state<PresenceView | null>(null)
 
   const platform = $derived(snapshot.platform)
+  // The look is one of Pro's extras: it can be chosen while Pro is on.
+  const lookOpen = $derived(canChoose(snapshot.pro))
+  // What is marked as chosen is what the window wears: without Pro that is Raven Suite's own
+  // look, whatever was chosen while Pro was on (the choice is kept, and is back with Pro).
+  const worn = $derived(view ? look(view, snapshot.pro) : null)
   const label = (shortcut: string) => shortcutLabel(shortcut, platform)
 
   const catalogLabel = $derived(
@@ -36,7 +45,28 @@
       .getSettings()
       .then((v) => (view = v))
       .catch((e) => toast(errorText(e), 'error'))
+    api
+      .getPresence()
+      .then((p) => (presence = p))
+      .catch(() => {})
+    const unlisten = api.onPresenceChanged((p) => (presence = p))
+    return () => unlisten.then((stop) => stop())
   })
+
+  async function pickLook(change: { theme?: string; font?: string }) {
+    if (!view || !lookOpen) return
+    if (await save(change)) choose({ theme: view.theme, font: view.font })
+  }
+
+  async function pickGame(id: string) {
+    if (!presence) return
+    const game = id === NO_GAME ? null : (presence.games.find((g) => g.id === id) ?? null)
+    try {
+      presence = await api.chooseGame(game)
+    } catch (e) {
+      toast(errorText(e), 'error')
+    }
+  }
 
   async function save(change: Partial<Settings>) {
     if (!view) return false
@@ -185,6 +215,119 @@
           : 'This is a development build: it saves these choices but leaves the app menu and starting at login alone.'}
       </p>
     {/if}
+
+    <h2 class="section-title">Look <span class="pro-badge">PRO</span></h2>
+    <div class="surface rows">
+      <div class="row top">
+        <span class="row-icon"><Icon name="palette" size={17} /></span>
+        <div class="text">
+          <strong>Theme</strong>
+          <span>The colours of the whole window: the themes of Read's reader on the PSP.</span>
+          <div class="choices" role="radiogroup" aria-label="Theme">
+            {#each THEMES as t (t.id)}
+              <button
+                class="choice"
+                role="radio"
+                aria-checked={worn?.theme === t.id}
+                title={t.about}
+                disabled={!lookOpen || saving}
+                onclick={() => pickLook({ theme: t.id })}
+              >
+                <span class="swatch" data-theme={t.id} aria-hidden="true">
+                  <span class="swatch-side"></span>
+                  <span class="swatch-page">
+                    <span class="swatch-card"><span class="swatch-text">Aa</span><span class="swatch-dot"></span></span>
+                  </span>
+                </span>
+                <span class="choice-name">{t.name}</span>
+              </button>
+            {/each}
+          </div>
+        </div>
+      </div>
+      <div class="row top">
+        <span class="row-icon"><Icon name="type" size={17} /></span>
+        <div class="text">
+          <strong>Font</strong>
+          <span>The letters of the whole window: the fonts of Read's reader, and your system's own.</span>
+          <div class="choices" role="radiogroup" aria-label="Font">
+            {#each FONTS as f (f.id)}
+              <button
+                class="choice"
+                role="radio"
+                aria-checked={worn?.font === f.id}
+                title={f.about}
+                disabled={!lookOpen || saving}
+                onclick={() => pickLook({ font: f.id })}
+              >
+                <span class="letters" data-font={f.id} aria-hidden="true">Aa</span>
+                <span class="choice-name">{f.name}</span>
+              </button>
+            {/each}
+          </div>
+        </div>
+      </div>
+      {#if !lookOpen}
+        <div class="row">
+          <span class="row-icon"><Icon name="sparkle" size={17} /></span>
+          <div class="text">
+            <strong>A thank-you to supporters</strong>
+            <span>
+              {snapshot.pro.hasKey
+                ? 'Themes and fonts come with Raven Suite Pro, which needs a look on this PC. Your choice is kept, and is back when Pro is.'
+                : 'Themes and fonts come with Raven Suite Pro, the way to support the project.'}
+            </span>
+          </div>
+          <div class="controls">
+            <button class="btn btn-ghost btn-s" onclick={() => go({ name: 'pro' })}>See Pro</button>
+          </div>
+        </div>
+      {/if}
+    </div>
+
+    <h2 class="section-title">Discord</h2>
+    <div class="surface rows">
+      <label class="row toggle">
+        <span class="row-icon"><Icon name="chat" size={17} /></span>
+        <span class="text">
+          <strong>Show what you play on Discord</strong>
+          <span>While Project or Connect is open, your Discord profile shows the game on your PSP.</span>
+          {#if presence}<span class="status" aria-live="polite">{presenceLine(presence)}</span>{/if}
+        </span>
+        <input type="checkbox" role="switch" checked={view.discordPresence} disabled={saving}
+          onchange={(e) => save({ discordPresence: e.currentTarget.checked })} />
+        <span class="switch" aria-hidden="true"></span>
+      </label>
+      {#if view.discordPresence && presence}
+        <div class="row">
+          <span class="row-icon"><Icon name="gamepad" size={17} /></span>
+          <div class="text">
+            <strong>When no game is found</strong>
+            {#if presence.games.length}
+              <span>
+                Choose the game yourself, from the games on the memory stick Manage last read. It is shown until you
+                choose again or close Raven Suite.
+              </span>
+            {:else}
+              <span>
+                You can choose the game yourself once Manage has read your memory stick: open Manage with the PSP
+                connected, and its games are listed here.
+              </span>
+            {/if}
+          </div>
+          {#if presence.games.length}
+            <div class="controls">
+              <select aria-label="Game to show" value={gameChoice(presence)} onchange={(e) => pickGame(e.currentTarget.value)}>
+                <option value={NO_GAME}>No game</option>
+                {#each presence.games as game (game.id)}
+                  <option value={game.id}>{game.title}</option>
+                {/each}
+              </select>
+            </div>
+          {/if}
+        </div>
+      {/if}
+    </div>
   {/if}
 
   <h2 class="section-title">About</h2>
@@ -267,7 +410,7 @@
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    background: rgb(255 255 255 / 0.05);
+    background: rgb(var(--tint) / 0.05);
     color: var(--text-2);
   }
   .text {
@@ -298,7 +441,7 @@
     padding: 4px 9px;
     border: 1px solid var(--line-2);
     border-radius: 8px;
-    background: rgb(255 255 255 / 0.03);
+    background: rgb(var(--tint) / 0.03);
     color: var(--text-2);
     font-size: 12.5px;
     overflow-wrap: anywhere;
@@ -328,11 +471,140 @@
     font-size: 12.5px;
   }
 
+  .section-title .pro-badge {
+    margin-left: 6px;
+    vertical-align: 1px;
+    letter-spacing: 0.08em;
+  }
+  /* A row whose text has more under it: the icon stays with the first line. */
+  .top {
+    align-items: flex-start;
+  }
+  .text .status {
+    margin-top: 4px;
+    color: var(--text-2);
+  }
+
+  /* The themes and the fonts to choose from: a sample of each, with its name under it. */
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .choice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 5px 6px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      background 0.12s,
+      border-color 0.12s;
+  }
+  .choice:not(:disabled):hover {
+    background: rgb(var(--tint) / 0.05);
+  }
+  .choice[aria-checked='true'] {
+    border-color: var(--violet-light);
+    background: rgb(var(--tint) / 0.05);
+    color: var(--text);
+  }
+  .choice:disabled {
+    cursor: default;
+  }
+  .choice:disabled:not([aria-checked='true']) {
+    opacity: 0.55;
+  }
+  .text .choice-name {
+    color: inherit;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  /* A theme's sample: the window in small, in the theme's own colours (themes.css gives them
+     to whatever names the theme). */
+  .swatch {
+    display: flex;
+    width: 76px;
+    height: 50px;
+    overflow: hidden;
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    background: var(--ink-1);
+  }
+  .swatch-side {
+    width: 17px;
+    border-right: 1px solid var(--line);
+    background: var(--ink-0);
+  }
+  .swatch-page {
+    flex: 1;
+    display: grid;
+    place-items: center;
+  }
+  .swatch-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 44px;
+    height: 26px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--ink-2);
+  }
+  .text .swatch-text {
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .swatch-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--sheen);
+  }
+  /* A font's sample. */
+  .text .letters {
+    display: grid;
+    place-items: center;
+    width: 62px;
+    height: 44px;
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    background: rgb(var(--tint) / 0.03);
+    color: var(--text);
+    font-size: 19px;
+    font-weight: 600;
+  }
+
+  select {
+    max-width: 230px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    background: var(--ink-3);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+  }
+  select:focus-visible {
+    outline: 2px solid var(--violet-light);
+    outline-offset: 2px;
+  }
+
   .toggle {
     cursor: pointer;
   }
   .toggle:hover {
-    background: rgb(255 255 255 / 0.02);
+    background: rgb(var(--tint) / 0.02);
   }
   .toggle input {
     position: absolute;
@@ -368,7 +640,7 @@
   }
   .toggle input:checked + .switch::after {
     transform: translateX(17px);
-    background: #fff;
+    background: var(--knob, #fff);
   }
   .toggle input:focus-visible + .switch {
     outline: 2px solid var(--violet-light);

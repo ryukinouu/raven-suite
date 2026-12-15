@@ -328,6 +328,16 @@ impl Hub {
         }
     }
 
+    /// Whether an app is open, by the last look at the running programs.
+    pub fn is_running(&self, id: &str) -> bool {
+        self.running.lock().unwrap().get(id).is_some_and(|pids| !pids.is_empty())
+    }
+
+    /// Whether Pro is on, which the window's themes and fonts go by.
+    pub fn pro_active(&self) -> bool {
+        self.pro.view(crate::fsutil::now_unix()).status == crate::pro::ProStatus::Active
+    }
+
     /// The state after a fresh look at which apps are running.
     pub fn snapshot_now(&self) -> Snapshot {
         self.scan_running();

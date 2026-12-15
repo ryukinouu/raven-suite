@@ -15,8 +15,8 @@
 </script>
 
 <div
-  class="tile"
-  style:--accent={accent ?? 'var(--violet)'}
+  class="tile accented"
+  style:--app-accent={accent}
   style:width="{size}px"
   style:height="{size}px"
   style:font-size="{Math.round(size * 0.44)}px"
@@ -37,7 +37,7 @@
     flex: none;
     font-family: var(--font-display);
     font-weight: 650;
-    color: var(--ink-0);
+    color: var(--on-accent);
     background: linear-gradient(
       140deg,
       color-mix(in oklab, var(--accent), white 24%),

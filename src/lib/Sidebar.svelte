@@ -30,9 +30,9 @@
   {#each snapshot?.apps ?? [] as app (app.id)}
     {@const here = nav.page.name === 'app' && nav.page.id === app.id}
     <button
-      class="item app"
+      class="item app accented"
       class:active={here}
-      style:--accent={app.accent ?? 'var(--violet)'}
+      style:--app-accent={app.accent}
       onclick={() => go({ name: 'app', id: app.id })}
     >
       <AppIcon name={app.name} accent={app.accent} glyph={app.glyph} size={24} />
@@ -114,15 +114,15 @@
     padding: 0 8px 0 11px;
     border: 1px solid var(--line-2);
     border-radius: 10px;
-    background: rgb(255 255 255 / 0.03);
+    background: rgb(var(--tint) / 0.03);
     color: var(--text-3);
     transition:
       background 0.15s,
       border-color 0.15s;
   }
   .search:hover {
-    background: rgb(255 255 255 / 0.06);
-    border-color: rgb(255 255 255 / 0.2);
+    background: rgb(var(--tint) / 0.06);
+    border-color: rgb(var(--tint) / 0.2);
   }
   .search span {
     flex: 1;
@@ -146,11 +146,11 @@
       color 0.12s;
   }
   .item:hover {
-    background: rgb(255 255 255 / 0.05);
+    background: rgb(var(--tint) / 0.05);
     color: var(--text);
   }
   .item.active {
-    background: rgb(255 255 255 / 0.08);
+    background: rgb(var(--tint) / 0.08);
     color: var(--text);
   }
   .glyph {
@@ -204,7 +204,7 @@
     height: 18px;
     border-radius: 50%;
     background: color-mix(in oklab, var(--accent), transparent 80%);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .soon {
     padding: 1px 7px;
@@ -231,14 +231,14 @@
     border-radius: 12px;
     background:
       linear-gradient(var(--ink-2), var(--ink-2)) padding-box,
-      linear-gradient(115deg, rgb(179 168 251 / 0.55), rgb(125 146 244 / 0.25) 50%, rgb(53 197 210 / 0.5)) border-box;
+      linear-gradient(115deg, color-mix(in srgb, var(--sheen-1) 55%, transparent), color-mix(in srgb, var(--sheen-2) 25%, transparent) 50%, color-mix(in srgb, var(--sheen-3) 50%, transparent)) border-box;
     color: var(--text);
     text-align: left;
     transition: filter 0.15s;
   }
   .pro:hover,
   .pro.active {
-    filter: brightness(1.25);
+    filter: var(--lift, brightness(1.25));
   }
   .pro-title {
     display: flex;
@@ -273,7 +273,7 @@
     border: 0;
     border-radius: 999px;
     background: var(--sheen);
-    color: var(--ink-0);
+    color: var(--on-fill);
     font-size: 11.5px;
     font-weight: 650;
   }

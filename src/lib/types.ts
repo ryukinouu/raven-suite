@@ -114,6 +114,11 @@ export interface Settings {
   searchShortcut: string | null
   /** Shortcuts to the installed apps in the Start menu (Linux: the app menu). */
   startMenu: boolean
+  /** The theme and the font chosen for the window (appearance.ts), worn while Pro is on. */
+  theme: string
+  font: string
+  /** Whether Discord shows what is being played on the PSP (presence.rs). */
+  discordPresence: boolean
 }
 
 export interface SettingsView extends Settings {
@@ -129,6 +134,29 @@ export interface SettingsView extends Settings {
   searchKeysUnavailable: string | null
   /** The command that opens the hub with search ready, for the desktop's own shortcuts. */
   searchCommand: string | null
+}
+
+/** A PSP game by its product code (such as ULUS10391) and its title. */
+export interface Game {
+  id: string
+  title: string
+}
+
+/** What Discord is told about the PSP, and what it is drawn from (src-tauri/src/presence.rs). */
+export interface PresenceView {
+  /** The setting: whether Discord is told anything. */
+  enabled: boolean
+  /** Whether Discord is there to tell: `unknown` until it was tried. */
+  discord: 'connected' | 'not-found' | 'unknown'
+  /** Whether there is something to show now: Project or Connect is open, or a game is chosen. */
+  playing: boolean
+  /** The game an app found on the PSP, and which app (its catalog id). `title` is null when
+   *  the game's name is not known here. */
+  found: { id: string; title: string | null; app: string } | null
+  /** The game chosen by hand in Settings, shown when no app finds one. */
+  chosen: Game | null
+  /** The games on the memory stick PSP-Manager last read, to choose from. */
+  games: Game[]
 }
 
 /** Something asked of the window from outside it (src-tauri/src/desktop.rs). */

@@ -38,7 +38,7 @@
     z-index: 60;
     display: grid;
     place-items: center;
-    background: rgb(4 5 8 / 0.6);
+    background: var(--scrim);
     backdrop-filter: blur(6px);
     animation: fade 0.15s ease-out;
   }
