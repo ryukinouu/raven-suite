@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 18,
+  "revision": 19,
   "resources": {
     "psp-usb-link": "the PSP's USB connection",
     "psp-usb-whole": "the PSP's USB connection"
@@ -50,7 +50,7 @@
       "id": "read",
       "name": "Read",
       "product": "PSP-Journal",
-      "tagline": "Download stories from Archive of Our Own and read them offline on your PSP.",
+      "tagline": "Read stories from Archive of Our Own, and your own ebooks, offline on your PSP.",
       "keywords": ["journal", "ao3", "archive of our own", "fanfic", "fanfiction", "stories", "reader", "books", "download", "catalog", "ebook"],
       "status": "available",
       "accent": "#f0716a",

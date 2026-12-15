@@ -46,7 +46,7 @@ export const read = appView({
   id: 'read',
   name: 'Read',
   product: 'PSP-Journal',
-  tagline: 'Download stories from Archive of Our Own and read them offline on your PSP.',
+  tagline: 'Read stories from Archive of Our Own, and your own ebooks, offline on your PSP.',
   keywords: ['journal', 'ao3', 'archive of our own', 'fanfic', 'stories', 'reader', 'books'],
   actions: [{ id: 'data', label: 'Open settings folder', kind: 'open', needsNotRunning: false }],
 })

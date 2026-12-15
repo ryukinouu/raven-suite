@@ -6,7 +6,7 @@ run them side by side. Its website is [raven-suite.com](https://raven-suite.com/
 | In the hub | Program | |
 |---|---|---|
 | **Project** | PSP-Projector | Your PSP's screen and sound in a window on your PC, over the USB cable |
-| **Read** | PSP-Journal | Download stories from Archive of Our Own and read them offline on your PSP |
+| **Read** | PSP-Journal | Read stories from Archive of Our Own, and your own ebooks, offline on your PSP |
 | **Connect** | PSP-Connect | Your PSP's multiplayer games with friends over the internet, through the USB cable (a first test release) |
 | **Manage** | PSP-Manager | What is on your PSP's memory stick, as games, saves and plugins; drop files in and each goes to its place (a first release) |
 | **Recalibrate** | PSP-Recalibrate | A drifting analog stick fixed on the PSP itself: a plugin corrects it in every game, with no computer needed after setup (a first release) |
