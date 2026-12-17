@@ -142,12 +142,13 @@ The ids are the `pro[].id` values of [`catalog/apps.json`](../catalog/apps.json)
 |---|---|---|
 | `project.upscaling` | Project (PSP-Projector) | Upscaling |
 | `project.frame-generation` | Project (PSP-Projector) | Frame generation |
-| `read.catalogs` | Read (PSP-Journal) | Catalogs |
 | `read.comics` | Read (PSP-Journal) | Manga and webtoons |
 | `connect.friends` | Connect (PSP-Connect) | Friends and one-click invites |
 | `control.downscaling` | Control (PSP-Controller) | Downscaling |
 
-An app checks for its own ids and ignores the rest.
+An app checks for its own ids and ignores the rest. `read.catalogs` was a feature until
+PSP-Journal 2.2.0 made catalogs free; PSP-Journal still takes an entitlement that names only
+it as Pro.
 
 ## Reading the file well
 

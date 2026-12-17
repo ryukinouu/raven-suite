@@ -82,7 +82,6 @@ test('a good key gets an entitlement for the device, for 30 days', async () => {
       'project.frame-generation',
       'connect.friends',
       'control.downscaling',
-      'read.catalogs',
       'read.comics',
     ],
     device: DEVICE,

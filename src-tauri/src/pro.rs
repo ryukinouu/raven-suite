@@ -962,7 +962,6 @@ mod tests {
             "project.frame-generation",
             "connect.friends",
             "control.downscaling",
-            "read.catalogs",
             "read.comics",
         ];
 
@@ -992,7 +991,7 @@ mod tests {
         let on_disk: Sealed = serde_json::from_slice(&std::fs::read(dir.join(ENTITLEMENT_FILE)).unwrap()).unwrap();
         let read = entitlement::open(&on_disk, &service.public_key).unwrap();
         assert_eq!(read.standing(DEVICE, T0), Standing::Valid);
-        assert!(read.unlocks("read.catalogs") && read.unlocks("project.frame-generation"));
+        assert!(read.unlocks("read.comics") && read.unlocks("project.frame-generation"));
         assert_eq!(read.standing(OTHER_PC, T0), Standing::OtherDevice);
         assert_eq!(entitlement::open(&on_disk, &entitlement::PUBLIC_KEY), Err(Refusal::Signature));
         assert!(!std::fs::read_to_string(dir.join(ENTITLEMENT_FILE)).unwrap().contains(key));

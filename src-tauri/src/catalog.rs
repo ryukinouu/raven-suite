@@ -530,8 +530,8 @@ mod tests {
         // Read has versions like the others; `read-latest`, a pre-release, is not picked.
         assert_eq!(read.release.pick, Pick::Prefix { prefix: "read-".into() });
         assert_eq!(read.instances, Instances::Hub);
-        assert!(read.pro.iter().any(|f| f.id == "read.catalogs"));
-        assert!(read.pro.iter().any(|f| f.id == "read.comics"));
+        // (catalogs are for everyone since PSP-Journal 2.2.0)
+        assert_eq!(read.pro.iter().map(|f| f.id.as_str()).collect::<Vec<_>>(), ["read.comics"]);
         let connect = c.app("connect").unwrap();
         assert_eq!(connect.status, Status::Available);
         // Connect shares the PSP's USB port with Project (PSP-Connect 0.1.0, PSP-Projector 0.3.0),
