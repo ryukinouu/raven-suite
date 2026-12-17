@@ -960,10 +960,10 @@ mod tests {
         let all = [
             "project.upscaling",
             "project.frame-generation",
-            "read.catalogs",
-            "read.comics",
             "connect.friends",
             "control.downscaling",
+            "read.catalogs",
+            "read.comics",
         ];
 
         // ---- keys that do not switch Pro on -----------------------------------------------

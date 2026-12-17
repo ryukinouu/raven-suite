@@ -6,7 +6,7 @@
     <title>Raven Suite: one home for your PSP apps</title>
     <meta
       name="description"
-      content="Raven Suite is a free, open-source hub for Windows, macOS and Linux that installs, updates and starts apps for the PSP: show its screen on your PC, read ebooks, manga and fanfiction on it offline, play its multiplayer games online, manage its files, fix a drifting stick, play PC games with it. Raven Suite Pro is how you support the project: one payment, with extra features as thanks."
+      content="Raven Suite is a free, open-source hub for Windows, macOS and Linux that installs, updates and starts apps for the PSP: show its screen on your PC, play its multiplayer games online, play PC games with it, manage its files, read ebooks, manga and fanfiction on it offline, fix a drifting stick. Raven Suite Pro is how you support the project: one payment, with extra features as thanks."
     />
     <meta name="theme-color" content="#07080c" />
     <meta property="og:type" content="website" />
@@ -16,7 +16,7 @@
       content="A free, open-source hub for Windows, macOS and Linux that installs, updates and starts apps for the PSP."
     />
     <meta property="og:url" content="https://raven-suite.com/" />
-    <meta property="og:image" content="https://raven-suite.com/assets/hub-home.png?v=20dfbd2ae3" />
+    <meta property="og:image" content="https://raven-suite.com/assets/hub-home.png?v=bac110a21b" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
     <link rel="stylesheet" href="theme.css" />
@@ -32,6 +32,15 @@
       <symbol id="i-tray" viewBox="0 0 24 24">
         <path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
         <path d="M4 14h4l1.5 2.5h5L16 14h4" />
+      </symbol>
+      <symbol id="i-feather" viewBox="0 0 24 24">
+        <path d="M20 4c-6 0-11.5 4.5-12.5 11L6 20" />
+        <path d="M20 4c0 6-4.5 11-11 12" />
+        <path d="M8.5 13H14" />
+      </symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24">
+        <path d="M12 3.5 19 6v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z" />
+        <path d="m9 12 2 2 4-4" />
       </symbol>
       <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-6.5L8 19.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" /></symbol>
       <symbol id="i-cable" viewBox="0 0 24 24"><path d="M9 3v5" /><path d="M15 3v5" /><path d="M6 8h12v4a6 6 0 0 1-12 0z" /><path d="M12 18v3" /></symbol>
@@ -119,8 +128,8 @@
           <p class="pill">Free and Open-Source. For Windows, macOS, and Linux.</p>
           <h1>One home for your <span class="sheen-text">PSP apps</span></h1>
           <p class="lead">
-            Raven Suite installs, updates and starts apps for the PSP. Show its screen on your PC. Read ebooks, manga
-            and fanfiction on it offline. Play its multiplayer games with friends online. One window keeps them together.
+            Raven Suite installs, updates and starts apps for the PSP. Show its screen on your PC. Play its multiplayer
+            games with friends online. Read ebooks, manga and fanfiction on it offline. One window keeps them together.
           </p>
           <div class="cta">
             <a class="btn btn-sheen btn-l" href="https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe" data-download>
@@ -176,24 +185,6 @@
               </div>
             </article>
 
-            <article class="app" style="--accent: #f0716a">
-              <div class="art" aria-hidden="true">
-                <svg class="watermark"><use href="#i-book" /></svg>
-                <span class="tile"><svg><use href="#i-book" /></svg></span>
-              </div>
-              <div class="app-body">
-                <h3>Read</h3>
-                <p class="product">PSP-Journal <span class="systems" data-systems="windows macos linux">· Windows, macOS and Linux</span></p>
-                <p class="tagline">Read ebooks, manga, manhwa, manhua, webtoons and AO3 fanfiction offline on your PSP.</p>
-                <ul class="ticks">
-                  <li><svg class="icon"><use href="#i-check" /></svg>Add ebooks or paste AO3 story links; it converts them and copies them to the PSP</li>
-                  <li><svg class="icon"><use href="#i-check" /></svg>Manga, manhwa, manhua and webtoons from CBZ files, with Pro</li>
-                  <li><svg class="icon"><use href="#i-check" /></svg>Vertical reading, bookmarks, nine themes and six fonts</li>
-                  <li><svg class="icon"><use href="#i-check" /></svg>Installs the reader on the PSP for you</li>
-                </ul>
-              </div>
-            </article>
-
             <article class="app" style="--accent: #a78bfa">
               <div class="art">
                 <svg class="watermark" aria-hidden="true"><use href="#i-players" /></svg>
@@ -211,45 +202,6 @@
                   <li><svg class="icon"><use href="#i-check" /></svg>Chat with the players in your room from the PSP or from the PC's window</li>
                   <li><svg class="icon"><use href="#i-check" /></svg>Opens the way through your home router by itself, where the router allows it</li>
                   <li><svg class="icon"><use href="#i-check" /></svg>Sets up its PSP plugin and the USB driver for you</li>
-                </ul>
-              </div>
-            </article>
-
-            <article class="app" style="--accent: #a3e635">
-              <div class="art">
-                <svg class="watermark" aria-hidden="true"><use href="#i-folder" /></svg>
-                <span class="tile" aria-hidden="true"><svg><use href="#i-folder" /></svg></span>
-              </div>
-              <div class="app-body">
-                <h3>Manage</h3>
-                <p class="product">PSP-Manager <span class="systems" data-systems="windows macos linux">· Windows, macOS and Linux</span></p>
-                <p class="tagline">See what is on your PSP, and add games, saves and plugins by dropping them in.</p>
-                <ul class="ticks">
-                  <li><svg class="icon"><use href="#i-check" /></svg>Your games, saves, homebrew and media with their titles and icons</li>
-                  <li><svg class="icon"><use href="#i-check" /></svg>Drop files in and each goes where the PSP looks for it</li>
-                  <li><svg class="icon"><use href="#i-check" /></svg>Opens zip and 7z archives and takes out the game; adds plugins to the plugin list</li>
-                  <li><svg class="icon"><use href="#i-check" /></svg>Patches games, for example with an English translation, and keeps the original as it was</li>
-                  <li><svg class="icon"><use href="#i-check" /></svg>Shows the plan before it copies, and asks before it deletes</li>
-                </ul>
-              </div>
-            </article>
-
-            <article class="app" style="--accent: #fbbf24">
-              <div class="art">
-                <svg class="watermark" aria-hidden="true"><use href="#i-stick-large" /></svg>
-                <span class="tile" aria-hidden="true"><svg><use href="#i-stick" /></svg></span>
-                <span class="pill early-pill">Early release</span>
-              </div>
-              <div class="app-body">
-                <h3>Calibrate</h3>
-                <p class="product">PSP-Calibrate <span class="systems" data-systems="windows macos linux">· Windows, macOS and Linux</span></p>
-                <p class="tagline">Fix a drifting analog stick: a plugin corrects it in every game, with no computer needed after setup.</p>
-                <ul class="ticks">
-                  <li><svg class="icon"><use href="#i-check" /></svg>Measures your stick on the PSP in about two minutes</li>
-                  <li><svg class="icon"><use href="#i-check" /></svg>Catches the stick when it stays off-centre after you let go, from any side</li>
-                  <li><svg class="icon"><use href="#i-check" /></svg>Works in every game, with no cable once it is set up</li>
-                  <li><svg class="icon"><use href="#i-check" /></svg>Re-centre in a game by holding L + R + Triangle; hold L at start to skip a game</li>
-                  <li><svg class="icon"><use href="#i-check" /></svg>Installs the plugin and switches it on for you</li>
                 </ul>
               </div>
             </article>
@@ -273,10 +225,67 @@
                 </ul>
               </div>
             </article>
+
+            <article class="app" style="--accent: #a3e635">
+              <div class="art">
+                <svg class="watermark" aria-hidden="true"><use href="#i-folder" /></svg>
+                <span class="tile" aria-hidden="true"><svg><use href="#i-folder" /></svg></span>
+              </div>
+              <div class="app-body">
+                <h3>Manage</h3>
+                <p class="product">PSP-Manager <span class="systems" data-systems="windows macos linux">· Windows, macOS and Linux</span></p>
+                <p class="tagline">See what is on your PSP, and add games, saves and plugins by dropping them in.</p>
+                <ul class="ticks">
+                  <li><svg class="icon"><use href="#i-check" /></svg>Your games, saves, homebrew and media with their titles and icons</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Drop files in and each goes where the PSP looks for it</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Opens zip and 7z archives and takes out the game; adds plugins to the plugin list</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Patches games, for example with an English translation, and keeps the original as it was</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Shows the plan before it copies, and asks before it deletes</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="app" style="--accent: #f0716a">
+              <div class="art" aria-hidden="true">
+                <svg class="watermark"><use href="#i-book" /></svg>
+                <span class="tile"><svg><use href="#i-book" /></svg></span>
+              </div>
+              <div class="app-body">
+                <h3>Read</h3>
+                <p class="product">PSP-Journal <span class="systems" data-systems="windows macos linux">· Windows, macOS and Linux</span></p>
+                <p class="tagline">Read ebooks, manga, manhwa, manhua, webtoons and AO3 fanfiction offline on your PSP.</p>
+                <ul class="ticks">
+                  <li><svg class="icon"><use href="#i-check" /></svg>Add ebooks or paste AO3 story links; it converts them and copies them to the PSP</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Manga, manhwa, manhua and webtoons from CBZ files, with Pro</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Vertical reading, bookmarks, nine themes and six fonts</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Installs the reader on the PSP for you</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="app" style="--accent: #fbbf24">
+              <div class="art">
+                <svg class="watermark" aria-hidden="true"><use href="#i-stick-large" /></svg>
+                <span class="tile" aria-hidden="true"><svg><use href="#i-stick" /></svg></span>
+                <span class="pill early-pill">Early release</span>
+              </div>
+              <div class="app-body">
+                <h3>Calibrate</h3>
+                <p class="product">PSP-Calibrate <span class="systems" data-systems="windows macos linux">· Windows, macOS and Linux</span></p>
+                <p class="tagline">Fix a drifting analog stick: a plugin corrects it in every game, with no computer needed after setup.</p>
+                <ul class="ticks">
+                  <li><svg class="icon"><use href="#i-check" /></svg>Measures your stick on the PSP in about two minutes</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Catches the stick when it stays off-centre after you let go, from any side</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Works in every game, with no cable once it is set up</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Re-centre in a game by holding L + R + Triangle; hold L at start to skip a game</li>
+                  <li><svg class="icon"><use href="#i-check" /></svg>Installs the plugin and switches it on for you</li>
+                </ul>
+              </div>
+            </article>
           </div>
 
           <p class="needs">
-            Project, Read, Connect, Calibrate and Control need a PSP with custom firmware. Project and Connect need
+            Project, Connect, Control, Read and Calibrate need a PSP with custom firmware. Project and Connect need
             ARK-4 on firmware 6.60 or 6.61 and a USB cable, Control needs a USB cable too, and all of them have been
             tested on a PSP-3000. Control runs on its own, not beside Project or Connect. Manage works with any PSP's
             Memory Stick.
@@ -373,6 +382,22 @@
                 can start when you sign in. All optional.
               </p>
             </div>
+            <div class="point">
+              <span class="point-icon"><svg class="icon"><use href="#i-feather" /></svg></span>
+              <h3>Lightweight</h3>
+              <p>
+                About 3 MB to download on Windows. It draws its window with the web view your system already has,
+                instead of carrying a browser of its own.
+              </p>
+            </div>
+            <div class="point">
+              <span class="point-icon"><svg class="icon"><use href="#i-shield" /></svg></span>
+              <h3>Private</h3>
+              <p>
+                No account to make, no ads, no analytics. The <a href="privacy.html">privacy page</a> lists everything
+                Raven Suite sends, and when.
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -395,11 +420,11 @@
               <ul class="ticks">
                 <li><svg class="icon"><use href="#i-check" /></svg>The hub: install, update, search and start</li>
                 <li><svg class="icon"><use href="#i-check" /></svg>Project: your PSP's screen and sound on your PC</li>
-                <li><svg class="icon"><use href="#i-check" /></svg>Read: ebooks and AO3 fanfiction on the PSP</li>
                 <li><svg class="icon"><use href="#i-check" /></svg>Connect: multiplayer with friends over the internet</li>
-                <li><svg class="icon"><use href="#i-check" /></svg>Manage: your PSP's games, saves and plugins in one window</li>
-                <li><svg class="icon"><use href="#i-check" /></svg>Calibrate: a drifting stick, corrected in every game</li>
                 <li><svg class="icon"><use href="#i-check" /></svg>Control: play PC games with your PSP</li>
+                <li><svg class="icon"><use href="#i-check" /></svg>Manage: your PSP's games, saves and plugins in one window</li>
+                <li><svg class="icon"><use href="#i-check" /></svg>Read: ebooks and AO3 fanfiction on the PSP</li>
+                <li><svg class="icon"><use href="#i-check" /></svg>Calibrate: a drifting stick, corrected in every game</li>
                 <li><svg class="icon"><use href="#i-check" /></svg>Every update, and their source code</li>
               </ul>
               <a class="btn btn-ghost btn-l" href="#download">
@@ -427,19 +452,19 @@
                 </li>
                 <li>
                   <svg class="icon"><use href="#i-check" /></svg>
-                  <span><strong>Catalogs</strong> in Read: turn an AO3 tag, search or bookmarks link into a list of story summaries to pick from on the PSP</span>
-                </li>
-                <li>
-                  <svg class="icon"><use href="#i-check" /></svg>
-                  <span><strong>Manga and webtoons</strong> in Read: put manga, manhwa, manhua and webtoons on the PSP from CBZ files or folders of pictures</span>
-                </li>
-                <li>
-                  <svg class="icon"><use href="#i-check" /></svg>
                   <span><strong>Friends and one-click invites</strong> in Connect: see which friends are online and what they play, and invite them into your game with one click</span>
                 </li>
                 <li>
                   <svg class="icon"><use href="#i-check" /></svg>
                   <span><strong>Downscaling</strong> in Control: small text in PC games stays readable on the PSP's screen</span>
+                </li>
+                <li>
+                  <svg class="icon"><use href="#i-check" /></svg>
+                  <span><strong>Catalogs</strong> in Read: turn an AO3 tag, search or bookmarks link into a list of story summaries to pick from on the PSP</span>
+                </li>
+                <li>
+                  <svg class="icon"><use href="#i-check" /></svg>
+                  <span><strong>Manga and webtoons</strong> in Read: put manga, manhwa, manhua and webtoons on the PSP from CBZ files or folders of pictures</span>
                 </li>
               </ul>
               <!-- site.js turns this into the button that opens the checkout, once CHECKOUT_URL is set there. -->
@@ -480,10 +505,10 @@
             <p>
               Yes. The hub and every app are free software under the GNU General Public License (GPL), version 3, and
               their code is on GitHub: the <a href="https://github.com/ryukinouu/raven-suite">hub</a> and each app
-              (<a href="https://github.com/ryukinouu/PSP-Projector">PSP-Projector</a>, <a href="https://github.com/ryukinouu/PSP-Journal">PSP-Journal</a>,
-              <a href="https://github.com/ryukinouu/PSP-Connect">PSP-Connect</a>, <a href="https://github.com/ryukinouu/PSP-Manager">PSP-Manager</a>,
-              <a href="https://github.com/ryukinouu/PSP-Calibrate">PSP-Calibrate</a>, <a href="https://github.com/ryukinouu/PSP-Controller">PSP-Controller</a>).
-              What Pro adds to Project, Read, Connect and Control is not open source: each of them has a Pro
+              (<a href="https://github.com/ryukinouu/PSP-Projector">PSP-Projector</a>, <a href="https://github.com/ryukinouu/PSP-Connect">PSP-Connect</a>,
+              <a href="https://github.com/ryukinouu/PSP-Controller">PSP-Controller</a>, <a href="https://github.com/ryukinouu/PSP-Manager">PSP-Manager</a>,
+              <a href="https://github.com/ryukinouu/PSP-Journal">PSP-Journal</a>, <a href="https://github.com/ryukinouu/PSP-Calibrate">PSP-Calibrate</a>).
+              What Pro adds to Project, Connect, Control and Read is not open source: each of them has a Pro
               version, which Raven Suite installs once Pro is on. Buying Pro is how you support the work that goes
               into all of it.
             </p>

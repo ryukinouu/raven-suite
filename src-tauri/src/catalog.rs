@@ -486,7 +486,7 @@ mod tests {
         }
         let c = parse_for(BUNDLED, Os::Windows).unwrap();
         let ids: Vec<_> = c.apps.iter().map(|a| a.id.as_str()).collect();
-        assert_eq!(ids, ["project", "read", "connect", "manage", "calibrate", "control"]);
+        assert_eq!(ids, ["project", "connect", "control", "manage", "read", "calibrate"]);
         assert!(c.revision >= 1);
         for app in &c.apps {
             let raw: Value = serde_json::from_str(BUNDLED).unwrap();

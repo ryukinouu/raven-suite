@@ -54,7 +54,7 @@ test('only Calibrate and Control are marked as early releases', () => {
   })
   assert.deepEqual(
     early.map((app: { id: string }) => app.id),
-    ['calibrate', 'control'],
+    ['control', 'calibrate'],
   )
 })
 

@@ -6,11 +6,11 @@ run them side by side. Its website is [raven-suite.com](https://raven-suite.com/
 | In the hub | Program | |
 |---|---|---|
 | **Project** | PSP-Projector | Your PSP's screen and sound in a window on your PC, over the USB cable |
-| **Read** | PSP-Journal | Read ebooks, manga, manhwa, manhua, webtoons and AO3 fanfiction offline on your PSP |
 | **Connect** | PSP-Connect | Your PSP's multiplayer games with friends over the internet, through the USB cable (a first test release) |
-| **Manage** | PSP-Manager | What is on your PSP's memory stick, as games, saves and plugins; drop files in and each goes to its place (a first release) |
-| **Calibrate** | PSP-Calibrate | A drifting analog stick fixed on the PSP itself: a plugin corrects it in every game, with no computer needed after setup (a first release) |
 | **Control** | PSP-Controller | PC games played with the PSP: its buttons play the game, and the game's picture and sound go to the PSP over the USB cable (a first release) |
+| **Manage** | PSP-Manager | What is on your PSP's memory stick, as games, saves and plugins; drop files in and each goes to its place (a first release) |
+| **Read** | PSP-Journal | Read ebooks, manga, manhwa, manhua, webtoons and AO3 fanfiction offline on your PSP |
+| **Calibrate** | PSP-Calibrate | A drifting analog stick fixed on the PSP itself: a plugin corrects it in every game, with no computer needed after setup (a first release) |
 
 The apps stay programs of their own: each works without the hub and keeps its own settings.
 

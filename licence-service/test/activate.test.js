@@ -80,10 +80,10 @@ test('a good key gets an entitlement for the device, for 30 days', async () => {
     features: [
       'project.upscaling',
       'project.frame-generation',
-      'read.catalogs',
-      'read.comics',
       'connect.friends',
       'control.downscaling',
+      'read.catalogs',
+      'read.comics',
     ],
     device: DEVICE,
     issued,

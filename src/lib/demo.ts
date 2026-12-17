@@ -49,38 +49,56 @@ const resources: Record<string, string> = catalog.resources
 
 const LATEST: Record<string, AppView['latest']> = {
   project: {
-    tag: 'project-v0.2.0',
-    version: 'v0.2.0',
-    publishedAt: '2026-12-07T06:57:01Z',
+    tag: 'project-v1.1.0',
+    version: 'v1.1.0',
+    publishedAt: '2026-12-17T06:04:58Z',
     htmlUrl: '',
-    size: 487_936,
+    size: 524_608,
     hasAsset: true,
     pro: false,
   },
   connect: {
-    tag: 'connect-v0.1.0',
-    version: 'v0.1.0',
-    publishedAt: '2026-12-08T05:52:40Z',
+    tag: 'connect-v1.1.0',
+    version: 'v1.1.0',
+    publishedAt: '2026-12-17T06:12:36Z',
     htmlUrl: '',
-    size: 7_002_624,
+    size: 8_307_512,
+    hasAsset: true,
+    pro: false,
+  },
+  control: {
+    tag: 'control-v0.5.0',
+    version: 'v0.5.0',
+    publishedAt: '2026-12-17T06:17:21Z',
+    htmlUrl: '',
+    size: 5_561_664,
     hasAsset: true,
     pro: false,
   },
   manage: {
-    tag: 'manage-v0.1.0',
-    version: 'v0.1.0',
-    publishedAt: '2026-12-08T16:29:23Z',
+    tag: 'manage-v1.0.0',
+    version: 'v1.0.0',
+    publishedAt: '2026-12-15T04:13:59Z',
     htmlUrl: '',
-    size: 3_918_848,
+    size: 4_362_040,
     hasAsset: true,
     pro: false,
   },
   read: {
-    tag: 'read-v1.1.0',
-    version: 'v1.1.0',
-    publishedAt: '2026-12-08T20:51:17Z',
+    tag: 'read-v2.1.0',
+    version: 'v2.1.0',
+    publishedAt: '2026-12-17T06:35:16Z',
     htmlUrl: '',
-    size: 16_024_520,
+    size: 22_708_936,
+    hasAsset: true,
+    pro: false,
+  },
+  calibrate: {
+    tag: 'calibrate-v0.2.4',
+    version: 'v0.2.4',
+    publishedAt: '2026-12-11T17:10:33Z',
+    htmlUrl: '',
+    size: 4_012_864,
     hasAsset: true,
     pro: false,
   },
@@ -185,8 +203,8 @@ const PRO_SCENES: Record<string, () => ProView> = {
 }
 
 const snapshot: Snapshot = {
-  hubVersion: '0.5.0',
-  hubUpdate: scene === 'hub-update' ? { version: '0.3.0', notes: 'A sample update.' } : null,
+  hubVersion: '1.2.0',
+  hubUpdate: scene === 'hub-update' ? { version: '1.3.0', notes: 'A sample update.' } : null,
   catalog: { source: 'online', revision: catalog.revision },
   apps: catalog.apps.map(view),
   pro: (PRO_SCENES[params.get('pro') ?? ''] ?? (() => proView('none')))(),
@@ -201,7 +219,7 @@ const app = (id: string) => {
 if (scene !== 'fresh') {
   if (!app('project').notYetOn) installed(app('project'))
   if (!app('read').notYetOn)
-    installed(app('read'), scene === 'home' ? { version: 'v1.0.0', publishedAt: '2026-12-03T18:10:00Z' } : undefined)
+    installed(app('read'), scene === 'home' ? { version: 'v2.0.0', publishedAt: '2026-12-16T18:52:00Z' } : undefined)
   if (scene === 'home' && !app('project').notYetOn) app('project').running = true
   if (scene === 'installing') {
     app('read').installState = 'not-installed'

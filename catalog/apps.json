@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 21,
+  "revision": 22,
   "resources": {
     "psp-usb-link": "the PSP's USB connection",
     "psp-usb-whole": "the PSP's USB connection"
@@ -49,6 +49,94 @@
       ]
     },
     {
+      "id": "connect",
+      "name": "Connect",
+      "product": "PSP-Connect",
+      "min_hub": "1.2.0",
+      "tagline": "Play your PSP's multiplayer games with friends over the internet, through the USB cable.",
+      "keywords": ["multiplayer", "online", "adhoc", "ad-hoc", "friends", "lobby", "play together", "netplay", "usb"],
+      "status": "available",
+      "accent": "#a78bfa",
+      "glyph": "players",
+      "release": {
+        "repo": "ryukinouu/raven-suite-releases",
+        "pick": { "prefix": "connect-" },
+        "pro_build": true,
+        "asset": "PSP-Connect.exe",
+        "assets": {
+          "macos": "PSP-Connect-macos.zip",
+          "linux": "PSP-Connect-linux-x86_64.AppImage"
+        }
+      },
+      "instances": "app",
+      "window": { "class": "PSP-Connect.Window", "title": "PSP-Connect" },
+      "uses": ["psp-usb-whole"],
+      "actions": [
+        { "id": "log", "label": "Open log folder", "open": "{LocalAppData}\\PSP-Connect" }
+      ],
+      "pro": [
+        {
+          "id": "connect.friends",
+          "label": "Friends and one-click invites",
+          "description": "Add friends, see who is online and what their PSP plays, and invite them into your game with one click. Friends need no Pro to add you back and to join."
+        }
+      ]
+    },
+    {
+      "id": "control",
+      "name": "Control",
+      "product": "PSP-Controller",
+      "min_hub": "1.2.0",
+      "tagline": "Play PC games with your PSP: its buttons play the game, and the game shows on its screen, over the USB cable.",
+      "keywords": ["controller", "gamepad", "remote play", "pc games", "keyboard", "mouse", "xbox", "joystick", "play", "stream", "usb"],
+      "status": "available",
+      "accent": "#f472b6",
+      "glyph": "gamepad",
+      "release": {
+        "repo": "ryukinouu/raven-suite-releases",
+        "pick": { "prefix": "control-" },
+        "pro_build": true,
+        "asset": "PSP-Controller.exe",
+        "assets": { "macos": "PSP-Controller-macos.zip", "linux": "PSP-Controller-linux-x86_64.AppImage" }
+      },
+      "instances": "app",
+      "window": { "title": "PSP-Controller" },
+      "uses": ["psp-usb-link", "psp-usb-whole"],
+      "actions": [
+        { "id": "log", "label": "Open log folder", "open": "{LocalAppData}\\PSP-Controller" }
+      ],
+      "pro": [
+        {
+          "id": "control.downscaling",
+          "label": "Downscaling",
+          "description": "Small text in PC games stays readable on the PSP's screen: the picture is made smaller with a pass that keeps letters and thin lines sharp."
+        }
+      ]
+    },
+    {
+      "id": "manage",
+      "name": "Manage",
+      "product": "PSP-Manager",
+      "tagline": "See what is on your PSP, and add games, saves and plugins by dropping them in.",
+      "keywords": ["manager", "files", "file manager", "memory stick", "iso", "cso", "games", "saves", "plugins", "homebrew", "music", "copy", "transfer", "drag", "drop", "zip", "organize"],
+      "status": "available",
+      "accent": "#a3e635",
+      "glyph": "folder",
+      "release": {
+        "repo": "ryukinouu/raven-suite-releases",
+        "pick": { "prefix": "manage-" },
+        "asset": "PSP-Manager.exe",
+        "assets": { "macos": "PSP-Manager-macos.zip", "linux": "PSP-Manager-linux-x86_64.AppImage" }
+      },
+      "instances": "app",
+      "window": { "title": "PSP-Manager" },
+      "uses": [],
+      "actions": [
+        { "id": "data", "label": "Open settings folder", "open": "{AppData}\\PSP-Manager" }
+      ],
+      "pro": []
+    },
+    {
       "id": "read",
       "name": "Read",
       "product": "PSP-Journal",
@@ -85,63 +173,6 @@
       ]
     },
     {
-      "id": "connect",
-      "name": "Connect",
-      "product": "PSP-Connect",
-      "min_hub": "1.2.0",
-      "tagline": "Play your PSP's multiplayer games with friends over the internet, through the USB cable.",
-      "keywords": ["multiplayer", "online", "adhoc", "ad-hoc", "friends", "lobby", "play together", "netplay", "usb"],
-      "status": "available",
-      "accent": "#a78bfa",
-      "glyph": "players",
-      "release": {
-        "repo": "ryukinouu/raven-suite-releases",
-        "pick": { "prefix": "connect-" },
-        "pro_build": true,
-        "asset": "PSP-Connect.exe",
-        "assets": {
-          "macos": "PSP-Connect-macos.zip",
-          "linux": "PSP-Connect-linux-x86_64.AppImage"
-        }
-      },
-      "instances": "app",
-      "window": { "class": "PSP-Connect.Window", "title": "PSP-Connect" },
-      "uses": ["psp-usb-whole"],
-      "actions": [
-        { "id": "log", "label": "Open log folder", "open": "{LocalAppData}\\PSP-Connect" }
-      ],
-      "pro": [
-        {
-          "id": "connect.friends",
-          "label": "Friends and one-click invites",
-          "description": "Add friends, see who is online and what their PSP plays, and invite them into your game with one click. Friends need no Pro to add you back and to join."
-        }
-      ]
-    },
-    {
-      "id": "manage",
-      "name": "Manage",
-      "product": "PSP-Manager",
-      "tagline": "See what is on your PSP, and add games, saves and plugins by dropping them in.",
-      "keywords": ["manager", "files", "file manager", "memory stick", "iso", "cso", "games", "saves", "plugins", "homebrew", "music", "copy", "transfer", "drag", "drop", "zip", "organize"],
-      "status": "available",
-      "accent": "#a3e635",
-      "glyph": "folder",
-      "release": {
-        "repo": "ryukinouu/raven-suite-releases",
-        "pick": { "prefix": "manage-" },
-        "asset": "PSP-Manager.exe",
-        "assets": { "macos": "PSP-Manager-macos.zip", "linux": "PSP-Manager-linux-x86_64.AppImage" }
-      },
-      "instances": "app",
-      "window": { "title": "PSP-Manager" },
-      "uses": [],
-      "actions": [
-        { "id": "data", "label": "Open settings folder", "open": "{AppData}\\PSP-Manager" }
-      ],
-      "pro": []
-    },
-    {
       "id": "calibrate",
       "name": "Calibrate",
       "product": "PSP-Recalibrate",
@@ -163,37 +194,6 @@
         { "id": "data", "label": "Open settings folder", "open": "{AppData}\\PSP-Recalibrate" }
       ],
       "pro": []
-    },
-    {
-      "id": "control",
-      "name": "Control",
-      "product": "PSP-Controller",
-      "min_hub": "1.2.0",
-      "tagline": "Play PC games with your PSP: its buttons play the game, and the game shows on its screen, over the USB cable.",
-      "keywords": ["controller", "gamepad", "remote play", "pc games", "keyboard", "mouse", "xbox", "joystick", "play", "stream", "usb"],
-      "status": "available",
-      "accent": "#f472b6",
-      "glyph": "gamepad",
-      "release": {
-        "repo": "ryukinouu/raven-suite-releases",
-        "pick": { "prefix": "control-" },
-        "pro_build": true,
-        "asset": "PSP-Controller.exe",
-        "assets": { "macos": "PSP-Controller-macos.zip", "linux": "PSP-Controller-linux-x86_64.AppImage" }
-      },
-      "instances": "app",
-      "window": { "title": "PSP-Controller" },
-      "uses": ["psp-usb-link", "psp-usb-whole"],
-      "actions": [
-        { "id": "log", "label": "Open log folder", "open": "{LocalAppData}\\PSP-Controller" }
-      ],
-      "pro": [
-        {
-          "id": "control.downscaling",
-          "label": "Downscaling",
-          "description": "Small text in PC games stays readable on the PSP's screen: the picture is made smaller with a pass that keeps letters and thin lines sharp."
-        }
-      ]
     }
   ]
 }
