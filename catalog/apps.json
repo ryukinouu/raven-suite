@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 23,
+  "revision": 24,
   "resources": {
     "psp-usb-link": "the PSP's USB connection",
     "psp-usb-whole": "the PSP's USB connection"
@@ -170,7 +170,7 @@
     {
       "id": "calibrate",
       "name": "Calibrate",
-      "product": "PSP-Recalibrate",
+      "product": "PSP-Calibrate",
       "tagline": "Fix a drifting analog stick: a plugin corrects it in every game, with no computer needed after setup.",
       "keywords": ["calibrate", "recalibrate", "calibration", "stick", "analog", "drift", "joystick", "nub", "dead zone", "deadzone", "controls", "plugin", "fix", "repair"],
       "status": "available",
@@ -179,14 +179,14 @@
       "release": {
         "repo": "ryukinouu/raven-suite-releases",
         "pick": { "prefix": "calibrate-" },
-        "asset": "PSP-Recalibrate.exe",
-        "assets": { "macos": "PSP-Recalibrate-macos.zip", "linux": "PSP-Recalibrate-linux-x86_64.AppImage" }
+        "asset": "PSP-Calibrate.exe",
+        "assets": { "macos": "PSP-Calibrate-macos.zip", "linux": "PSP-Calibrate-linux-x86_64.AppImage" }
       },
       "instances": "app",
-      "window": { "title": "PSP-Recalibrate" },
+      "window": { "title": "PSP-Calibrate" },
       "uses": [],
       "actions": [
-        { "id": "data", "label": "Open settings folder", "open": "{AppData}\\PSP-Recalibrate" }
+        { "id": "data", "label": "Open settings folder", "open": "{AppData}\\PSP-Calibrate" }
       ],
       "pro": []
     }
