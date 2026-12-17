@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { DEFAULT_LOOK, FONTS, THEMES, canChoose, font, look, theme } from './appearance.ts'
+import { DEFAULT_LOOK, FONTS, FREE_THEMES, THEMES, canChoose, font, fontOpen, look, theme, themeOpen } from './appearance.ts'
 import { noPro } from './fixtures.ts'
 import type { ProView } from './types.ts'
 
@@ -58,6 +58,7 @@ function contrast(a: string, b: string): number {
 test('the window and the core know the same themes and fonts', () => {
   assert.deepEqual(THEMES.map((t) => t.id), coreList('THEMES'))
   assert.deepEqual(FONTS.map((f) => f.id), coreList('FONTS'))
+  assert.deepEqual(FREE_THEMES, coreList('FREE_THEMES'))
 })
 
 test("the themes are the reader's nine, and everyone starts with Dark and the system's font", () => {
@@ -82,7 +83,24 @@ test('a theme or font the window does not know is the first', () => {
 
 // ---- Pro ----------------------------------------------------------------------------------------
 
-test('the look is worn while Pro is on, and kept for when it is again', () => {
+test('Dark, Light and High contrast are everyone\'s', () => {
+  assert.deepEqual(FREE_THEMES, ['dark', 'light', 'contrast'])
+  for (const { id, free } of THEMES) {
+    assert.equal(themeOpen(id, noPro), free, id)
+    assert.equal(themeOpen(id, active), true, id)
+    assert.equal(look({ theme: id, font: 'default' }, noPro).theme, free ? id : 'dark', id)
+  }
+  // The fonts come with Pro, all but the system's own.
+  for (const { id } of FONTS) {
+    assert.equal(fontOpen(id, noPro), id === 'default', id)
+    assert.equal(fontOpen(id, active), true, id)
+  }
+  // A free theme is worn without Pro, and Pro's font with it is not.
+  assert.deepEqual(look({ theme: 'contrast', font: 'slab' }, noPro), { theme: 'contrast', font: 'default' })
+  assert.deepEqual(look({ theme: 'light', font: 'slab' }, active), { theme: 'light', font: 'slab' })
+})
+
+test('the rest of the look is worn while Pro is on, and kept for when it is again', () => {
   const chosen = { theme: 'pink', font: 'rounded' }
   assert.equal(canChoose(active), true)
   assert.deepEqual(look(chosen, active), chosen)

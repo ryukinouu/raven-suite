@@ -9,6 +9,9 @@ preview_urls = false
 [vars]
 # The Gumroad product "Raven Suite Pro". Not a secret: the key check sends it.
 PRODUCT_ID = "AEko8RIWG1dEg3weIva1aA=="
+# The private repository whose releases are the apps' Pro versions (src/proversions.js). The
+# token that reads it is a secret: `wrangler secret put PRO_RELEASES_TOKEN`.
+PRO_RELEASES_REPO = "ryukinouu/raven-suite-pro-releases"
 
 # SIGNING_KEY, the Ed25519 private key as PKCS8 PEM text, is a secret and is never written here:
 #   npx wrangler secret put SIGNING_KEY < path\to\the-signing-key.pem
@@ -26,3 +29,10 @@ simple = { limit = 10, period = 60 }
 name = "BY_KEY"
 namespace_id = "1002"
 simple = { limit = 5, period = 60 }
+
+# By device: questions about the Pro versions from one entitlement's device in a minute. Counted
+# only after the entitlement is known to be good, so nothing else can use the limit up.
+[[ratelimits]]
+name = "BY_DEVICE"
+namespace_id = "1003"
+simple = { limit = 30, period = 60 }

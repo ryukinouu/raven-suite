@@ -143,6 +143,7 @@ The ids are the `pro[].id` values of [`catalog/apps.json`](../catalog/apps.json)
 | `project.upscaling` | Project (PSP-Projector) | Upscaling |
 | `project.frame-generation` | Project (PSP-Projector) | Frame generation |
 | `read.catalogs` | Read (PSP-Journal) | Catalogs |
+| `read.comics` | Read (PSP-Journal) | Manga and webtoons |
 | `connect.friends` | Connect (PSP-Connect) | Friends and one-click invites |
 | `control.downscaling` | Control (PSP-Controller) | Downscaling |
 
@@ -226,3 +227,29 @@ Any other answer (such as `500` `{ "error": "misconfigured" }` while the service
 key) means the service is not working; the hub keeps what it has and tries again later.
 Renewing is the same call again. The service stores nothing and does not limit the number of
 PCs a key is used on. The hub verifies the answer by the checks above before it saves anything.
+
+### The apps' Pro versions
+
+The apps whose catalog entry has `release.pro_build` have a Pro version, released in a private
+repository under the same tags and file names as the public one. The hub gets it through the
+service, which answers only to an entitlement it signed itself and that has not run out.
+
+`POST /v1/pro/releases` with `{ "entitlement": { "payload": "…", "signature": "…" }, "os":
+"windows" }` (or `"macos"`, `"linux"`) answers `200` `{ "releases": { "project": { "tag":
+"project-v1.1.0", "publishedAt": "…", "asset": { "name": "PSP-Projector.exe", "size": 1234,
+"sha256": "…" } }, … } }`: the newest Pro version of every app that has one out. `asset` is
+`null` when that version has no file for the system.
+
+`POST /v1/pro/download` with the same and `"app": "project"` (and `"tag"`, to name the
+version) answers `200` `{ "tag", "name", "size", "sha256", "url" }`: `url` is an address at
+GitHub that works for a few minutes and needs no sign-in. No file passes through the service.
+
+| Answer | Meaning |
+|---|---|
+| `400` `{ "error": "bad-request" }` | Not a request this service takes |
+| `403` `{ "error": "not-entitled" }` | The entitlement is not one this service signed, or it has run out |
+| `404` `{ "error": "no-release" }` | No such Pro version, or no file of it for the system |
+| `429` `{ "error": "too-many-requests" }` | Too many requests from this internet address or this device |
+| `502` `{ "error": "releases-unreachable" }` | GitHub could not be asked |
+
+The hub checks the download against the SHA-256 it was told, as it does for every download.

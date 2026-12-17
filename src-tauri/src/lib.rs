@@ -17,6 +17,7 @@ pub mod platform;
 pub mod presence;
 pub mod pro;
 pub mod processes;
+pub mod proversions;
 pub mod releases;
 pub mod settings;
 pub mod startmenu;
@@ -96,6 +97,7 @@ pub fn run() {
             commands::activate_pro,
             commands::renew_pro,
             commands::remove_pro,
+            commands::get_pro_versions,
             commands::support_info,
             commands::send_ticket,
             commands::get_settings,

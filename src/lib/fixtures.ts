@@ -13,6 +13,7 @@ export function appView(over: Partial<AppView> & Pick<AppView, 'id' | 'name'>): 
     repoUrl: `https://github.com/me/${over.id}`,
     actions: [],
     pro: [],
+    proBuild: false,
     uses: [],
     usesLabels: [],
     installState: 'not-installed',

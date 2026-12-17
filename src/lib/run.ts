@@ -1,7 +1,7 @@
 // What the buttons do. Each reports its own errors as a toast, so callers need not.
 
 import * as api from './api.ts'
-import { checkSummary, primaryFor } from './format.ts'
+import { checkSummary, primaryFor, proSwitchLine, proWaitLine } from './format.ts'
 import { go } from './nav.svelte.ts'
 import { keyEnding } from './proStatus.ts'
 import { uninstallEffect } from './platform.ts'
@@ -183,10 +183,23 @@ export async function activatePro() {
     await api.activatePro(proForm.key)
     proForm.key = ''
     toast('Raven Suite Pro is active on this PC. Thank you for your support!')
+    void getProVersions()
   } catch (e) {
     proForm.error = errorText(e)
   } finally {
     busy.pro = false
+  }
+}
+
+/** With Pro on, the installed apps become their Pro versions: says which did, and which are
+ *  open and wait for their update. Says nothing when there was nothing to change. */
+export async function getProVersions() {
+  try {
+    const { switched, waiting } = await api.getProVersions()
+    if (switched.length) toast(proSwitchLine(switched))
+    if (waiting.length) toast(proWaitLine(waiting))
+  } catch {
+    // The apps' pages still offer their Pro versions.
   }
 }
 

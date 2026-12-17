@@ -15,6 +15,8 @@ pub const DEFAULT_SEARCH_SHORTCUT: &str = "Ctrl+Alt+R";
 /// (src/lib/appearance.ts has the same lists). The first of each is what everyone starts with.
 pub const THEMES: [&str; 9] = ["dark", "light", "pink", "sepia", "forest", "dusk", "night", "contrast", "mono"];
 pub const FONTS: [&str; 7] = ["default", "serif", "sans", "classic", "slab", "rounded", "dyslexic"];
+/// The themes everyone can wear. The other themes, and the fonts, come with Pro.
+pub const FREE_THEMES: [&str; 3] = ["dark", "light", "contrast"];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

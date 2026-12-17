@@ -2,11 +2,16 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   checkSummary,
+  editionLabel,
   formatSize,
   hitVerb,
   metaLine,
+  nameList,
   offered,
   primaryFor,
+  proSwitchLine,
+  proVersionWaits,
+  proWaitLine,
   shortMeta,
   statusFor,
   versionLabel,
@@ -25,6 +30,7 @@ const installed = (over = {}) =>
       version: 'v0.2.0',
       publishedAt: '2026-12-07T06:57:01Z',
       installedAt: 0,
+      pro: false,
     },
     ...over,
   })
@@ -53,7 +59,7 @@ test('the main button follows the state', () => {
   assert.equal(primaryFor(appView({ ...project, busy: true })).label, 'Installing…')
   const noAsset = appView({
     ...project,
-    latest: { tag: 'project-v9', version: 'v9', publishedAt: null, htmlUrl: '', size: null, hasAsset: false },
+    latest: { tag: 'project-v9', version: 'v9', publishedAt: null, htmlUrl: '', size: null, hasAsset: false, pro: false },
   })
   assert.equal(primaryFor(noAsset).disabled, true)
   const offline = appView({ ...project, releaseError: 'Could not reach GitHub.' })
@@ -73,7 +79,7 @@ test('meta line', () => {
   assert.equal(metaLine(installed()), 'v0.2.0 · installed by Raven Suite')
   const behind = installed({
     updateAvailable: true,
-    latest: { tag: 'project-v0.3.0', version: 'v0.3.0', publishedAt: null, htmlUrl: '', size: 1, hasAsset: true },
+    latest: { tag: 'project-v0.3.0', version: 'v0.3.0', publishedAt: null, htmlUrl: '', size: 1, hasAsset: true, pro: false },
   })
   assert.equal(metaLine(behind), 'v0.2.0 · installed by Raven Suite · v0.3.0 available')
   const fresh = appView({
@@ -85,6 +91,7 @@ test('meta line', () => {
       htmlUrl: '',
       size: 16023803,
       hasAsset: true,
+      pro: false,
     },
   })
   assert.equal(metaLine(fresh, 'en-US'), 'Build of Dec 3, 2026 · 15.3 MB')
@@ -107,7 +114,7 @@ test('the short line on a card', () => {
   assert.equal(shortMeta(installed({ updateAvailable: true })), 'v0.2.0')
   const fresh = appView({
     ...project,
-    latest: { tag: 'project-v0.2.0', version: 'v0.2.0', publishedAt: null, htmlUrl: '', size: 487936, hasAsset: true },
+    latest: { tag: 'project-v0.2.0', version: 'v0.2.0', publishedAt: null, htmlUrl: '', size: 487936, hasAsset: true, pro: false },
   })
   assert.equal(shortMeta(fresh), 'v0.2.0 · 477 KB')
   assert.equal(shortMeta(project), 'Checking GitHub…')
@@ -167,4 +174,41 @@ test('apps not on this system yet are coming later, and not offered', () => {
     platform: 'linux',
   }
   assert.deepEqual(checkSummary(snapshot), { text: 'Everything is up to date.', tone: 'info' })
+})
+
+test('an app\'s Pro version is named, and offered in place of the other build', () => {
+  assert.equal(editionLabel('v1.1.0', true), 'v1.1.0 Pro')
+  assert.equal(editionLabel('v1.1.0', false), 'v1.1.0')
+
+  const latest = { tag: 'project-v1.1.0', version: 'v1.1.0', publishedAt: null, htmlUrl: '', size: 600, hasAsset: true }
+  const base = installed({ proBuild: true })
+  const waiting = appView({ ...base, updateAvailable: true, latest: { ...latest, pro: true } })
+  assert.equal(proVersionWaits(waiting), true)
+  assert.deepEqual(statusFor(waiting), { label: 'Pro version ready', tone: 'update' })
+  assert.equal(metaLine(waiting), 'v0.2.0 · installed by Raven Suite · v1.1.0 Pro available')
+
+  // An ordinary update, and a Pro version that is already the one installed.
+  const update = appView({ ...base, updateAvailable: true, latest: { ...latest, pro: false } })
+  assert.equal(proVersionWaits(update), false)
+  assert.deepEqual(statusFor(update), { label: 'Update available', tone: 'update' })
+  const pro = appView({
+    ...base,
+    installed: { ...base.installed!, tag: 'project-v1.1.0', version: 'v1.1.0', pro: true },
+    latest: { ...latest, pro: true },
+  })
+  assert.equal(proVersionWaits(pro), false)
+  assert.equal(shortMeta(pro), 'v1.1.0 Pro')
+  assert.equal(metaLine(pro), 'v1.1.0 Pro · installed by Raven Suite')
+  assert.equal(shortMeta(appView({ ...project, latest: { ...latest, pro: true } })), 'v1.1.0 Pro · 1 KB')
+})
+
+test('what is said after Pro put the Pro versions in place', () => {
+  assert.equal(nameList([]), '')
+  assert.equal(nameList(['Project']), 'Project')
+  assert.equal(nameList(['Project', 'Read']), 'Project and Read')
+  assert.equal(nameList(['Project', 'Read', 'Control']), 'Project, Read and Control')
+  assert.equal(proSwitchLine(['Read']), 'Read is now its Pro version.')
+  assert.equal(proSwitchLine(['Project', 'Read']), 'Project and Read are now their Pro versions.')
+  assert.equal(proWaitLine(['Connect']), 'Close Connect and update it to get its Pro version.')
+  assert.equal(proWaitLine(['Connect', 'Control']), 'Close Connect and Control and update them to get their Pro versions.')
 })

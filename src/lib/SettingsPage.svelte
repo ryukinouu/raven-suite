@@ -5,7 +5,7 @@
   import { onMount } from 'svelte'
   import * as api from './api.ts'
   import type { PresenceView, Settings, SettingsView, Snapshot } from './types.ts'
-  import { FONTS, THEMES, canChoose, look } from './appearance.ts'
+  import { FONTS, THEMES, canChoose, fontOpen, look, themeOpen } from './appearance.ts'
   import { choose } from './appearance.svelte.ts'
   import { NO_GAME, gameChoice, presenceLine } from './presence.ts'
   import { systemName, trayPlace } from './platform.ts'
@@ -25,7 +25,8 @@
   let presence = $state<PresenceView | null>(null)
 
   const platform = $derived(snapshot.platform)
-  // The look is one of Pro's extras: it can be chosen while Pro is on.
+  // Dark, Light and High contrast are everyone's. The other themes and the fonts are Pro's
+  // extras: they can be chosen while Pro is on.
   const lookOpen = $derived(canChoose(snapshot.pro))
   // What is marked as chosen is what the window wears: without Pro that is Raven Suite's own
   // look, whatever was chosen while Pro was on (the choice is kept, and is back with Pro).
@@ -54,7 +55,9 @@
   })
 
   async function pickLook(change: { theme?: string; font?: string }) {
-    if (!view || !lookOpen) return
+    if (!view) return
+    if (change.theme && !themeOpen(change.theme, snapshot.pro)) return
+    if (change.font && !fontOpen(change.font, snapshot.pro)) return
     if (await save(change)) choose({ theme: view.theme, font: view.font })
   }
 
@@ -216,7 +219,7 @@
       </p>
     {/if}
 
-    <h2 class="section-title">Look <span class="pro-badge">PRO</span></h2>
+    <h2 class="section-title">Look</h2>
     <div class="surface rows">
       <div class="row top">
         <span class="row-icon"><Icon name="palette" size={17} /></span>
@@ -230,7 +233,7 @@
                 role="radio"
                 aria-checked={worn?.theme === t.id}
                 title={t.about}
-                disabled={!lookOpen || saving}
+                disabled={!themeOpen(t.id, snapshot.pro) || saving}
                 onclick={() => pickLook({ theme: t.id })}
               >
                 <span class="swatch" data-theme={t.id} aria-hidden="true">
@@ -239,7 +242,7 @@
                     <span class="swatch-card"><span class="swatch-text">Aa</span><span class="swatch-dot"></span></span>
                   </span>
                 </span>
-                <span class="choice-name">{t.name}</span>
+                <span class="choice-name">{t.name}{#if !t.free}<span class="pro-badge">PRO</span>{/if}</span>
               </button>
             {/each}
           </div>
@@ -257,11 +260,11 @@
                 role="radio"
                 aria-checked={worn?.font === f.id}
                 title={f.about}
-                disabled={!lookOpen || saving}
+                disabled={!fontOpen(f.id, snapshot.pro) || saving}
                 onclick={() => pickLook({ font: f.id })}
               >
                 <span class="letters" data-font={f.id} aria-hidden="true">Aa</span>
-                <span class="choice-name">{f.name}</span>
+                <span class="choice-name">{f.name}{#if f.id !== 'default'}<span class="pro-badge">PRO</span>{/if}</span>
               </button>
             {/each}
           </div>
@@ -274,8 +277,8 @@
             <strong>A thank-you to supporters</strong>
             <span>
               {snapshot.pro.hasKey
-                ? 'Themes and fonts come with Raven Suite Pro, which needs a look on this PC. Your choice is kept, and is back when Pro is.'
-                : 'Themes and fonts come with Raven Suite Pro, the way to support the project.'}
+                ? 'The other themes and the fonts come with Raven Suite Pro, which needs a look on this PC. Your choice is kept, and is back when Pro is.'
+                : 'Dark, Light and High contrast are for everyone. The other themes and the fonts come with Raven Suite Pro, the way to support the project.'}
             </span>
           </div>
           <div class="controls">
@@ -471,11 +474,6 @@
     font-size: 12.5px;
   }
 
-  .section-title .pro-badge {
-    margin-left: 6px;
-    vertical-align: 1px;
-    letter-spacing: 0.08em;
-  }
   /* A row whose text has more under it: the icon stays with the first line. */
   .top {
     align-items: flex-start;
@@ -526,6 +524,12 @@
     color: inherit;
     font-size: 12px;
     font-weight: 600;
+  }
+  .choice-name .pro-badge {
+    margin-left: 5px;
+    padding: 1px 4px;
+    font-size: 8.5px;
+    vertical-align: 1px;
   }
   /* A theme's sample: the window in small, in the theme's own colours (themes.css gives them
      to whatever names the theme). */

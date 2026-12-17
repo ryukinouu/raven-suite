@@ -97,8 +97,8 @@ pub fn set_settings(app: AppHandle, settings: Settings) -> Result<SettingsView, 
     desktop::update_settings(&app, settings)
 }
 
-/// Colours the window's frame for the theme the page wears now. Without Pro that is Raven
-/// Suite's own, whatever is asked for.
+/// Colours the window's frame for the theme the page wears now. Without Pro that is one of
+/// everyone's themes, or Raven Suite's own, whatever is asked for.
 #[tauri::command]
 pub fn set_frame(app: AppHandle, hub: State<'_, Hub>, theme: String) {
     crate::frame::apply(&app, crate::frame::worn(&theme, hub.pro_active()));
@@ -143,6 +143,16 @@ pub async fn activate_pro(app: AppHandle, hub: State<'_, Hub>, key: String) -> R
     let result = hub.activate_pro(&key).await;
     hub.emit(&app);
     result
+}
+
+/// After Pro was switched on: installs the Pro version of every app the hub installed that
+/// has one out and is closed. Answers with the names of the apps that changed, and of those
+/// that are open and wait for an update by hand.
+#[tauri::command]
+pub async fn get_pro_versions(app: AppHandle, hub: State<'_, Hub>) -> Result<crate::hub::ProSwitch, String> {
+    let result = hub.get_pro_versions(&app).await;
+    hub.emit(&app);
+    Ok(result)
 }
 
 /// Renews Pro now with the licence key stored on this PC.

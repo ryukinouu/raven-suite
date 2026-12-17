@@ -45,7 +45,7 @@ pub const NEW_FEATURE_WAIT: u64 = 60 * 60;
 const ENTITLEMENT_FILE: &str = "entitlement.json";
 const LICENCE_FILE: &str = "licence.json";
 
-fn service_url() -> String {
+pub(crate) fn service_url() -> String {
     #[cfg(debug_assertions)]
     if let Some(url) = std::env::var(SERVICE_URL_VAR).ok().filter(|u| !u.trim().is_empty()) {
         return url.trim().to_string();
@@ -200,6 +200,9 @@ struct State {
     key: Option<String>,
     /// What `entitlement.json` holds: nothing, an entitlement, or something that cannot be read.
     held: Option<Result<Entitlement, Refusal>>,
+    /// The entitlement as it is stored, when it could be read: what the licence service is
+    /// shown for the apps' Pro versions.
+    sealed: Option<Sealed>,
     renew_error: Option<ProError>,
 }
 
@@ -289,6 +292,16 @@ impl Pro {
         }
     }
 
+    /// The entitlement as the service signed it, while Pro is on at `now`: the proof the
+    /// licence service asks for before it hands out an app's Pro version (proversions.rs).
+    pub fn proof(&self, now: u64) -> Option<Sealed> {
+        let state = self.state.lock().unwrap();
+        match &state.held {
+            Some(Ok(e)) if self.standing(e, now) == Standing::Valid => state.sealed.clone(),
+            _ => None,
+        }
+    }
+
     /// Switches Pro on with a licence key: the service checks the key and answers with an
     /// entitlement for this PC, which is verified and then saved together with the key.
     pub async fn activate(&self, key: &str, now: u64) -> Result<(), ProError> {
@@ -300,6 +313,7 @@ impl Pro {
         let mut state = self.state.lock().unwrap();
         state.key = Some(key);
         state.held = Some(Ok(entitlement));
+        state.sealed = Some(sealed);
         state.renew_error = None;
         Ok(())
     }
@@ -309,17 +323,18 @@ impl Pro {
     pub async fn renew(&self, now: u64) -> Result<(), ProError> {
         let _turn = self.turn.lock().await;
         let key = self.state.lock().unwrap().key.clone().ok_or(ProError::NothingToRenew)?;
-        let renewed: Result<Entitlement, ProError> = async {
+        let renewed: Result<(Entitlement, Sealed), ProError> = async {
             let sealed = self.ask(&key).await?;
             let entitlement = self.accept(&sealed, now)?;
             self.keep(&sealed, None).await?;
-            Ok(entitlement)
+            Ok((entitlement, sealed))
         }
         .await;
         let mut state = self.state.lock().unwrap();
         match renewed {
-            Ok(entitlement) => {
+            Ok((entitlement, sealed)) => {
                 state.held = Some(Ok(entitlement));
+                state.sealed = Some(sealed);
                 state.renew_error = None;
                 Ok(())
             }
@@ -462,16 +477,19 @@ fn load(dir: &Path, public_key: &[u8; 32]) -> State {
         .ok()
         .and_then(|bytes| serde_json::from_slice::<Licence>(&bytes).ok())
         .and_then(|licence| clean_key(&licence.key).ok());
+    let mut sealed = None;
     let held = match std::fs::read(dir.join(ENTITLEMENT_FILE)) {
-        Ok(bytes) => Some(
-            serde_json::from_slice::<Sealed>(&bytes)
-                .map_err(|_| Refusal::Unreadable)
-                .and_then(|sealed| entitlement::open(&sealed, public_key)),
-        ),
+        Ok(bytes) => Some(serde_json::from_slice::<Sealed>(&bytes).map_err(|_| Refusal::Unreadable).and_then(
+            |read| {
+                let entitlement = entitlement::open(&read, public_key)?;
+                sealed = Some(read);
+                Ok(entitlement)
+            },
+        )),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(_) => Some(Err(Refusal::Unreadable)),
     };
-    State { key, held, renew_error: None }
+    State { key, held, sealed, renew_error: None }
 }
 
 #[cfg(test)]
@@ -846,6 +864,85 @@ mod tests {
         }
     }
 
+    /// A supporter's hub against the licence service: which Pro versions there are, the
+    /// download of one, and what the service says to a hub without Pro.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn pro_versions_end_to_end_list_download_install() {
+        use crate::installer;
+        use crate::platform::Os;
+        use crate::proversions::{ProVersions, VersionsError};
+        use crate::releases::{Asset, Release};
+
+        let service = StandIn::start();
+        let dir = scratch("pro-versions");
+        service.control(serde_json::json!({ "now": T0 })).await;
+        let pro = service.hub(&dir, DEVICE);
+        let versions = ProVersions::new(reqwest::Client::new(), &service.url);
+        assert_eq!(pro.proof(T0), None, "without Pro there is nothing to show the service");
+
+        pro.activate("TEST-0FFDE22E-AE7E5B5A-2F13B0F7", T0).await.unwrap();
+        let proof = pro.proof(T0).expect("Pro is on");
+        assert_eq!(pro.proof(T0 + 31 * DAY), None, "an entitlement that ran out is no proof");
+
+        // No Pro version is out yet: the hub goes by the public releases.
+        assert!(versions.releases(&proof, Os::Windows).await.unwrap().is_empty());
+
+        service
+            .control(serde_json::json!({ "proRelease": {
+                "tag": "project-v1.1.0",
+                "files": { "PSP-Projector.exe": "the Pro program", "PSP-Projector-linux-x86_64": "for Linux" },
+            }}))
+            .await;
+        versions.forget();
+        let listed = versions.releases(&proof, Os::Windows).await.unwrap();
+        let found = &listed["project"];
+        let file = found.asset.clone().expect("the release has the Windows program");
+        assert_eq!((found.tag.as_str(), file.name.as_str(), file.size), ("project-v1.1.0", "PSP-Projector.exe", 15));
+        assert!(!listed.contains_key("read"), "an app without a Pro version out is not listed");
+
+        // The download: an address from the service, then the file, checked and put in place.
+        let asset = versions.download(&proof, Os::Windows, "project", &found.tag).await.unwrap();
+        assert_eq!(asset.sha256, file.sha256);
+        let release = Release {
+            tag: found.tag.clone(),
+            published_at: found.published_at.clone(),
+            prerelease: false,
+            html_url: String::new(),
+            asset: Some(Asset { download_url: String::new(), ..asset.clone() }),
+            pro: true,
+        };
+        let apps = dir.join("apps").join("project");
+        let record = installer::download(&reqwest::Client::new(), &apps, &release, &asset, |_, _| {}).await.unwrap();
+        assert!(record.pro);
+        assert_eq!(record.tag.as_deref(), Some("project-v1.1.0"));
+        assert_eq!(std::fs::read(&record.path).unwrap(), b"the Pro program");
+        assert_eq!(Some(record.sha256.as_str()), file.sha256.as_deref());
+        assert!(!installer::update_available(&record, &release));
+
+        // Linux gets its own file; a system the release has nothing for is told so.
+        let linux = versions.download(&proof, Os::Linux, "project", &found.tag).await.unwrap();
+        assert_eq!(linux.name, "PSP-Projector-linux-x86_64");
+        assert_eq!(versions.download(&proof, Os::Macos, "project", &found.tag).await, Err(VersionsError::NoRelease));
+        assert_eq!(versions.download(&proof, Os::Windows, "read", "read-v2.1.0").await, Err(VersionsError::NoRelease));
+
+        // Anything that is not an entitlement of this service gets nothing.
+        let forged = Sealed { payload: proof.payload.clone(), signature: "A".repeat(86) };
+        assert_eq!(versions.releases(&forged, Os::Windows).await, Err(VersionsError::NotEntitled));
+        assert_eq!(
+            versions.download(&forged, Os::Windows, "project", &found.tag).await,
+            Err(VersionsError::NotEntitled)
+        );
+        // After its last day the same entitlement is refused by the service as well.
+        service.control(serde_json::json!({ "now": T0 + 31 * DAY })).await;
+        versions.forget();
+        assert_eq!(versions.releases(&proof, Os::Windows).await, Err(VersionsError::NotEntitled));
+
+        // The private repository cannot be asked: the service says so.
+        service.control(serde_json::json!({ "now": T0, "githubDown": true, "proReleases": "none" })).await;
+        versions.forget();
+        assert_eq!(versions.releases(&proof, Os::Windows).await, Err(VersionsError::Unreachable));
+    }
+
     fn files(dir: &Path) -> Vec<String> {
         let mut names: Vec<String> = std::fs::read_dir(dir)
             .unwrap()
@@ -860,7 +957,14 @@ mod tests {
         let service = StandIn::start();
         let dir = scratch("e2e");
         let key = "TEST-0FFDE22E-AE7E5B5A-2F13B0F7";
-        let all = ["project.upscaling", "project.frame-generation", "read.catalogs", "connect.friends", "control.downscaling"];
+        let all = [
+            "project.upscaling",
+            "project.frame-generation",
+            "read.catalogs",
+            "read.comics",
+            "connect.friends",
+            "control.downscaling",
+        ];
 
         // ---- keys that do not switch Pro on -----------------------------------------------
         service.control(serde_json::json!({ "now": T0 })).await;

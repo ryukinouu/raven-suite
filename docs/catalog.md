@@ -21,6 +21,7 @@ newer `schema`) is skipped, and unknown fields and values are ignored. `cargo te
 | `min_hub` | Oldest hub version that can handle the app; older hubs say "Update Raven Suite" |
 | `release.repo`, `release.asset` | Public GitHub repository and the file to download: the Windows program |
 | `release.assets` | The programs for the other systems, by system: `{ "macos": "PSP-Journal-macos.zip", "linux": "PSP-Journal-linux-x86_64" }` (see below) |
+| `release.pro_build` | `true` for an app that has a Pro version. A hub with Pro on asks the licence service for it and installs it in place of the public one; it carries the same tags and file names. Left out, the app has one version |
 | `release.pick` | `{ "prefix": "project-" }` newest release with that tag prefix (not pre-releases), `{ "tag": "read-latest" }` one fixed tag, or `"latest"` for a repository holding one app |
 | `instances` | `app` (the app keeps itself to one copy), `hub` (the hub does), `many` |
 | `window` | `class` and/or `title` of the main window; any visible titled window is the fallback |

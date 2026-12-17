@@ -77,7 +77,14 @@ test('a good key gets an entitlement for the device, for 30 days', async () => {
   assert.deepEqual(payload, {
     v: 1,
     tier: 'pro',
-    features: ['project.upscaling', 'project.frame-generation', 'read.catalogs', 'connect.friends', 'control.downscaling'],
+    features: [
+      'project.upscaling',
+      'project.frame-generation',
+      'read.catalogs',
+      'read.comics',
+      'connect.friends',
+      'control.downscaling',
+    ],
     device: DEVICE,
     issued,
     expires: issued + 30 * 24 * 60 * 60,
@@ -333,7 +340,7 @@ test('a rate limit that fails lets requests through', async () => {
   assert.equal(status, 200)
 })
 
-test('wrangler.toml sets the two limits the service counts by', () => {
+test('wrangler.toml sets the limits the service counts by', () => {
   const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8')
   const limits = [...toml.matchAll(/\[\[ratelimits\]\]\s*name = "(\w+)"\s*namespace_id = "(\d+)"\s*simple = \{ limit = (\d+), period = (\d+) \}/g)]
   assert.deepEqual(
@@ -341,7 +348,8 @@ test('wrangler.toml sets the two limits the service counts by', () => {
     [
       ['BY_ADDRESS', 10, WAIT],
       ['BY_KEY', 5, WAIT],
+      ['BY_DEVICE', 30, WAIT],
     ],
   )
-  assert.notEqual(limits[0][2], limits[1][2], 'each limit has its own namespace')
+  assert.equal(new Set(limits.map((limit) => limit[2])).size, limits.length, 'each limit has its own namespace')
 })

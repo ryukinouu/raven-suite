@@ -9,7 +9,7 @@ run them side by side. Its website is [raven-suite.com](https://raven-suite.com/
 | **Read** | PSP-Journal | Read ebooks, manga, manhwa, manhua, webtoons and AO3 fanfiction offline on your PSP |
 | **Connect** | PSP-Connect | Your PSP's multiplayer games with friends over the internet, through the USB cable (a first test release) |
 | **Manage** | PSP-Manager | What is on your PSP's memory stick, as games, saves and plugins; drop files in and each goes to its place (a first release) |
-| **Recalibrate** | PSP-Recalibrate | A drifting analog stick fixed on the PSP itself: a plugin corrects it in every game, with no computer needed after setup (a first release) |
+| **Calibrate** | PSP-Calibrate | A drifting analog stick fixed on the PSP itself: a plugin corrects it in every game, with no computer needed after setup (a first release) |
 | **Control** | PSP-Controller | PC games played with the PSP: its buttons play the game, and the game's picture and sound go to the PSP over the USB cable (a first release) |
 
 The apps stay programs of their own: each works without the hub and keeps its own settings.
@@ -58,8 +58,8 @@ systems the hub installs all six apps.
   Settings from those Manage saw on the memory stick. It is on for everyone and a switch in
   Settings turns it off; it needs Discord's desktop program on the same computer. See
   [Discord](#discord).
-- Wears another look for supporters: nine themes and six fonts, chosen in Settings. See
-  [Themes and fonts](#themes-and-fonts).
+- Wears another look: Dark, Light and High contrast for everyone, six more themes and six
+  fonts for supporters, chosen in Settings. See [Themes and fonts](#themes-and-fonts).
 - Keeps itself up to date: updates are signed, and the hub installs only those signed with this
   project's key.
 - Removes itself: *Uninstall* in Settings takes Raven Suite off the computer (on Windows with
@@ -135,16 +135,24 @@ How it works once it is open:
 3. The hub verifies the entitlement with the public key built into it and saves it as
    `%APPDATA%\Raven Suite\entitlement.json` (on macOS and Linux, in the settings folder above),
    and the key beside it in `licence.json`, which only the hub reads.
-4. Each app reads `entitlement.json`, verifies it with the same public key and unlocks its Pro
-   features. [docs/entitlement.md](docs/entitlement.md) is that contract.
-5. An entitlement lasts 30 days. The hub renews it when it is more than 3 days old, at its start
+4. Project, Read, Connect and Control each have a Pro version, which holds their Pro features
+   (`release.pro_build` in the catalog). Its code is not public, and it is released in a private
+   repository. While Pro is on, the hub shows its entitlement to the licence service, is told
+   which Pro versions there are and where to download one (an address at GitHub that works
+   for a few minutes), and installs it in place of the version everyone gets. An app's page
+   says which of the two is installed.
+5. A Pro version reads `entitlement.json`, verifies it with the same public key and unlocks
+   its Pro features. [docs/entitlement.md](docs/entitlement.md) is that contract. Without a
+   valid entitlement it works as the version everyone gets.
+6. An entitlement lasts 30 days. The hub renews it when it is more than 3 days old, at its start
    and every six hours while the PC is online, so Pro keeps working for a month offline. A
    refunded purchase is not renewed.
 
 ## Themes and fonts
 
-Supporters can give the hub another look in Settings, under *Look*. Everyone starts with Dark and
-the system's font, which is Raven Suite's own look.
+The hub's look is chosen in Settings, under *Look*. Everyone starts with Dark and the system's
+font, which is Raven Suite's own look, and everyone can choose Light and High contrast. The
+other themes and the fonts are for supporters.
 
 - **Themes**: Dark, Light, Pink, Sepia, Forest, Dusk, Night, High contrast and Monochrome. They
   are the nine themes of [PSP-Journal](https://github.com/ryukinouu/PSP-Journal)'s reader on the
@@ -153,8 +161,8 @@ the system's font, which is Raven Suite's own look.
   grey only: the apps' colours and the logo turn to grey with it.
 - **Fonts**: the reader's six reading families, and Default, the system's font.
 
-The choice is saved with the other settings and is worn while Pro is on; without Pro the hub
-shows its own look, and the choice is back when Pro is.
+The choice is saved with the other settings. A theme or font of Pro's is worn while Pro is on;
+without Pro the hub shows its own look in its place, and the choice is back when Pro is.
 
 The fonts are open-licensed families cut down to the interface's letters
 ([`tools/make-fonts.py`](tools/make-fonts.py)). Changed fonts carry names of their own, as their
@@ -364,6 +372,9 @@ in [docs/catalog.md](docs/catalog.md); `cargo test` checks the catalog.
 Copyright (C) 2026 Mahir Hassan. Raven Suite is free software: you can share and change it under the GNU General Public License, version 3 or
 (at your option) any later version. See [LICENSE](LICENSE). Versions published
 before 2026-12-10 were under the MIT licence.
+
+That is the hub, all of it, and each app as its own repository has it. The apps' Pro versions
+add code that is not in those repositories and not under this licence.
 
 The licence covers the code, not the Raven Suite name, the raven logo or the apps' names and
 icons: see [TRADEMARKS.md](TRADEMARKS.md).

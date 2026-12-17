@@ -26,11 +26,19 @@
 //   { "now": 1796817600 }       the service's clock, in Unix seconds (null: the real time)
 //   { "refund": "TEST-ABC" }    that key's purchase is refunded from now on
 //   { "down": true }            the service itself fails (HTTP 503) until { "down": false }
+//   { "proRelease": { "tag": "project-v1.1.0", "files": { "PSP-Projector.exe": "text" } } }
+//                               a Pro version comes out: a release of the private repository,
+//                               with these files (their contents as text)
+//   { "proReleases": "none" }   no Pro version is out any more
+//   { "githubDown": true }      the private repository cannot be asked until { "githubDown": false }
+//
+// GitHub is acted out as well: the Pro versions' files are served here, at /pro-file/<number>.
 
-import { createPrivateKey, createPublicKey, generateKeyPairSync } from 'node:crypto'
+import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { handle } from '../licence-service/src/service.js'
+import { GUMROAD_VERIFY, handle } from '../licence-service/src/service.js'
+import { GITHUB_API, forgetLists } from '../licence-service/src/proversions.js'
 
 const arg = (name) => {
   const i = process.argv.indexOf(`--${name}`)
@@ -42,11 +50,18 @@ const PRODUCT_ID = 'stand-in-product=='
 
 const keyFile = arg('key')
 const privateKey = keyFile ? createPrivateKey(readFileSync(keyFile)) : generateKeyPairSync('ed25519').privateKey
-const env = { PRODUCT_ID, SIGNING_KEY: privateKey.export({ type: 'pkcs8', format: 'pem' }) }
+const PRO_REPO = 'stand-in/pro-releases'
+const env = {
+  PRODUCT_ID,
+  SIGNING_KEY: privateKey.export({ type: 'pkcs8', format: 'pem' }),
+  PRO_RELEASES_REPO: PRO_REPO,
+  PRO_RELEASES_TOKEN: 'stand-in-token',
+}
 // The raw 32 bytes of the public key, as the hub and the apps hold it.
 const publicKey = Buffer.from(createPublicKey(privateKey).export({ format: 'jwk' }).x, 'base64url')
 
-const act = { now: null, down: false, refunded: new Set() }
+const act = { now: null, down: false, refunded: new Set(), githubDown: false, proReleases: [], proFiles: [] }
+let address = ''
 
 /** What Gumroad's key check would answer, by the key's text. */
 async function gumroad(_url, init) {
@@ -71,7 +86,35 @@ async function gumroad(_url, init) {
   })
 }
 
-const stand = { fetch: gumroad, now: () => (act.now === null ? Date.now() : act.now * 1000) }
+/** What GitHub would answer about the private repository: its releases, and where a file is. */
+async function github(url, init) {
+  if (act.githubDown) throw new TypeError('fetch failed')
+  if (init.headers?.Authorization !== `Bearer ${env.PRO_RELEASES_TOKEN}`) return new Response('{}', { status: 401 })
+  if (url === `${GITHUB_API}/repos/${PRO_REPO}/releases?per_page=100`) {
+    return new Response(JSON.stringify(act.proReleases), { status: 200 })
+  }
+  const file = url.match(/\/releases\/assets\/(\d+)$/)
+  if (file && act.proFiles[Number(file[1])]) {
+    return new Response(null, { status: 302, headers: { Location: `${address}/pro-file/${file[1]}` } })
+  }
+  return new Response('{}', { status: 404 })
+}
+
+/** A Pro version comes out, as GitHub would list it. */
+function publish({ tag, files = {}, publishedAt }) {
+  const assets = Object.entries(files).map(([name, text]) => {
+    const bytes = Buffer.from(String(text), 'utf8')
+    const id = act.proFiles.push(bytes) - 1
+    return { id, name, size: bytes.length, digest: `sha256:${createHash('sha256').update(bytes).digest('hex')}` }
+  })
+  const at = publishedAt ?? new Date(stand.now()).toISOString()
+  act.proReleases.push({ tag_name: String(tag), published_at: at, draft: false, prerelease: false, assets })
+}
+
+const stand = {
+  fetch: (url, init) => (url === GUMROAD_VERIFY ? gumroad(url, init) : github(url, init)),
+  now: () => (act.now === null ? Date.now() : act.now * 1000),
+}
 
 function read(req) {
   return new Promise((resolve, reject) => {
@@ -95,7 +138,24 @@ const server = createServer(async (req, res) => {
     if ('now' in change) act.now = change.now
     if ('down' in change) act.down = !!change.down
     if (typeof change.refund === 'string') act.refunded.add(change.refund)
-    return send(res, 200, { now: act.now, down: act.down, refunded: [...act.refunded] })
+    if ('githubDown' in change) act.githubDown = !!change.githubDown
+    if (change.proReleases === 'none') act.proReleases = []
+    if (change.proRelease) publish(change.proRelease)
+    // The service keeps a list it read for a minute: what changed here is seen at once.
+    if ('proReleases' in change || 'proRelease' in change) forgetLists()
+    return send(res, 200, {
+      now: act.now,
+      down: act.down,
+      refunded: [...act.refunded],
+      githubDown: act.githubDown,
+      proReleases: act.proReleases.map((release) => release.tag_name),
+    })
+  }
+  const proFile = req.method === 'GET' && req.url.match(/^\/pro-file\/(\d+)$/)
+  if (proFile && act.proFiles[Number(proFile[1])]) {
+    const bytes = act.proFiles[Number(proFile[1])]
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': bytes.length })
+    return res.end(bytes)
   }
   if (act.down) {
     if (!quiet) console.log(req.method, req.url, '-> 503 (down)')
@@ -114,6 +174,7 @@ const server = createServer(async (req, res) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   const url = `http://127.0.0.1:${server.address().port}`
+  address = url
   if (quiet) {
     // One line for a program that started this: where it listens and whose signatures to trust.
     console.log(JSON.stringify({ url, publicKey: publicKey.toString('base64url') }))

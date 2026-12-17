@@ -1,7 +1,7 @@
 <script lang="ts">
   // One app's page: start it, run its actions, see its version and what supporters get with Pro, manage it.
   import type { AppView, Platform, Progress, ProView } from './types.ts'
-  import { formatDate, formatSize, offered, primaryFor, versionLabel } from './format.ts'
+  import { editionLabel, formatDate, formatSize, offered, primaryFor, proVersionWaits, versionLabel } from './format.ts'
   import { copyToLocate } from './platform.ts'
   import { supporter, unlocked } from './proStatus.ts'
   import { go } from './nav.svelte.ts'
@@ -26,10 +26,14 @@
   const primaryIcon = $derived(
     { install: 'download', reinstall: 'download', launch: 'play', show: 'window', none: '' }[primary.kind],
   )
-  const latestLabel = $derived(app.latest ? versionLabel(app.latest.version, app.latest.publishedAt) : null)
-  const installedLabel = $derived(
-    app.installed ? versionLabel(app.installed.version, app.installed.publishedAt) : null,
+  const latestLabel = $derived(
+    app.latest ? editionLabel(versionLabel(app.latest.version, app.latest.publishedAt), app.latest.pro) : null,
   )
+  const installedLabel = $derived(
+    app.installed ? editionLabel(versionLabel(app.installed.version, app.installed.publishedAt), app.installed.pro) : null,
+  )
+  // Pro is on and the app's Pro version waits to take the place of the build that is installed.
+  const proWaits = $derived(proVersionWaits(app))
   const latestLine = $derived.by(() => {
     if (!app.latest) return app.releaseError ?? 'Checking GitHub…'
     const parts = [latestLabel]
@@ -108,11 +112,18 @@
     <div class="notice update">
       <Icon name="arrow-up" size={18} />
       <p>
-        <strong>{latestLabel} is available.</strong>
-        {app.running ? `Close ${app.name} to update it.` : `You have ${installedLabel}.`}
+        {#if proWaits}
+          <strong>The Pro version is ready.</strong>
+          {app.running ? `Close ${app.name} to get it.` : `It is ${app.product} with its Pro features in it.`}
+        {:else}
+          <strong>{latestLabel} is available.</strong>
+          {app.running ? `Close ${app.name} to update it.` : `You have ${installedLabel}.`}
+        {/if}
       </p>
       <button class="btn btn-quiet btn-s" onclick={() => run.releases(app)}>Release notes<Icon name="external" size={13} /></button>
-      <button class="btn btn-primary btn-s" disabled={app.running} onclick={() => run.install(app)}>Update</button>
+      <button class="btn btn-primary btn-s" disabled={app.running} onclick={() => run.install(app)}>
+        {proWaits ? 'Get the Pro version' : 'Update'}
+      </button>
     </div>
   {:else if !app.latest && app.releaseError}
     <div class="notice warn">

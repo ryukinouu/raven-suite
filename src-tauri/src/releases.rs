@@ -35,6 +35,10 @@ pub struct Release {
     pub html_url: String,
     /// `None` if the release has no file of the catalog's asset name (for this system).
     pub asset: Option<Asset>,
+    /// The app's Pro version, which the licence service hands out (proversions.rs). Its
+    /// asset has no address until one is asked for, at the moment of installing.
+    #[serde(default)]
+    pub pro: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -105,6 +109,7 @@ impl GhRelease {
             prerelease: self.prerelease,
             html_url: self.html_url.clone(),
             asset,
+            pro: false,
         }
     }
 }

@@ -18,7 +18,8 @@ use crate::paths;
 use crate::platform::Os;
 use crate::pro::{Pro, ProView};
 use crate::processes;
-use crate::releases::{self, Github, Release};
+use crate::proversions::{ProRelease, ProVersions, VersionsError};
+use crate::releases::{self, Asset, Github, Release};
 
 pub const HUB_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const EVENT_APPS_CHANGED: &str = "apps-changed";
@@ -43,6 +44,7 @@ pub struct Hub {
     busy: Mutex<HashSet<String>>,
     hub_update: Mutex<Option<crate::update::HubUpdate>>,
     pro: Pro,
+    pro_versions: ProVersions,
     http: reqwest::Client,
     github: Github,
 }
@@ -96,6 +98,8 @@ pub struct AppView {
     pub repo_url: String,
     pub actions: Vec<ActionView>,
     pub pro: Vec<catalog::ProFeature>,
+    /// The app has a Pro version, which the hub installs while Pro is on.
+    pub pro_build: bool,
     pub uses: Vec<String>,
     /// What `uses` names, in words: "the PSP's USB connection".
     pub uses_labels: Vec<String>,
@@ -130,6 +134,8 @@ pub struct InstalledView {
     pub version: Option<String>,
     pub published_at: Option<String>,
     pub installed_at: u64,
+    /// The installed program is the app's Pro version.
+    pub pro: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -141,6 +147,18 @@ pub struct LatestView {
     pub html_url: String,
     pub size: Option<u64>,
     pub has_asset: bool,
+    /// This is the app's Pro version.
+    pub pro: bool,
+}
+
+/// What switching Pro on changed among the installed apps.
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProSwitch {
+    /// Names of the apps that are now their Pro version.
+    pub switched: Vec<String>,
+    /// Names of the apps that are open, or could not be changed: an update by hand does it.
+    pub waiting: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -192,6 +210,7 @@ impl Hub {
             busy: Mutex::new(HashSet::new()),
             hub_update: Mutex::new(None),
             pro: Pro::new(http.clone()),
+            pro_versions: ProVersions::new(http.clone(), &crate::pro::service_url()),
             http,
             github,
         })
@@ -259,6 +278,7 @@ impl Hub {
                         })
                         .collect(),
                     pro: app.pro.clone(),
+                    pro_build: app.release.pro_build,
                     uses: app.uses.clone(),
                     uses_labels: app.uses.iter().map(|u| catalog.resource_label(u)).collect(),
                     install_state,
@@ -269,6 +289,7 @@ impl Hub {
                         version: r.tag.as_deref().map(|t| app.version_of(t)),
                         published_at: r.published_at.clone(),
                         installed_at: r.installed_at,
+                        pro: r.pro,
                     }),
                     latest: rel.release.as_ref().map(|r| LatestView {
                         tag: r.tag.clone(),
@@ -277,6 +298,7 @@ impl Hub {
                         html_url: r.html_url.clone(),
                         size: r.asset.as_ref().map(|a| a.size),
                         has_asset: r.asset.is_some(),
+                        pro: r.pro,
                     }),
                     release_error: rel.error.clone(),
                     release_stale: rel.stale,
@@ -378,11 +400,45 @@ impl Hub {
     }
 
     async fn check_release(&self, app: &AppEntry) {
-        let state = match self.github.release(app).await {
-            Ok(got) => ReleaseState { release: Some(got.value), error: None, stale: got.stale },
-            Err(e) => ReleaseState { release: None, error: Some(e.to_string()), stale: false },
+        let state = match self.pro_release(app).await {
+            Some(state) => state,
+            None => match self.github.release(app).await {
+                Ok(got) => ReleaseState { release: Some(got.value), error: None, stale: got.stale },
+                Err(e) => ReleaseState { release: None, error: Some(e.to_string()), stale: false },
+            },
         };
         self.releases.lock().unwrap().insert(app.id.clone(), state);
+    }
+
+    /// The app's Pro version, for a supporter. `None` when the public release is the one to
+    /// go by: Pro is not on, the app has no Pro version, or none is out yet. When the licence
+    /// service cannot be asked, an installed Pro version keeps what was last known of it (or
+    /// says why nothing is), so that the public build is never offered in its place; any
+    /// other app goes by its public release meanwhile.
+    async fn pro_release(&self, app: &AppEntry) -> Option<ReleaseState> {
+        if !app.release.pro_build {
+            return None;
+        }
+        let proof = self.pro.proof(crate::fsutil::now_unix())?;
+        match self.pro_versions.releases(&proof, app.os).await {
+            Ok(all) => {
+                let found = all.get(&app.id)?;
+                Some(ReleaseState { release: Some(pro_release(app, found)), error: None, stale: false })
+            }
+            Err(VersionsError::NotEntitled) => None,
+            Err(e) => {
+                if !self.record(&app.id).is_some_and(|r| r.pro) {
+                    return None;
+                }
+                let last = self.releases.lock().unwrap().get(&app.id).cloned();
+                Some(match last {
+                    Some(known) if known.release.as_ref().is_some_and(|r| r.pro) => {
+                        ReleaseState { stale: true, ..known }
+                    }
+                    _ => ReleaseState { release: None, error: Some(e.to_string()), stale: false },
+                })
+            }
+        }
     }
 
 /// Asks whether a newer hub is out. A failed check keeps what the last one found.
@@ -428,6 +484,43 @@ impl Hub {
     /// Switches Pro on with a licence key.
     pub async fn activate_pro(&self, key: &str) -> Result<(), String> {
         self.pro.activate(key, crate::fsutil::now_unix()).await.map_err(|e| e.to_string())
+    }
+
+    /// With Pro on: looks for the apps' versions again and installs the Pro version of every
+    /// app that has one out, that the hub itself installed, and that is not open. A copy the
+    /// user pointed the hub at is never replaced.
+    pub async fn get_pro_versions(&self, handle: &AppHandle) -> ProSwitch {
+        let mut done = ProSwitch::default();
+        if self.pro.proof(crate::fsutil::now_unix()).is_none() {
+            return done;
+        }
+        self.pro_versions.forget();
+        self.check_releases(handle).await;
+        let wanted: Vec<AppEntry> = {
+            let catalog = self.catalog.read().unwrap();
+            let records = self.records.lock().unwrap();
+            let releases = self.releases.lock().unwrap();
+            catalog
+                .0
+                .apps
+                .iter()
+                .filter(|app| {
+                    let installed = records.get(&app.id);
+                    let latest = releases.get(&app.id).and_then(|s| s.release.as_ref());
+                    matches!((installed, latest), (Some(i), Some(l))
+                        if i.source == Source::Downloaded && !i.pro && l.pro && l.asset.is_some())
+                })
+                .cloned()
+                .collect()
+        };
+        for app in wanted {
+            match self.install(handle, &app.id).await {
+                Ok(()) => done.switched.push(app.name.clone()),
+                Err(_) => done.waiting.push(app.name.clone()),
+            }
+            self.emit(handle);
+        }
+        done
     }
 
     /// Renews Pro now, whether or not it is time to.
@@ -517,6 +610,21 @@ impl Hub {
         let asset = release.asset.clone().ok_or_else(|| {
             format!("The release {} has no {} to download.", release.tag, app.asset().unwrap_or("program"))
         })?;
+        // A Pro version's address is asked for now: it works for a few minutes only.
+        let asset = if release.pro {
+            let proof = self
+                .pro
+                .proof(crate::fsutil::now_unix())
+                .ok_or("Pro is not on, so the Pro version cannot be fetched.")?;
+            let found = self
+                .pro_versions
+                .download(&proof, app.os, &app.id, &release.tag)
+                .await
+                .map_err(|e| e.to_string())?;
+            Asset { sha256: found.sha256.or(asset.sha256), ..found }
+        } else {
+            asset
+        };
 
         let progress_handle = handle.clone();
         let progress_id = app.id.clone();
@@ -580,6 +688,7 @@ impl Hub {
             published_at: found.as_ref().and_then(|(r, _)| r.published_at.clone()),
             sha256: found.map(|(_, sha)| sha).unwrap_or(sha256),
             installed_at: crate::fsutil::now_unix(),
+            pro: false,
         };
         installer::save(&app.id, &record).map_err(|e| format!("Could not save the record: {e}"))?;
         self.records.lock().unwrap().insert(app.id.clone(), record);
@@ -727,6 +836,24 @@ impl Hub {
     }
 }
 
+/// A Pro version as the hub keeps a release. Its notes are those of the public release of the
+/// same tag.
+fn pro_release(app: &AppEntry, found: &ProRelease) -> Release {
+    Release {
+        tag: found.tag.clone(),
+        published_at: found.published_at.clone(),
+        prerelease: false,
+        html_url: format!("{}/releases/tag/{}", app.repo_url(), found.tag),
+        asset: found.asset.as_ref().map(|file| Asset {
+            name: file.name.clone(),
+            size: file.size,
+            download_url: String::new(),
+            sha256: file.sha256.clone(),
+        }),
+        pro: true,
+    }
+}
+
 /// The folder an `open` action names, preferring the app's own setting when it has one.
 fn open_target(action: &Action) -> Result<PathBuf, String> {
     if let Some(pref) = &action.prefer_setting {
@@ -762,6 +889,7 @@ pub mod testing {
             repo_url: String::new(),
             actions: vec![],
             pro: vec![],
+            pro_build: false,
             uses: vec![],
             uses_labels: vec![],
             install_state: InstallState::NotInstalled,

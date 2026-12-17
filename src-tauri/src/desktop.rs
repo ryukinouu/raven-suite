@@ -444,7 +444,8 @@ pub fn update_settings(app: &AppHandle, new: Settings) -> Result<SettingsView, S
     Ok(desktop.view(app))
 }
 
-/// Whether the look in `new` may be saved: a theme and font the window has, and changed only
+/// Whether the look in `new` may be saved: a theme and font the window has. Dark, Light and
+/// High contrast and the system's font are everyone's; another theme or font is changed to only
 /// while Pro is on (they are Pro's thank-you; the rest of the settings are everyone's).
 fn look_allowed(old: &Settings, new: &Settings, pro_active: bool) -> Result<(), String> {
     if !settings::THEMES.contains(&new.theme.as_str()) {
@@ -453,8 +454,13 @@ fn look_allowed(old: &Settings, new: &Settings, pro_active: bool) -> Result<(), 
     if !settings::FONTS.contains(&new.font.as_str()) {
         return Err(format!("Raven Suite has no font called \u{201c}{}\u{201d}.", new.font));
     }
-    if (new.theme != old.theme || new.font != old.font) && !pro_active {
-        return Err("Themes and fonts are part of Raven Suite Pro.".to_string());
+    let theme_open = pro_active || new.theme == old.theme || settings::FREE_THEMES.contains(&new.theme.as_str());
+    let font_open = pro_active || new.font == old.font || new.font == settings::FONTS[0];
+    if !theme_open {
+        return Err("This theme is part of Raven Suite Pro.".to_string());
+    }
+    if !font_open {
+        return Err("The fonts are part of Raven Suite Pro.".to_string());
     }
     Ok(())
 }
@@ -473,9 +479,18 @@ mod tests {
         assert!(look_allowed(&old, &look("pink", "serif"), true).is_ok());
         assert_eq!(
             look_allowed(&old, &look("pink", "default"), false).unwrap_err(),
-            "Themes and fonts are part of Raven Suite Pro."
+            "This theme is part of Raven Suite Pro."
         );
-        assert!(look_allowed(&old, &look("dark", "rounded"), false).is_err());
+        assert_eq!(
+            look_allowed(&old, &look("dark", "rounded"), false).unwrap_err(),
+            "The fonts are part of Raven Suite Pro."
+        );
+        // Dark, Light and High contrast are everyone's, and so is going back to the system's font.
+        for theme in settings::FREE_THEMES {
+            assert!(look_allowed(&old, &look(theme, "default"), false).is_ok(), "{theme}");
+        }
+        assert!(look_allowed(&look("pink", "serif"), &look("light", "default"), false).is_ok());
+        assert!(look_allowed(&look("pink", "serif"), &look("light", "serif"), false).is_ok());
         assert!(look_allowed(&old, &look("neon", "default"), true).unwrap_err().contains("neon"));
         assert!(look_allowed(&old, &look("dark", "comic"), true).unwrap_err().contains("comic"));
         // Without Pro, every other setting still saves: the look only has to stay as it was,
@@ -508,6 +523,7 @@ mod tests {
                 version: None,
                 published_at: None,
                 installed_at: 0,
+                pro: false,
             });
             a
         };

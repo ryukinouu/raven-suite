@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 20,
+  "revision": 21,
   "resources": {
     "psp-usb-link": "the PSP's USB connection",
     "psp-usb-whole": "the PSP's USB connection"
@@ -10,6 +10,7 @@
       "id": "project",
       "name": "Project",
       "product": "PSP-Projector",
+      "min_hub": "1.2.0",
       "tagline": "Your PSP's screen and sound in a window on your PC, over the USB cable.",
       "keywords": ["projector", "stream", "screen", "capture", "record", "discord", "share", "usb", "video", "audio"],
       "status": "available",
@@ -18,6 +19,7 @@
       "release": {
         "repo": "ryukinouu/raven-suite-releases",
         "pick": { "prefix": "project-" },
+        "pro_build": true,
         "asset": "PSP-Projector.exe",
         "assets": {
           "macos": "PSP-Projector-macos.zip",
@@ -50,6 +52,7 @@
       "id": "read",
       "name": "Read",
       "product": "PSP-Journal",
+      "min_hub": "1.2.0",
       "tagline": "Read ebooks, manga, manhwa, manhua, webtoons and AO3 fanfiction offline on your PSP.",
       "keywords": ["journal", "ao3", "archive of our own", "fanfic", "fanfiction", "stories", "reader", "books", "download", "catalog", "ebook", "epub", "manga", "manhwa", "manhua", "webtoon", "comics", "cbz"],
       "status": "available",
@@ -58,6 +61,7 @@
       "release": {
         "repo": "ryukinouu/raven-suite-releases",
         "pick": { "prefix": "read-" },
+        "pro_build": true,
         "asset": "PSP-Journal.exe",
         "assets": { "macos": "PSP-Journal-macos.zip", "linux": "PSP-Journal-linux-x86_64" }
       },
@@ -72,6 +76,11 @@
           "id": "read.catalogs",
           "label": "Catalogs",
           "description": "Turn an AO3 tag, search or bookmarks link into a list of story summaries to browse and pick from on the PSP."
+        },
+        {
+          "id": "read.comics",
+          "label": "Manga and webtoons",
+          "description": "Put manga, manhwa, manhua and webtoons on the PSP from CBZ files or folders of pictures, and read them vertically, side-by-side or at full width."
         }
       ]
     },
@@ -79,6 +88,7 @@
       "id": "connect",
       "name": "Connect",
       "product": "PSP-Connect",
+      "min_hub": "1.2.0",
       "tagline": "Play your PSP's multiplayer games with friends over the internet, through the USB cable.",
       "keywords": ["multiplayer", "online", "adhoc", "ad-hoc", "friends", "lobby", "play together", "netplay", "usb"],
       "status": "available",
@@ -87,6 +97,7 @@
       "release": {
         "repo": "ryukinouu/raven-suite-releases",
         "pick": { "prefix": "connect-" },
+        "pro_build": true,
         "asset": "PSP-Connect.exe",
         "assets": {
           "macos": "PSP-Connect-macos.zip",
@@ -132,10 +143,10 @@
     },
     {
       "id": "calibrate",
-      "name": "Recalibrate",
+      "name": "Calibrate",
       "product": "PSP-Recalibrate",
       "tagline": "Fix a drifting analog stick: a plugin corrects it in every game, with no computer needed after setup.",
-      "keywords": ["recalibrate", "calibration", "stick", "analog", "drift", "joystick", "nub", "dead zone", "deadzone", "controls", "plugin", "fix", "repair"],
+      "keywords": ["calibrate", "recalibrate", "calibration", "stick", "analog", "drift", "joystick", "nub", "dead zone", "deadzone", "controls", "plugin", "fix", "repair"],
       "status": "available",
       "accent": "#fbbf24",
       "glyph": "stick",
@@ -157,6 +168,7 @@
       "id": "control",
       "name": "Control",
       "product": "PSP-Controller",
+      "min_hub": "1.2.0",
       "tagline": "Play PC games with your PSP: its buttons play the game, and the game shows on its screen, over the USB cable.",
       "keywords": ["controller", "gamepad", "remote play", "pc games", "keyboard", "mouse", "xbox", "joystick", "play", "stream", "usb"],
       "status": "available",
@@ -165,6 +177,7 @@
       "release": {
         "repo": "ryukinouu/raven-suite-releases",
         "pick": { "prefix": "control-" },
+        "pro_build": true,
         "asset": "PSP-Controller.exe",
         "assets": { "macos": "PSP-Controller-macos.zip", "linux": "PSP-Controller-linux-x86_64.AppImage" }
       },

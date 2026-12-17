@@ -27,6 +27,8 @@ export interface InstalledView {
   version: string | null
   publishedAt: string | null
   installedAt: number
+  /** The installed program is the app's Pro version. */
+  pro: boolean
 }
 
 export interface LatestView {
@@ -36,6 +38,16 @@ export interface LatestView {
   htmlUrl: string
   size: number | null
   hasAsset: boolean
+  /** This is the app's Pro version. */
+  pro: boolean
+}
+
+/** What switching Pro on changed among the installed apps. */
+export interface ProSwitch {
+  /** Names of the apps that are now their Pro version. */
+  switched: string[]
+  /** Names of the apps that are open, or could not be changed: an update by hand does it. */
+  waiting: string[]
 }
 
 export interface AppView {
@@ -51,6 +63,8 @@ export interface AppView {
   repoUrl: string
   actions: ActionView[]
   pro: ProFeature[]
+  /** The app has a Pro version, which the hub installs while Pro is on. */
+  proBuild: boolean
   uses: string[]
   /** What `uses` names, in words: "the PSP's USB connection". */
   usesLabels: string[]

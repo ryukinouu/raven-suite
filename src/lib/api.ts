@@ -11,6 +11,7 @@ import type {
   LaunchOutcome,
   PresenceView,
   Progress,
+  ProSwitch,
   Settings,
   SettingsView,
   Snapshot,
@@ -41,6 +42,8 @@ export const openReleases = (id: string) => invoke<void>('open_releases', { id }
 export const openWebsite = (page: 'home' | 'pro' | 'source') => invoke<void>('open_website', { page })
 /** Switches Pro on for this PC with a licence key. Rejects with the reason, in words. */
 export const activatePro = (key: string) => invoke<void>('activate_pro', { key })
+/** With Pro on: installs the Pro version of every installed app that has one and is closed. */
+export const getProVersions = () => invoke<ProSwitch>('get_pro_versions')
 /** Renews Pro now with the licence key stored on this PC. */
 export const renewPro = () => invoke<void>('renew_pro')
 /** Takes Pro off this PC: its entitlement and the licence key are deleted. */

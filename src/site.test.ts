@@ -35,7 +35,8 @@ test('the website presents every app and Pro feature of the catalog', () => {
 
 test("the website presents the hub's own Pro feature and names its number of themes and fonts", () => {
   assert.ok(page.includes('<strong>Themes and fonts</strong>'))
-  assert.ok(page.includes(`with ${THEMES.length} themes and ${FONTS.length - 1} fonts`))
+  const more = THEMES.filter((t) => !t.free).length
+  assert.ok(page.includes(`with ${more} more themes and ${FONTS.length - 1} fonts`))
 })
 
 test('the website calls an app "coming soon" exactly when the catalog does', () => {
@@ -46,7 +47,7 @@ test('the website calls an app "coming soon" exactly when the catalog does', () 
   }
 })
 
-test('only Recalibrate and Control are marked as early releases', () => {
+test('only Calibrate and Control are marked as early releases', () => {
   const early = catalog.apps.filter((app: { name: string }) => {
     const card = page.slice(page.lastIndexOf('<article', page.indexOf(`<h3>${app.name}</h3>`)))
     return card.slice(0, card.indexOf('</article>')).includes('early-pill')

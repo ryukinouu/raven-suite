@@ -7,6 +7,7 @@
   import { proOpen } from './api.ts'
   import { PRO } from './pro.ts'
   import { proSummary, supporter, unlocked } from './proStatus.ts'
+  import { nameList, proVersionWaits } from './format.ts'
   import { go } from './nav.svelte.ts'
   import * as run from './run.ts'
   import { busy, proForm } from './ui.svelte.ts'
@@ -22,6 +23,8 @@
   const active = $derived(pro.status === 'active')
   const thanked = $derived(supporter(pro))
   const summary = $derived(proSummary(pro, undefined, snapshot.platform))
+  // Installed apps whose Pro version has not taken their place yet.
+  const waiting = $derived(snapshot.apps.filter(proVersionWaits))
 
   function activate(e: SubmitEvent) {
     e.preventDefault()
@@ -80,6 +83,24 @@
           {#if summary.retry}
             <button class="btn btn-ghost btn-s" disabled={busy.pro} onclick={run.renewPro}>
               <Icon name="refresh" size={14} spin={busy.pro} />{summary.retry}
+            </button>
+          {/if}
+        </div>
+      {/if}
+      {#if active}
+        <div class="row">
+          <div class="text">
+            <strong>Pro versions of the apps</strong>
+            <span>
+              With Pro on, Raven Suite installs each app's Pro version: the one with its Pro features in it.
+              {waiting.length
+                ? `${nameList(waiting.map((a) => a.name))} still ${waiting.length === 1 ? 'waits' : 'wait'} for ${waiting.length === 1 ? 'its' : 'theirs'}.`
+                : ''}
+            </span>
+          </div>
+          {#if waiting.length}
+            <button class="btn btn-ghost btn-s" disabled={busy.pro} onclick={run.getProVersions}>
+              Get {waiting.length === 1 ? 'it' : 'them'}
             </button>
           {/if}
         </div>
@@ -146,8 +167,9 @@
             <strong>Themes and fonts</strong>
             {#if active}<span class="pill unlocked">Unlocked</span>{/if}
             <p>
-              Give the window another look in Settings: {THEMES.length} themes and {FONTS.length - 1} fonts, the
-              ones of Read's reader on the PSP.
+              Give the window another look in Settings: {THEMES.filter((t) => !t.free).length} more themes and
+              {FONTS.length - 1} fonts, the ones of Read's reader on the PSP. Dark, Light and High contrast are
+              everyone's.
             </p>
           </div>
         </li>

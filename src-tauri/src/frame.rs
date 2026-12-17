@@ -31,10 +31,10 @@ fn frame(theme: &str) -> &'static Frame {
     FRAMES.iter().find(|f| f.theme == theme).unwrap_or(&FRAMES[0])
 }
 
-/// The theme the window wears: the one chosen in Settings while Pro is on, Raven Suite's own
-/// otherwise (src/lib/appearance.ts decides the same for the page).
+/// The theme the window wears: the one chosen in Settings when it is one of everyone's or Pro
+/// is on, Raven Suite's own otherwise (src/lib/appearance.ts decides the same for the page).
 pub fn worn(chosen: &str, pro_active: bool) -> &str {
-    if pro_active { chosen } else { FRAMES[0].theme }
+    if pro_active || crate::settings::FREE_THEMES.contains(&chosen) { chosen } else { FRAMES[0].theme }
 }
 
 /// Colours the main window's frame for a theme; one this hub does not know gets Raven Suite's
@@ -108,9 +108,14 @@ mod tests {
     }
 
     #[test]
-    fn the_look_is_worn_while_pro_is_on() {
+    fn everyones_themes_are_always_worn_and_the_others_while_pro_is_on() {
         assert_eq!(worn("pink", true), "pink");
         assert_eq!(worn("pink", false), "dark");
+        for theme in crate::settings::FREE_THEMES {
+            assert_eq!(worn(theme, false), theme);
+            assert!(crate::settings::THEMES.contains(&theme));
+        }
+        assert_eq!(crate::settings::FREE_THEMES[0], FRAMES[0].theme);
     }
 
     /// What shows before the page has loaded is Raven Suite's own colour; a supporter's theme

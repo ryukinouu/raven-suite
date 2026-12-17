@@ -17,6 +17,29 @@ export function versionLabel(tag: string | null, publishedAt: string | null, loc
   return tag
 }
 
+/** A version with its build named: an app's Pro version is "v1.1.0 Pro". */
+export const editionLabel = (version: string, pro: boolean): string => (pro ? `${version} Pro` : version)
+
+/** Whether what waits for the app is its Pro version, in place of the build that is installed. */
+export const proVersionWaits = (app: AppView): boolean =>
+  app.updateAvailable && !!app.latest?.pro && !!app.installed && !app.installed.pro
+
+/** "Project", "Project and Read", "Project, Read and Control". */
+export function nameList(names: string[]): string {
+  if (names.length <= 1) return names.join('')
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
+/** What is said once Pro has put the Pro versions of installed apps in place. */
+export const proSwitchLine = (names: string[]): string =>
+  `${nameList(names)} ${names.length === 1 ? 'is now its Pro version' : 'are now their Pro versions'}.`
+
+/** And about the apps that are open, which get theirs with an update. */
+export const proWaitLine = (names: string[]): string =>
+  names.length === 1
+    ? `Close ${names[0]} and update it to get its Pro version.`
+    : `Close ${nameList(names)} and update them to get their Pro versions.`
+
 /** Whether the app can be installed and used here: released, with a program for this system. */
 export const offered = (app: AppView): boolean => app.status === 'available' && !app.notYetOn
 
@@ -84,7 +107,7 @@ export function statusFor(app: AppView): { label: string; tone: Tone } {
   if (app.installState === 'missing') return { label: 'Missing', tone: 'warn' }
   if (app.installState === 'installed')
     return app.updateAvailable
-      ? { label: 'Update available', tone: 'update' }
+      ? { label: proVersionWaits(app) ? 'Pro version ready' : 'Update available', tone: 'update' }
       : { label: 'Installed', tone: 'installed' }
   return { label: 'Not installed', tone: 'idle' }
 }
@@ -95,12 +118,14 @@ export function metaLine(app: AppView, locale?: string): string {
   if (app.notYetOn) return `Coming to ${app.notYetOn} later`
   const parts: string[] = []
   if (app.installed) {
-    parts.push(versionLabel(app.installed.version, app.installed.publishedAt, locale))
+    parts.push(editionLabel(versionLabel(app.installed.version, app.installed.publishedAt, locale), app.installed.pro))
     parts.push(app.installed.source === 'located' ? 'your copy' : 'installed by Raven Suite')
     if (app.updateAvailable && app.latest)
-      parts.push(`${versionLabel(app.latest.version, app.latest.publishedAt, locale)} available`)
+      parts.push(
+        `${editionLabel(versionLabel(app.latest.version, app.latest.publishedAt, locale), app.latest.pro)} available`,
+      )
   } else if (app.latest) {
-    parts.push(versionLabel(app.latest.version, app.latest.publishedAt, locale))
+    parts.push(editionLabel(versionLabel(app.latest.version, app.latest.publishedAt, locale), app.latest.pro))
     if (app.latest.size) parts.push(formatSize(app.latest.size))
   } else {
     parts.push(app.releaseError ?? 'Checking GitHub…')
@@ -113,9 +138,10 @@ export function metaLine(app: AppView, locale?: string): string {
 export function shortMeta(app: AppView, locale?: string): string {
   if (app.status !== 'available') return 'In development'
   if (app.notYetOn) return `Coming to ${app.notYetOn} later`
-  if (app.installed) return versionLabel(app.installed.version, app.installed.publishedAt, locale)
+  if (app.installed)
+    return editionLabel(versionLabel(app.installed.version, app.installed.publishedAt, locale), app.installed.pro)
   if (app.latest) {
-    const version = versionLabel(app.latest.version, app.latest.publishedAt, locale)
+    const version = editionLabel(versionLabel(app.latest.version, app.latest.publishedAt, locale), app.latest.pro)
     return app.latest.size ? `${version} · ${formatSize(app.latest.size)}` : version
   }
   return app.releaseError ?? 'Checking GitHub…'

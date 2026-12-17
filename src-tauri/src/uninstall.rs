@@ -367,6 +367,7 @@ mod tests {
                 version: None,
                 published_at: None,
                 installed_at: 0,
+                pro: false,
             });
             app
         };

@@ -7,16 +7,21 @@
 // hub keeps it in a file, and the apps check its signature with the public key they carry.
 // Renewing is the same call again. docs/entitlement.md is the contract.
 //
+// A hub that holds an entitlement is also told which Pro versions of the apps there are and
+// where to download one: POST /v1/pro/releases and POST /v1/pro/download (proversions.js).
+//
 // Settings (wrangler.toml and `wrangler secret put`):
 //   PRODUCT_ID    the Gumroad product's ID (not a secret: the key check sends it)
 //   SIGNING_KEY   the Ed25519 private key, as PKCS8 PEM text (a secret)
 //   BY_ADDRESS    rate limit by the asking internet address (a binding); without it, none
 //   BY_KEY        rate limit by licence key (a binding); without it, none
+//   and proversions.js's: PRO_RELEASES_REPO, PRO_RELEASES_TOKEN, BY_DEVICE
 //
 // index.js is the Cloudflare Worker around this; the tests and tools/fake-licence.mjs run it
 // in Node.
 
 import catalog from '../../catalog/apps.json' with { type: 'json' }
+import { PRO_APPS, Unreachable, entitled, proDownload, proReleases } from './proversions.js'
 
 export const GUMROAD_VERIFY = 'https://api.gumroad.com/v2/licenses/verify'
 
@@ -34,8 +39,9 @@ export const FEATURES = catalog.apps.flatMap((app) => (app.pro ?? []).map((featu
  * own `fetch`, in place of Gumroad, and their own clock.
  *
  * @param {Request} request
- * @param {{ PRODUCT_ID?: string, SIGNING_KEY?: string, BY_ADDRESS?: Limit, BY_KEY?: Limit }} env
- * @param {{ fetch?: typeof fetch, now?: () => number }} [stand]
+ * @param {{ PRODUCT_ID?: string, SIGNING_KEY?: string, BY_ADDRESS?: Limit, BY_KEY?: Limit,
+ *           PRO_RELEASES_REPO?: string, PRO_RELEASES_TOKEN?: string, BY_DEVICE?: Limit }} env
+ * @param {{ fetch?: typeof fetch, now?: () => number, proApps?: typeof PRO_APPS }} [stand]
  * @returns {Promise<Response>}
  */
 export async function handle(request, env, stand = {}) {
@@ -43,8 +49,10 @@ export async function handle(request, env, stand = {}) {
   const now = stand.now ?? Date.now
 
   const { pathname } = new URL(request.url)
-  if (pathname !== '/v1/activate') return refuse(404, 'not-found')
+  const pro = pathname === '/v1/pro/releases' || pathname === '/v1/pro/download'
+  if (pathname !== '/v1/activate' && !pro) return refuse(404, 'not-found')
   if (request.method !== 'POST') return refuse(405, 'method-not-allowed', { Allow: 'POST' })
+  if (pro) return proVersions(pathname, request, env, ask, now, stand.proApps ?? PRO_APPS)
 
   if (!(await allowed(env.BY_ADDRESS, request.headers.get('CF-Connecting-IP')))) return tooMany()
   const asked = await read(request)
@@ -73,6 +81,43 @@ export async function handle(request, env, stand = {}) {
     return answer(200, { entitlement: await seal(payload, env.SIGNING_KEY) })
   } catch (e) {
     return misconfigured(`SIGNING_KEY cannot sign: ${e instanceof Error ? e.message : e}`)
+  }
+}
+
+/**
+ * The Pro versions: which there are (`/v1/pro/releases`) and where one is downloaded
+ * (`/v1/pro/download`). Both are answered only to an entitlement this service signed and that
+ * has not run out; nothing is asked of GitHub before that is known.
+ */
+async function proVersions(pathname, request, env, ask, now, apps) {
+  const asked = await readJson(request, 4096)
+  if (!asked || !['windows', 'macos', 'linux'].includes(asked.os)) return refuse(400, 'bad-request')
+  const download = pathname === '/v1/pro/download'
+  if (download && typeof asked.app !== 'string') return refuse(400, 'bad-request')
+  if (download && asked.tag !== undefined && typeof asked.tag !== 'string') return refuse(400, 'bad-request')
+  if (!env.SIGNING_KEY) return misconfigured('SIGNING_KEY is not set')
+
+  let claims
+  try {
+    claims = await entitled(asked.entitlement, (payload) => seal(payload, env.SIGNING_KEY), Math.floor(now() / 1000))
+  } catch (e) {
+    return misconfigured(`SIGNING_KEY cannot sign: ${e instanceof Error ? e.message : e}`)
+  }
+  if (!claims) return refuse(403, 'not-entitled')
+  if (!(await allowed(env.BY_DEVICE, typeof claims.device === 'string' ? claims.device : null))) return tooMany()
+  if (!env.PRO_RELEASES_REPO || !env.PRO_RELEASES_TOKEN) {
+    return misconfigured('PRO_RELEASES_REPO or PRO_RELEASES_TOKEN is not set')
+  }
+
+  const settings = { repo: env.PRO_RELEASES_REPO, token: env.PRO_RELEASES_TOKEN }
+  try {
+    if (!download) return answer(200, { releases: await proReleases(asked.os, settings, ask, now(), apps) })
+    const found = await proDownload(asked.app, asked.os, asked.tag, settings, ask, now(), apps)
+    return found ? answer(200, found) : refuse(404, 'no-release')
+  } catch (e) {
+    if (!(e instanceof Unreachable)) throw e
+    console.error(`Licence service: ${e.message}`)
+    return refuse(502, 'releases-unreachable')
   }
 }
 
@@ -119,19 +164,24 @@ function misconfigured(why) {
   return refuse(500, 'misconfigured')
 }
 
-/** The request's licence key and device ID, or null if it is not a request this service takes. */
-async function read(request) {
-  const LIMIT = 2048
-  if (Number(request.headers.get('Content-Length') ?? 0) > LIMIT) return null
+/** The request's body as a JSON object of at most `limit` characters, or null. */
+async function readJson(request, limit) {
+  if (Number(request.headers.get('Content-Length') ?? 0) > limit) return null
   let body
   try {
     const text = await request.text()
-    if (text.length > LIMIT) return null
+    if (text.length > limit) return null
     body = JSON.parse(text)
   } catch {
     return null
   }
-  if (body === null || typeof body !== 'object') return null
+  return body !== null && typeof body === 'object' && !Array.isArray(body) ? body : null
+}
+
+/** The request's licence key and device ID, or null if it is not a request this service takes. */
+async function read(request) {
+  const body = await readJson(request, 2048)
+  if (!body) return null
   const { key, device } = body
   // A licence key: visible ASCII without spaces. Gumroad's are four groups of eight hex digits.
   if (typeof key !== 'string' || !/^[\x21-\x7e]{1,128}$/.test(key)) return null

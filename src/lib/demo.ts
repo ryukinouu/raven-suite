@@ -55,6 +55,7 @@ const LATEST: Record<string, AppView['latest']> = {
     htmlUrl: '',
     size: 487_936,
     hasAsset: true,
+    pro: false,
   },
   connect: {
     tag: 'connect-v0.1.0',
@@ -63,6 +64,7 @@ const LATEST: Record<string, AppView['latest']> = {
     htmlUrl: '',
     size: 7_002_624,
     hasAsset: true,
+    pro: false,
   },
   manage: {
     tag: 'manage-v0.1.0',
@@ -71,6 +73,7 @@ const LATEST: Record<string, AppView['latest']> = {
     htmlUrl: '',
     size: 3_918_848,
     hasAsset: true,
+    pro: false,
   },
   read: {
     tag: 'read-v1.1.0',
@@ -79,6 +82,7 @@ const LATEST: Record<string, AppView['latest']> = {
     htmlUrl: '',
     size: 16_024_520,
     hasAsset: true,
+    pro: false,
   },
 }
 
@@ -101,6 +105,7 @@ function view(entry: Entry): AppView {
     repoUrl: `https://github.com/${entry.release.repo}`,
     actions,
     pro: entry.pro,
+    proBuild: (entry.release as { pro_build?: boolean }).pro_build === true,
     uses: entry.uses,
     usesLabels: entry.uses.map((u) => resources[u] ?? u),
     installState: 'not-installed',
@@ -145,6 +150,7 @@ function installed(app: AppView, earlier?: { version: string; publishedAt: strin
     version: earlier?.version ?? app.latest?.version ?? null,
     publishedAt: earlier?.publishedAt ?? app.latest?.publishedAt ?? null,
     installedAt: Date.now() / 1000,
+    pro: false,
   }
   app.updateAvailable = !!earlier
 }
@@ -397,6 +403,8 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
         return linkRequests.splice(0)
       case 'activate_pro':
         return activatePro(args.key as string)
+      case 'get_pro_versions':
+        return { switched: [], waiting: [] }
       case 'renew_pro':
         await wait(700)
         snapshot.pro = proView('active', 0, { keyHint: snapshot.pro.keyHint })

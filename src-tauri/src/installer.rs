@@ -43,6 +43,9 @@ pub struct InstallRecord {
     pub sha256: String,
     /// Seconds since 1970.
     pub installed_at: u64,
+    /// The program is the app's Pro version (proversions.rs).
+    #[serde(default)]
+    pub pro: bool,
 }
 
 pub fn app_dir(id: &str) -> PathBuf {
@@ -210,6 +213,7 @@ pub async fn download(
         published_at: release.published_at.clone(),
         sha256,
         installed_at: fsutil::now_unix(),
+        pro: release.pro,
     })
 }
 
@@ -360,11 +364,17 @@ pub fn plist_version(text: &str) -> Option<String> {
 
 /// Whether `release` differs from what is installed. Compared by checksum when GitHub gives
 /// one (the only way to notice a new build behind the same tag), else by tag.
+///
+/// An app's two builds carry the same tags. A Pro version stays when Pro is off, until a
+/// newer version is out: it is the same program with its Pro features locked. With Pro on,
+/// the Pro version takes the other build's place.
 pub fn update_available(installed: &InstallRecord, release: &Release) -> bool {
+    let another_tag = installed.tag.as_deref() != Some(release.tag.as_str());
     match &release.asset {
+        Some(_) if installed.pro && !release.pro => another_tag,
         Some(asset) => match &asset.sha256 {
             Some(sha) => *sha != installed.sha256,
-            None => installed.tag.as_deref() != Some(release.tag.as_str()),
+            None => another_tag || installed.pro != release.pro,
         },
         None => false,
     }
@@ -382,6 +392,7 @@ mod tests {
             published_at: None,
             sha256: sha.into(),
             installed_at: 0,
+            pro: false,
         }
     }
 
@@ -397,6 +408,7 @@ mod tests {
                 download_url: String::new(),
                 sha256: sha.map(String::from),
             }),
+            pro: false,
         }
     }
 
@@ -411,6 +423,38 @@ mod tests {
         assert!(update_available(&installed, &release("v2", None, true)));
         // Nothing to install.
         assert!(!update_available(&installed, &release("v2", Some("bb"), false)));
+    }
+
+    /// An app's two builds have the same tags and different checksums.
+    #[test]
+    fn the_pro_version_takes_the_other_builds_place_and_stays_when_pro_is_off() {
+        let pro = |tag: &str, sha: Option<&str>| Release { pro: true, ..release(tag, sha, true) };
+        let base = record("aa", Some("v1"));
+        let with_pro = InstallRecord { pro: true, ..record("pp", Some("v1")) };
+
+        // Pro is on: the Pro version of the same tag replaces the other build, once.
+        assert!(update_available(&base, &pro("v1", Some("pp"))));
+        assert!(update_available(&base, &pro("v1", None)), "also when no checksum is given");
+        assert!(!update_available(&with_pro, &pro("v1", Some("pp"))));
+        assert!(!update_available(&with_pro, &pro("v1", None)));
+        assert!(update_available(&with_pro, &pro("v2", Some("qq"))));
+
+        // Pro is off: an installed Pro version stays until a newer version is out.
+        assert!(!update_available(&with_pro, &release("v1", Some("aa"), true)));
+        assert!(!update_available(&with_pro, &release("v1", None, true)));
+        assert!(update_available(&with_pro, &release("v2", Some("bb"), true)));
+        assert!(!update_available(&with_pro, &release("v2", Some("bb"), false)), "nothing to install");
+    }
+
+    #[test]
+    fn a_record_from_before_pro_versions_is_the_other_build() {
+        let old = r#"{ "source": "downloaded", "path": "X.exe", "tag": "v1", "publishedAt": null,
+                       "sha256": "aa", "installedAt": 5 }"#;
+        let read: InstallRecord = serde_json::from_str(old).unwrap();
+        assert!(!read.pro);
+        let kept = InstallRecord { pro: true, ..read };
+        let again: InstallRecord = serde_json::from_str(&serde_json::to_string(&kept).unwrap()).unwrap();
+        assert!(again.pro);
     }
 
     #[test]

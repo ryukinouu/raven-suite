@@ -118,6 +118,11 @@ pub struct ReleaseSpec {
     /// A `windows` key is ignored, so that every Windows hub installs the same file.
     #[serde(default)]
     pub assets: BTreeMap<String, Value>,
+    /// The app has a Pro version: a second build that holds its Pro features, which the
+    /// licence service hands to supporters under the same tags and file names
+    /// (proversions.rs). Hubs before 1.2.0 ignore this.
+    #[serde(default)]
+    pub pro_build: bool,
 }
 
 impl ReleaseSpec {
@@ -526,6 +531,7 @@ mod tests {
         assert_eq!(read.release.pick, Pick::Prefix { prefix: "read-".into() });
         assert_eq!(read.instances, Instances::Hub);
         assert!(read.pro.iter().any(|f| f.id == "read.catalogs"));
+        assert!(read.pro.iter().any(|f| f.id == "read.comics"));
         let connect = c.app("connect").unwrap();
         assert_eq!(connect.status, Status::Available);
         // Connect shares the PSP's USB port with Project (PSP-Connect 0.1.0, PSP-Projector 0.3.0),
