@@ -157,11 +157,10 @@ img {
 /* What the PSP needs, under the download button. */
 .hero-needs {
   margin-top: 6px;
-  color: var(--text-2);
+  color: var(--text-3);
   font-size: 13.5px;
 }
 .hero-needs strong {
-  color: var(--text);
   font-weight: 600;
 }
 
