@@ -517,15 +517,21 @@
   .choice:disabled {
     cursor: default;
   }
-  .choice:disabled:not([aria-checked='true']) {
+  /* A choice that is shut fades, all but its PRO tag. */
+  .choice:disabled:not([aria-checked='true']) :is(.swatch, .letters) {
     opacity: 0.55;
+  }
+  .choice:disabled:not([aria-checked='true']) .choice-name {
+    color: var(--text-3);
   }
   .text .choice-name {
     color: inherit;
     font-size: 12px;
     font-weight: 600;
   }
+  /* `.text span` above greys every span in the row: the tag keeps its own colour. */
   .choice-name .pro-badge {
+    color: var(--on-fill);
     margin-left: 5px;
     padding: 1px 4px;
     font-size: 8.5px;
