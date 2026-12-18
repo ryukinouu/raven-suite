@@ -154,6 +154,17 @@ img {
   font-size: 13.5px;
 }
 
+/* What the PSP needs, under the download button. */
+.hero-needs {
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.hero-needs strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
 /* A screenshot of the hub, in its window. */
 .window {
   margin: 0;
