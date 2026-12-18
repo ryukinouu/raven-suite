@@ -47,14 +47,14 @@ test('the website calls an app "coming soon" exactly when the catalog does', () 
   }
 })
 
-test('only Calibrate and Control are marked as early releases', () => {
+test('no app is marked as an early release', () => {
   const early = catalog.apps.filter((app: { name: string }) => {
     const card = page.slice(page.lastIndexOf('<article', page.indexOf(`<h3>${app.name}</h3>`)))
     return card.slice(0, card.indexOf('</article>')).includes('early-pill')
   })
   assert.deepEqual(
     early.map((app: { id: string }) => app.id),
-    ['control', 'calibrate'],
+    [],
   )
 })
 
