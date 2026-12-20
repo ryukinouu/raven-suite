@@ -31,8 +31,14 @@ export const LIFETIME = 30 * 24 * 60 * 60
 /** How long a client is asked to wait after too many requests, in seconds: the limits' period. */
 export const WAIT = 60
 
-/** Every Pro feature of the suite: the ids of the catalog's `pro` lists. */
-export const FEATURES = catalog.apps.flatMap((app) => (app.pro ?? []).map((feature) => feature.id))
+/**
+ * Ids no longer in the catalog that an app still released checks for. `connect.friends`: friends
+ * and invites, Pro in PSP-Connect 0.4.0 to 1.2.0 and free since 1.3.0.
+ */
+export const RETIRED = ['connect.friends']
+
+/** Every Pro feature of the suite: the ids of the catalog's `pro` lists, then the retired ones. */
+export const FEATURES = [...catalog.apps.flatMap((app) => (app.pro ?? []).map((feature) => feature.id)), ...RETIRED]
 
 /**
  * Answers one request. The tests and the stand-in service (tools/fake-licence.mjs) pass their

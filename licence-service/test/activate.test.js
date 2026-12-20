@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { generateKeyPairSync, verify } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import * as entry from '../src/index.js'
-import { FEATURES, GUMROAD_VERIFY, LIFETIME, WAIT, handle } from '../src/service.js'
+import { FEATURES, GUMROAD_VERIFY, LIFETIME, RETIRED, WAIT, handle } from '../src/service.js'
 
 const pair = generateKeyPairSync('ed25519')
 const env = {
@@ -80,9 +80,10 @@ test('a good key gets an entitlement for the device, for 30 days', async () => {
     features: [
       'project.upscaling',
       'project.frame-generation',
-      'connect.friends',
+      'connect.find-players',
       'control.downscaling',
       'read.comics',
+      'connect.friends',
     ],
     device: DEVICE,
     issued,
@@ -92,11 +93,12 @@ test('a good key gets an entitlement for the device, for 30 days', async () => {
   assert.equal(response.headers.get('Cache-Control'), 'no-store')
 })
 
-test('the features are the Pro features of the catalog', () => {
+test('the features are the Pro features of the catalog, and the retired ones', () => {
   const catalog = JSON.parse(readFileSync(new URL('../../catalog/apps.json', import.meta.url), 'utf8'))
   const ids = catalog.apps.flatMap((app) => app.pro.map((feature) => feature.id))
   assert.ok(ids.length > 0)
-  assert.deepEqual(FEATURES, ids)
+  assert.ok(RETIRED.every((id) => !ids.includes(id)))
+  assert.deepEqual(FEATURES, [...ids, ...RETIRED])
 })
 
 test('the entitlement verifies with the public key, and not after one byte changes', async () => {

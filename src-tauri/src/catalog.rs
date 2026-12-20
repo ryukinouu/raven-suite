@@ -541,7 +541,7 @@ mod tests {
         let connect_uses: Vec<_> = connect.uses.iter().map(String::as_str).collect();
         assert!(project_uses.iter().all(|u| !connect_uses.contains(u)));
         let pro: Vec<_> = connect.pro.iter().map(|f| f.id.as_str()).collect();
-        assert_eq!(pro, ["connect.friends"]);
+        assert_eq!(pro, ["connect.find-players"]);
         let control = c.app("control").unwrap();
         assert_eq!(control.release.pick, Pick::Prefix { prefix: "control-".into() });
         assert!(project_uses.iter().any(|u| control.uses.iter().any(|c| c == u)), "Control and Project");

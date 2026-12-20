@@ -143,12 +143,14 @@ The ids are the `pro[].id` values of [`catalog/apps.json`](../catalog/apps.json)
 | `project.upscaling` | Project (PSP-Projector) | Upscaling |
 | `project.frame-generation` | Project (PSP-Projector) | Frame generation |
 | `read.comics` | Read (PSP-Journal) | Manga and webtoons |
-| `connect.friends` | Connect (PSP-Connect) | Friends and one-click invites |
+| `connect.find-players` | Connect (PSP-Connect) | Find players |
 | `control.downscaling` | Control (PSP-Controller) | Downscaling |
 
 An app checks for its own ids and ignores the rest. `read.catalogs` was a feature until
 PSP-Journal 2.2.0 made catalogs free; PSP-Journal still takes an entitlement that names only
-it as Pro.
+it as Pro. `connect.friends` (friends and one-click invites) was Connect's feature until
+PSP-Connect 1.3.0 made friends free. The licence service still signs it, after the catalog's ids,
+for the Pro versions before 1.3.0, and PSP-Connect's Pro version takes it as Find players too.
 
 ## Reading the file well
 
