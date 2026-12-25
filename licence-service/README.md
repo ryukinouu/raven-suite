@@ -6,7 +6,7 @@ entitlement signed with Ed25519, which the hub saves and the apps verify with th
 they carry. It stores nothing. The format and the answers are in
 [docs/entitlement.md](../docs/entitlement.md).
 
-It also hands the apps' Pro versions to supporters. They are releases of a private repository;
+It also hands the apps' Pro versions to supporters. They are releases of `raven-suite-pro-releases`;
 a hub that shows an entitlement this service signed is told which there are and where to
 download one, an address at GitHub that works for a few minutes. No file passes through the
 service.

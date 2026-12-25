@@ -937,7 +937,7 @@ mod tests {
         versions.forget();
         assert_eq!(versions.releases(&proof, Os::Windows).await, Err(VersionsError::NotEntitled));
 
-        // The private repository cannot be asked: the service says so.
+        // The Pro versions' repository cannot be asked: the service says so.
         service.control(serde_json::json!({ "now": T0, "githubDown": true, "proReleases": "none" })).await;
         versions.forget();
         assert_eq!(versions.releases(&proof, Os::Windows).await, Err(VersionsError::Unreachable));

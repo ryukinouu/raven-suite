@@ -13,7 +13,7 @@ import { DiscordError, discord, findSetup, forget, remembered } from './discord.
 import { APPS } from './ticket.js'
 
 /** The repositories whose releases are posted: the apps' (tags such as connect-v0.4.0) and the
- *  hub's own (tags such as v0.5.1). The apps' Pro versions are released in a private repository
+ *  hub's own (tags such as v0.5.1). The apps' Pro versions are released in a repository
  *  that tells Raven nothing, so a version is posted once. */
 export const SOURCES = {
   'ryukinouu/raven-suite-releases': 'apps',

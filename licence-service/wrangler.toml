@@ -9,7 +9,7 @@ preview_urls = false
 [vars]
 # The Gumroad product "Raven Suite Pro". Not a secret: the key check sends it.
 PRODUCT_ID = "AEko8RIWG1dEg3weIva1aA=="
-# The private repository whose releases are the apps' Pro versions (src/proversions.js). The
+# The repository whose releases are the apps' Pro versions (src/proversions.js). The
 # token that reads it is a secret: `wrangler secret put PRO_RELEASES_TOKEN`.
 PRO_RELEASES_REPO = "ryukinouu/raven-suite-pro-releases"
 

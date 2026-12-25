@@ -27,10 +27,10 @@
 //   { "refund": "TEST-ABC" }    that key's purchase is refunded from now on
 //   { "down": true }            the service itself fails (HTTP 503) until { "down": false }
 //   { "proRelease": { "tag": "project-v1.1.0", "files": { "PSP-Projector.exe": "text" } } }
-//                               a Pro version comes out: a release of the private repository,
+//                               a Pro version comes out: a release of the Pro versions' repository,
 //                               with these files (their contents as text)
 //   { "proReleases": "none" }   no Pro version is out any more
-//   { "githubDown": true }      the private repository cannot be asked until { "githubDown": false }
+//   { "githubDown": true }      the Pro versions' repository cannot be asked until { "githubDown": false }
 //
 // GitHub is acted out as well: the Pro versions' files are served here, at /pro-file/<number>.
 
@@ -86,7 +86,7 @@ async function gumroad(_url, init) {
   })
 }
 
-/** What GitHub would answer about the private repository: its releases, and where a file is. */
+/** What GitHub would answer about the Pro versions' repository: its releases, and where a file is. */
 async function github(url, init) {
   if (act.githubDown) throw new TypeError('fetch failed')
   if (init.headers?.Authorization !== `Bearer ${env.PRO_RELEASES_TOKEN}`) return new Response('{}', { status: 401 })

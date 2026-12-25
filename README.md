@@ -102,7 +102,7 @@ How it works:
    and the key beside it in `licence.json`, which only the hub reads.
 4. Project, Read, Connect and Control each have a Pro version, which holds their Pro features
    (`release.pro_build` in the catalog). Its code is in the app's repository, in the folder
-   `pro`, and it is released in a private repository. While Pro is on, the hub shows its
+   `pro`, and it is released in `raven-suite-pro-releases`. While Pro is on, the hub shows its
    entitlement to the licence service, is told which Pro versions there are and where to
    download one (an address at GitHub that works for a few minutes), and installs it in place
    of the version everyone gets. An app's page

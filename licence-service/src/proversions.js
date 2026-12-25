@@ -1,13 +1,13 @@
 // The apps' Pro versions, handed to supporters.
 //
 // An app with Pro features has two builds: the one everyone can download, and a Pro build that
-// holds the Pro features. The Pro builds are releases of a private repository. The hub of a
+// holds the Pro features. The Pro builds are releases of a repository of their own. The hub of a
 // supporter shows its entitlement here and is told which Pro versions there are
 // (POST /v1/pro/releases) and where to download one (POST /v1/pro/download): an address at
 // GitHub that works for a few minutes. No file passes through this service.
 //
 // Settings (wrangler.toml and `wrangler secret put`):
-//   PRO_RELEASES_REPO    the private repository, as `owner/name` (not a secret)
+//   PRO_RELEASES_REPO    that repository, as `owner/name` (not a secret)
 //   PRO_RELEASES_TOKEN   a GitHub token that can read that repository's contents and nothing
 //                        else (a secret)
 //   BY_DEVICE            rate limit by the entitlement's device (a binding); without it, none
@@ -93,7 +93,7 @@ const githubHeaders = (token, accept) => ({
 })
 
 /**
- * The private repository's releases, as GitHub's API lists them. Asked at most once in
+ * That repository's releases, as GitHub's API lists them. Asked at most once in
  * `LIST_AGE`; when GitHub cannot be asked, the last list read is used.
  */
 async function releaseList(repo, token, ask, nowMs) {
