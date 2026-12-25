@@ -228,7 +228,7 @@
     <div class="row">
       <div class="text">
         <strong>You pay once</strong>
-        <span>Pro is a single payment, and you choose the amount: {PRO.price}.</span>
+        <span>Pro is a single payment, and you choose the amount.</span>
       </div>
     </div>
   </div>
