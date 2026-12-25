@@ -1,199 +1,72 @@
 # Raven Suite
 
-One place on Windows, macOS and Linux to find, install, update and launch the PSP tools, and to
-run them side by side. Its website is [raven-suite.com](https://raven-suite.com/).
+A desktop hub for Windows, macOS and Linux that installs, updates and starts six apps for the PSP.
+Each app is a program and a repository of its own. Downloads are at
+[raven-suite.com](https://raven-suite.com/), and [docs/using.md](docs/using.md) is the guide to
+using it. This page is about the code: how it works, how to build it, and how to change it.
 
-| In the hub | Program | |
+| In the hub | Repository | What it does |
 |---|---|---|
-| **Project** | PSP-Projector | Your PSP's screen and sound in a window on your PC, over the USB cable |
-| **Connect** | PSP-Connect | Your PSP's multiplayer games with friends over the internet, through the USB cable (a first test release) |
-| **Control** | PSP-Controller | PC games played with the PSP: its buttons play the game, and the game's picture and sound go to the PSP over the USB cable (a first release) |
-| **Manage** | PSP-Manager | What is on your PSP's memory stick, as games, saves and plugins; drop files in and each goes to its place (a first release) |
-| **Read** | PSP-Journal | Read ebooks, manga, manhwa, manhua, webtoons and AO3 fanfiction offline on your PSP |
-| **Calibrate** | PSP-Calibrate | A drifting analog stick fixed on the PSP itself: a plugin corrects it in every game, with no computer needed after setup (a first release) |
+| Project | [PSP-Projector](https://github.com/ryukinouu/PSP-Projector) | The PSP's screen and sound in a window on the PC, over the USB cable |
+| Connect | [PSP-Connect](https://github.com/ryukinouu/PSP-Connect) | Ad hoc multiplayer over the internet, through the USB cable |
+| Control | [PSP-Controller](https://github.com/ryukinouu/PSP-Controller) | The PSP as a controller for PC games, with the game shown on its screen |
+| Manage | [PSP-Manager](https://github.com/ryukinouu/PSP-Manager) | The memory stick's games, saves and plugins; dropped files go where they belong |
+| Read | [PSP-Journal](https://github.com/ryukinouu/PSP-Journal) | Ebooks, manga, webtoons and AO3 fanfiction, offline on the PSP |
+| Calibrate | [PSP-Calibrate](https://github.com/ryukinouu/PSP-Calibrate) | A drifting analog stick, corrected by a plugin on the PSP |
 
-The apps stay programs of their own: each works without the hub and keeps its own settings.
+The apps work without the hub and keep their own settings. Each repository's README says how
+that app works and how to build it.
 
-## Download
+## How it works
 
-- **Windows**: [RavenSuite-Setup.exe](https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-Setup.exe)
-  for Windows 10 and 11 (64-bit). It installs for your account only and needs no administrator
-  rights. The installer is code-signed (publisher: Mahir Hassan). Windows SmartScreen may still say
-  it does not know it, as it does with programs that few people have downloaded: choose *More
-  info*, then *Run anyway*.
-- **macOS**: [RavenSuite-macos.dmg](https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-macos.dmg)
-  for macOS 10.15 or later, Apple silicon and Intel. Drag Raven Suite to Applications. It is not
-  signed by Apple yet, so macOS stops it the first time: open *System Settings*, *Privacy &
-  Security*, and choose *Open Anyway*.
-- **Linux**: [RavenSuite-linux-x86_64.AppImage](https://github.com/ryukinouu/raven-suite/releases/latest/download/RavenSuite-linux-x86_64.AppImage)
-  for 64-bit PCs, on X11 and Wayland. Make it executable (`chmod +x`) and open it.
+### Tauri and Svelte
 
-Raven Suite updates itself: when a new version is out, the corner of its window offers it.
+The hub is a [Tauri 2](https://tauri.app) app: a core in Rust, and an interface drawn by the web
+view the system already has (WebView2 on Windows, WebKit on macOS and Linux). No browser ships
+inside it, as one does with Electron, so the Windows installer is about 3 MB, and the core calls
+each system's own interfaces for what the hub does: processes, the tray, the Start menu, start-up,
+search keys and links.
 
-The macOS and Linux versions (since 0.4.0) have been tried on a real Mac and a real Linux PC, and
-every release builds them and runs their tests on GitHub's macOS and Linux machines. On those
-systems the hub installs all six apps.
+The interface is [Svelte 5](https://svelte.dev) with TypeScript. Svelte compiles its components to
+plain JavaScript when the hub is built, so no framework runs in the window and nothing of it needs
+to be on the user's computer. Its reactive state suits a window that mostly shows what the core
+reports: installs, downloads, running apps and updates. The interface's stylesheet,
+[`src/theme.css`](src/theme.css), styles the website too.
 
-## What it does
+The core owns everything that touches the system; the interface asks it through Tauri commands
+([`src-tauri/src/commands.rs`](src-tauri/src/commands.rs)) and redraws when the core sends the
+hub's state. In a browser, a stand-in for the core plays that part (see
+[Working on the interface in a browser](#working-on-the-interface-in-a-browser)).
 
-- Installs an app from its release, after checking the download against the SHA-256 GitHub
-  publishes for it, or uses a copy you already have (its version is recognised by checksum).
-- Shows which apps are running, whoever started them, and starts several at once. *Launch* on
-  an app that is already open brings its window forward instead of starting a second copy.
-- Warns before starting an app that needs something another running app holds, such as the
-  PSP's USB connection.
-- Tells you when a newer release is out, and updates the app when it is closed.
-- Gives each app a page: its main button, its extra actions (Project's test picture, its
-  screenshots folder, Connect's log), its version, and what supporters get with Pro.
-- Searches apps, their actions and its own settings: `Ctrl K`, then e.g. "demo", "ao3" or
-  "settings", and Enter. From any other program, `Ctrl+Alt+R` opens the hub with search ready.
-- Lives in the notification area (the menu bar on macOS): closing the window keeps it there, and
-  its icon's menu starts or shows each installed app.
-- Puts each installed app in the Start menu (under Raven Suite, with the app's own name and icon;
-  on Linux, in the app menu), and can start when you sign in. All of this can be changed in
-  Settings.
-- Shows on Discord what is being played on the PSP (Rich Presence). While Project or Connect is
-  open, your Discord profile says which game the PSP runs, as Project or Connect found it. When
-  no game is found it says "Playing on the PSP with Raven Suite", or names the game you choose in
-  Settings from those Manage saw on the memory stick. It is on for everyone and a switch in
-  Settings turns it off; it needs Discord's desktop program on the same computer. See
-  [Discord](#discord).
-- Wears another look: Dark, Light and High contrast for everyone, six more themes and six
-  fonts for supporters, chosen in Settings. See [Themes and fonts](#themes-and-fonts).
-- Keeps itself up to date: updates are signed, and the hub installs only those signed with this
-  project's key.
-- Removes itself: *Uninstall* in Settings takes Raven Suite off the computer (on Windows with
-  its installer's uninstaller, on macOS into the Trash, on Linux by deleting its AppImage file
-  and its menu entries) and asks whether the apps it installed and its settings go too. Each
-  app's own settings and files stay.
-- Sends support tickets: *Get help* (in the sidebar, in Settings, on each app's page, or search
-  "help", "bug" or "ticket") takes a summary and details, and adds this PC's system, the
-  installed apps' versions and their logs. Each log can be unticked, and *See what will be sent*
-  shows the whole ticket first. The user name and home folder are replaced with `<user>` and
-  `<home>`, and licence keys and PSP-Connect join codes are left out; the licence, the
-  entitlement and the apps' settings are never read. [Raven](raven-bot) posts the ticket in the
-  Raven Suite Discord server for the team.
+### The catalog
 
-## On macOS and Linux
+The hub's list of apps is [`catalog/apps.json`](catalog/apps.json): names, colours and icons,
+where each app's releases are, the program for each system, its window, its actions and its Pro
+features. Installed hubs read it from this repository's `main` branch, so an app can be added or
+changed without a new hub; a hub that cannot read an entry skips it. The format is in
+[docs/catalog.md](docs/catalog.md), and `cargo test` checks the catalog.
 
-The hub works the same way, with what each system has in place of Windows' parts:
+### Installing and running apps
 
-| | macOS | Linux |
-|---|---|---|
-| The hub | `Raven Suite.app` in a `.dmg`; signed ad hoc, not by Apple | An AppImage |
-| Its updates | The new app replaces the old one, and the hub starts again | The new AppImage replaces the file the hub runs from, and it starts again |
-| Apps installed in | `~/Library/Application Support/Raven Suite/apps/<id>/`, the app unzipped there with `ditto` and let out of quarantine | `~/.local/share/Raven Suite/apps/<id>/` (`$XDG_DATA_HOME`), made executable |
-| Its settings and Pro | `~/Library/Application Support/Raven Suite/` | `~/.config/Raven Suite/` (`$XDG_CONFIG_HOME`) |
-| Starting at sign-in | A LaunchAgent, `~/Library/LaunchAgents/io.github.ryukinouu.ravensuite.plist` | `~/.config/autostart/raven-suite.desktop` |
-| Apps in the menu | No (the menu bar icon starts them) | `~/.local/share/applications/raven-suite-app-<id>.desktop`, and one for the hub |
-| `ravensuite://` links | The app's Info.plist | A desktop entry made at each start, `raven-suite-handler.desktop`, set as the handler with `xdg-mime` |
-| Which apps are running | By the program each process runs (`proc_pidpath`) | By `/proc/<pid>/exe`, and for an AppImage, its `APPIMAGE` |
-| Bringing an app's window forward | `open -a` | `wmctrl`, where it is installed and the desktop is X11 |
+- An app is downloaded from its release in
+  [raven-suite-releases](https://github.com/ryukinouu/raven-suite-releases) and checked against
+  the SHA-256 GitHub publishes for it. It goes into the hub's own folders, never a system folder,
+  so the hub can replace it when it updates; the folders for each system are in
+  [docs/using.md](docs/using.md#on-macos-and-linux).
+- The hub finds running apps by the program each process runs, whoever started them, so it
+  knows what is open without the apps telling it.
+- Before starting an app, it warns when another running app holds something the app needs, such
+  as the PSP's USB connection.
+- An app is updated only while it is closed.
 
-The apps are installed in the hub's own folders rather than `/Applications` or `~/Applications`,
-as on Windows: the hub replaces them when they update, the user never has to, and a program
-outside them is a copy the user chose (*Use a copy I already have*).
+### What the apps tell the hub
 
-On Linux, some of it depends on the desktop:
-
-- **Wayland** lets no program set keys for the whole desktop, so the search keys are off there;
-  Settings shows the command (`… --search`) to give a shortcut in the desktop's own keyboard
-  settings. On X11 they work as on Windows.
-- **The tray icon** needs a desktop that shows tray icons (a StatusNotifier host: KDE, most
-  panels, GNOME with the AppIndicator extension) and `libayatana-appindicator3` or
-  `libappindicator3`. Without them the hub has no icon, and closing its window quits it.
-- **WebKitGTK** draws the window. The hub sets `WEBKIT_DISABLE_DMABUF_RENDERER=1`, which avoids
-  blank or crashing windows with NVIDIA's driver and in virtual machines, and on Wayland with
-  NVIDIA also `WEBKIT_DISABLE_COMPOSITING_MODE=1`. Setting either variable yourself, to any
-  value (`0` included), keeps your choice. Nothing forces X11 or Wayland: GTK picks what the
-  session has.
-- The apps the hub starts get the environment the hub was started with: not what the AppImage
-  set for the hub itself (`APPDIR`, `APPIMAGE`, its GTK and GIO module paths) nor these
-  switches.
-
-## Raven Suite Pro
-
-Raven Suite and its apps are free. Pro is how to support the project: one payment, of any amount you
-choose, that keeps it going and helps bring Raven Suite to other consoles in the future. As thanks,
-it unlocks extra features: in the apps, such as upscaling and frame generation in Project and
-catalogs, manga and webtoons in Read (the `pro` lists in [`catalog/apps.json`](catalog/apps.json)), and in the hub
-itself, its [themes and fonts](#themes-and-fonts).
-
-Pro has been open since hub 0.3.0. Two settings turn it on, and `npm test` fails unless they
-agree: `available` in [`src/lib/pro.ts`](src/lib/pro.ts) and
-`CHECKOUT_URL`, the address of the checkout page, in [`website/site.js`](website/site.js).
-`cargo test` also fails if `available` is on while the licence service's address (`SERVICE_URL`
-in [`src-tauri/src/pro.rs`](src-tauri/src/pro.rs)) is still the placeholder.
-
-How it works once it is open:
-
-1. A supporter buys Pro on Gumroad and gets a licence key with the receipt.
-2. On the hub's Pro page they enter the key (or open a `ravensuite://activate?key=…` link, after
-   which the hub asks before using the key). The hub sends the key and this PC's device ID to
-   the [licence service](licence-service), which checks the key with Gumroad and answers with
-   an entitlement signed with Ed25519.
-3. The hub verifies the entitlement with the public key built into it and saves it as
-   `%APPDATA%\Raven Suite\entitlement.json` (on macOS and Linux, in the settings folder above),
-   and the key beside it in `licence.json`, which only the hub reads.
-4. Project, Read, Connect and Control each have a Pro version, which holds their Pro features
-   (`release.pro_build` in the catalog). Its code is not public, and it is released in a private
-   repository. While Pro is on, the hub shows its entitlement to the licence service, is told
-   which Pro versions there are and where to download one (an address at GitHub that works
-   for a few minutes), and installs it in place of the version everyone gets. An app's page
-   says which of the two is installed.
-5. A Pro version reads `entitlement.json`, verifies it with the same public key and unlocks
-   its Pro features. [docs/entitlement.md](docs/entitlement.md) is that contract. Without a
-   valid entitlement it works as the version everyone gets.
-6. An entitlement lasts 30 days. The hub renews it when it is more than 3 days old, at its start
-   and every six hours while the PC is online, so Pro keeps working for a month offline. A
-   refunded purchase is not renewed.
-
-## Themes and fonts
-
-The hub's look is chosen in Settings, under *Look*. Everyone starts with Dark and the system's
-font, which is Raven Suite's own look, and everyone can choose Light and High contrast. The
-other themes and the fonts are for supporters.
-
-- **Themes**: Dark, Light, Pink, Sepia, Forest, Dusk, Night, High contrast and Monochrome. They
-  are the nine themes of [PSP-Journal](https://github.com/ryukinouu/PSP-Journal)'s reader on the
-  PSP, with its colours and its ornaments (hearts, leaves, a moon, stars), made for a window. The
-  window's title bar takes the theme's colours too (Windows 11). Monochrome is black, white and
-  grey only: the apps' colours and the logo turn to grey with it.
-- **Fonts**: the reader's six reading families, and Default, the system's font.
-
-The choice is saved with the other settings. A theme or font of Pro's is worn while Pro is on;
-without Pro the hub shows its own look in its place, and the choice is back when Pro is.
-
-The fonts are open-licensed families cut down to the interface's letters
-([`tools/make-fonts.py`](tools/make-fonts.py)). Changed fonts carry names of their own, as their
-licences ask; the licence texts are in
-[`src/assets/fonts/licenses`](src/assets/fonts/licenses).
-
-| In Settings | Font | Copyright | Licence |
-|---|---|---|---|
-| Serif | Literata | The Literata Project Authors | SIL Open Font License 1.1 |
-| Sans | Atkinson Hyperlegible Next | The Atkinson Hyperlegible Next Project Authors | SIL Open Font License 1.1 |
-| Classic | Charis SIL | SIL International | SIL Open Font License 1.1 |
-| Slab | Bitter | The Bitter Project Authors | SIL Open Font License 1.1 |
-| Rounded | Nunito | The Nunito Project Authors | SIL Open Font License 1.1 |
-| Dyslexic | OpenDyslexic | Abbie Gonzalez | SIL Open Font License 1.1 |
-
-## Discord
-
-The hub tells the Discord program on the same computer what is being played on the PSP, over
-Discord's local connection for programs (Rich Presence), and Discord shows it on your profile.
-
-- **When**: while Project or Connect is open, or while a game is chosen by hand in Settings.
-  Nothing is shown otherwise, and nothing at all once the switch in Settings is off.
-- **With a game**: the game's name, "On the PSP", and the time played.
-- **With no game known**: "Playing on the PSP" and "with Raven Suite".
-- **Which game**: the one Project or Connect finds. When neither finds one, the one chosen in
-  Settings under *When no game is found*, from the games Manage last saw on a memory stick; that
-  choice lasts until the hub closes.
-
-The apps tell the hub through small files in its settings folder (`%APPDATA%\Raven Suite`; on
-macOS and Linux the folder named [above](#on-macos-and-linux)). An app writes there only where the
-folder exists, so nothing is made on a computer without the hub.
+Project and Connect tell the hub which game the PSP is running, and Manage which games are on
+the memory stick, for Discord's Rich Presence. They do it through small files in the hub's
+settings folder (`%APPDATA%\Raven Suite`; on macOS and Linux, the folder named in
+[docs/using.md](docs/using.md#on-macos-and-linux)), which are the whole contract: a change to a
+file's shape touches the apps' repositories too. An app writes there only where the folder
+exists, so nothing is made on a computer without the hub.
 
 | File | Written by | Holds |
 |---|---|---|
@@ -205,17 +78,63 @@ name `games.json` has for it. [`src-tauri/src/presence.rs`](src-tauri/src/presen
 whole of it. The hub itself sends nothing over the internet for this: what leaves the computer is
 what Discord does with its own profile.
 
-## Command line
+### Pro
+
+Pro is optional: one payment, of any amount, that unlocks extra features in the apps (the `pro`
+lists in [`catalog/apps.json`](catalog/apps.json)) and the hub's themes and fonts. Its code is
+open like everything else here.
+
+Pro has been on sale since hub 0.3.0. Two settings turn it on, and `npm test` fails unless they
+agree: `available` in [`src/lib/pro.ts`](src/lib/pro.ts) and
+`CHECKOUT_URL`, the address of the checkout page, in [`website/site.js`](website/site.js).
+`cargo test` also fails if `available` is on while the licence service's address (`SERVICE_URL`
+in [`src-tauri/src/pro.rs`](src-tauri/src/pro.rs)) is still the placeholder.
+
+How it works:
+
+1. A supporter buys Pro on Gumroad and gets a licence key with the receipt.
+2. On the hub's Pro page they enter the key (or open a `ravensuite://activate?key=…` link, after
+   which the hub asks before using the key). The hub sends the key and this PC's device ID to
+   the [licence service](licence-service), which checks the key with Gumroad and answers with
+   an entitlement signed with Ed25519.
+3. The hub verifies the entitlement with the public key built into it and saves it as
+   `%APPDATA%\Raven Suite\entitlement.json` (on macOS and Linux, in the hub's settings folder),
+   and the key beside it in `licence.json`, which only the hub reads.
+4. Project, Read, Connect and Control each have a Pro version, which holds their Pro features
+   (`release.pro_build` in the catalog). Its code is in the app's repository, in the folder
+   `pro`, and it is released in a private repository. While Pro is on, the hub shows its
+   entitlement to the licence service, is told which Pro versions there are and where to
+   download one (an address at GitHub that works for a few minutes), and installs it in place
+   of the version everyone gets. An app's page
+   says which of the two is installed.
+5. A Pro version reads `entitlement.json`, verifies it with the same public key and unlocks
+   its Pro features. [docs/entitlement.md](docs/entitlement.md) is that contract. Without a
+   valid entitlement it works as the version everyone gets.
+6. An entitlement lasts 30 days. The hub renews it when it is more than 3 days old, at its start
+   and every six hours while the PC is online, so Pro keeps working for a month offline. A
+   refunded purchase is not renewed.
+
+## Layout
 
 ```
-raven-suite.exe --launch project   start an app through the hub (what the Start-menu shortcuts run)
-raven-suite.exe --search           open the hub with the search box ready
-raven-suite.exe --hidden           start in the notification area (what start-with-Windows runs)
+catalog/apps.json   the apps: names, releases, windows, actions, Pro features
+docs/               the catalog format; the Pro entitlement the apps read; using.md, the guide
+src/                interface (Svelte 5, TypeScript); theme.css is the look, shared with the website;
+                    themes.css and fonts.css are the looks supporters choose (assets/fonts)
+website/            the page that presents Raven Suite and Pro
+src-tauri/src/      core (Rust): catalog, releases, installer, processes, hub state, tray,
+                    search keys, Start menu, start-up, settings, Pro, Win32 calls; platform.rs
+                    for what differs on macOS and Linux; presence.rs for Discord
+src-tauri/tests/    end-to-end tests with the real apps; old_hubs.rs, the catalog as 0.3.1 reads it
+licence-service/    the Cloudflare Worker that checks licence keys and signs entitlements
+raven-bot/          Raven, the Cloudflare Worker that posts support tickets on Discord and gives
+                    new members of the Discord server the Community role
+tools/              fake-releases.mjs and fake-licence.mjs for trying installs and Pro locally;
+                    latest-json.mjs for releases; site-theme.mjs and site-shots.mjs for the website;
+                    make-fonts.py for the fonts
+.github/workflows/  tests on every push (Windows, macOS, Linux); a v* tag builds and publishes a
+                    release for the three; the website
 ```
-
-A second start hands its command line to the hub that is already running. On Linux the program
-is the AppImage (`./RavenSuite-linux-x86_64.AppImage --search`); on macOS, the program in
-`Raven Suite.app/Contents/MacOS`.
 
 ## Developing
 
@@ -336,6 +255,13 @@ local `latest.json` (`RAVEN_SUITE_UPDATE_URL=http://127.0.0.1:…/latest.json`),
 be tried end to end with two debug installers (`npx tauri build --debug --bundles nsis`) and
 `tools/latest-json.mjs`. The signature is checked either way.
 
+## Adding an app
+
+Add an entry to [`catalog/apps.json`](catalog/apps.json) and raise its `revision`. Hubs that are
+already installed fetch the catalog from this repository, so the new card appears without a new
+hub release; an entry an older hub cannot read is skipped, not fatal. The fields are described
+in [docs/catalog.md](docs/catalog.md); `cargo test` checks the catalog.
+
 ## Releasing the hub
 
 1. Raise the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`
@@ -360,12 +286,16 @@ The update signing key is the repository secret `TAURI_SIGNING_PRIVATE_KEY` (and
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if it has one). Its public half is in `tauri.conf.json`.
 Keep a copy of the key somewhere safe: without it, installed hubs cannot be updated.
 
-## Adding an app
+## Contributing
 
-Add an entry to [`catalog/apps.json`](catalog/apps.json) and raise its `revision`. Hubs that are
-already installed fetch the catalog from this repository, so the new card appears without a new
-hub release; an entry an older hub cannot read is skipped, not fatal. The fields are described
-in [docs/catalog.md](docs/catalog.md); `cargo test` checks the catalog.
+Bugs and ideas are welcome as GitHub issues, here for the hub and in each app's repository for
+that app, or through *Get help* in the hub, which opens a ticket on the Raven Suite Discord server
+with the logs you choose to send.
+
+For a pull request: keep it to one change, run `npm run check`, `npm test` and `cargo test`
+(in `src-tauri`), and say what you tried it on. CI runs the same on Windows, macOS and Linux.
+The names and the logo are kept by [TRADEMARKS.md](TRADEMARKS.md): a changed version published
+on its own needs a name of its own.
 
 ## Licence
 
@@ -373,33 +303,11 @@ Copyright (C) 2026 Mahir Hassan. Raven Suite is free software: you can share and
 (at your option) any later version. See [LICENSE](LICENSE). Versions published
 before 2026-12-10 were under the MIT licence.
 
-That is the hub, all of it, and each app as its own repository has it. The apps' Pro versions
-add code that is not in those repositories and not under this licence.
+That is the hub, all of it, and each app as its own repository has it, the Pro versions' code
+(each app's `pro` folder) included.
 
 The licence covers the code, not the Raven Suite name, the raven logo or the apps' names and
 icons: see [TRADEMARKS.md](TRADEMARKS.md).
 
 The fonts in [`src/assets/fonts`](src/assets/fonts) are not mine: each is under the SIL Open Font
-License 1.1, with its text in the `licenses` folder there (see [Themes and fonts](#themes-and-fonts)).
-
-## Layout
-
-```
-catalog/apps.json   the apps: names, releases, windows, actions, Pro features
-docs/               the catalog format; the Pro entitlement the apps read
-src/                interface (Svelte 5, TypeScript); theme.css is the look, shared with the website;
-                    themes.css and fonts.css are the looks supporters choose (assets/fonts)
-website/            the page that presents Raven Suite and Pro
-src-tauri/src/      core (Rust): catalog, releases, installer, processes, hub state, tray,
-                    search keys, Start menu, start-up, settings, Pro, Win32 calls; platform.rs
-                    for what differs on macOS and Linux; presence.rs for Discord
-src-tauri/tests/    end-to-end tests with the real apps; old_hubs.rs, the catalog as 0.3.1 reads it
-licence-service/    the Cloudflare Worker that checks licence keys and signs entitlements
-raven-bot/          Raven, the Cloudflare Worker that posts support tickets on Discord and gives
-                    new members of the Discord server the Community role
-tools/              fake-releases.mjs and fake-licence.mjs for trying installs and Pro locally;
-                    latest-json.mjs for releases; site-theme.mjs and site-shots.mjs for the website;
-                    make-fonts.py for the fonts
-.github/workflows/  tests on every push (Windows, macOS, Linux); a v* tag builds and publishes a
-                    release for the three; the website
-```
+License 1.1, with its text in the `licenses` folder there (see [Themes and fonts](docs/using.md#themes-and-fonts)).
