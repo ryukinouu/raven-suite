@@ -51,7 +51,7 @@
         </p>
       {:else}
         <p class="price">{PRO.price}</p>
-        <p class="terms">One payment. Not a subscription.</p>
+        <p class="terms">Pay what you want. One payment, not a subscription.</p>
         {#if proOpen}
           <button class="btn btn-sheen btn-l" onclick={() => run.website('pro')}>
             Become a supporter<Icon name="external" size={15} />
